@@ -580,7 +580,8 @@ select p.id,
   from public.profiles p
   left join public.faculties f   on f.id = p.faculty_id
   left join public.departments d on d.id = p.department_id
- where p.nickname is not null;
+ where p.nickname is not null
+   and public.me_active();  -- 利用停止中・規約未同意の人は他人のプロフィールを読めない
 
 -- ---------------------------------------------------------------------
 -- 10. プロフィール更新・規約同意・退会
@@ -949,13 +950,15 @@ begin
   return new;
 end $$;
 
--- チャットで3人以上から通報されたら自動でチャット停止
+-- チャットで、最近30日の「未対応」の通報が3人以上から集まったら自動でチャット停止
+-- （運営が「対応済み」にした通報は数えない。悪用で無実の人が止められるのを防ぐ）
 create or replace function public.after_report_insert()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if new.target_type = 'chat' and (
      select count(distinct reporter_id) from public.reports
-      where target_type = 'chat' and reported_user_id = new.reported_user_id) >= 3 then
+      where target_type = 'chat' and reported_user_id = new.reported_user_id
+        and status = 'open' and created_at > now() - interval '30 days') >= 3 then
     update public.profiles set chat_banned = true where id = new.reported_user_id;
     delete from public.chat_queue where user_id = new.reported_user_id;
   end if;
@@ -1091,6 +1094,14 @@ create policy reports_admin_upd  on public.reports for update to authenticated u
 -- ---------------------------------------------------------------------
 revoke all on all tables    in schema public from anon, authenticated;
 revoke all on all functions in schema public from public, anon, authenticated;
+
+-- これから新しく作る表・関数も、最初はだれも使えない状態にする
+-- （新しく追加したら、下と同じように grant を自分で書いて必要な分だけ許可すること）
+alter default privileges in schema public revoke all on tables    from anon, authenticated;
+alter default privileges in schema public revoke all on sequences from anon, authenticated;
+alter default privileges in schema public revoke execute on functions from anon, authenticated;
+-- 関数は PostgreSQL が「全員（public）に実行を許可」するのが標準なので、それもやめる
+alter default privileges revoke execute on functions from public;
 
 grant select on public.faculties, public.departments to authenticated;
 grant insert, update, delete on public.faculties, public.departments to authenticated;  -- RLS で管理者だけに制限
