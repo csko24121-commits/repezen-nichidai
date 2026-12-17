@@ -35,7 +35,7 @@ export async function render(app) {
         <div>
           <div class="muted small">いまのポイント</div>
           <div class="big-points">${icon('star', 22)} ${me.points}<small>pt</small></div>
-          <div class="muted small">投稿・返信・いいね・チャットでたまります（1日${100}ptまで）</div>
+          <div class="muted small">投稿・返信・いいね・チャットでたまります（1日100ptまで。チャットは1日30ptまで）</div>
         </div>
       </section>
       <div class="tabs-scroll">

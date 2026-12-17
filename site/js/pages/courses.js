@@ -28,6 +28,13 @@ export async function boardIdForCourse(courseId) {
   return data?.id;
 }
 
+// 授業の掲示板を開く（見つからないときはお知らせを出す）
+async function openCourseBoard(courseId) {
+  const bid = await boardIdForCourse(courseId);
+  if (!bid) { toast('この授業の掲示板が見つかりませんでした', 'error'); return; }
+  go('/b/' + bid);
+}
+
 export async function render(app) {
   mount(app, html`
     <div class="page-head"><a class="back" href="#/">${icon('back')}</a><h2>授業の掲示板</h2></div>
@@ -54,7 +61,7 @@ export async function render(app) {
         <b>${c.name}</b><span class="muted small">${c.teacher || ''} ${c.faculties?.name ? '・' + c.faculties.name : ''}</span>
       </button>`) : html`<p class="muted center">見つかりませんでした</p>`);
     results.querySelectorAll('[data-id]').forEach((b) => {
-      b.onclick = async () => { try { go('/b/' + await boardIdForCourse(Number(b.dataset.id))); } catch (e) { showError(e); } };
+      b.onclick = async () => { try { await openCourseBoard(Number(b.dataset.id)); } catch (e) { showError(e); } };
     });
   };
   let timer;
@@ -67,7 +74,7 @@ export async function render(app) {
     await busy(cf.querySelector('button'), async () => {
       try {
         const id = await createCourse({ name: cf.elements.name.value.trim(), teacher: cf.elements.teacher.value.trim(), faculty_id: Number(cf.elements.faculty.value) || null });
-        go('/b/' + await boardIdForCourse(id));
+        await openCourseBoard(id);
       } catch (err) { showError(err); }
     });
   };
