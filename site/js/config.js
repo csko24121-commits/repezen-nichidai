@@ -20,4 +20,4 @@ export const ALLOWED_DOMAIN = 'g.nihon-u.ac.jp';
 export const ENABLE_EMAIL_LOGIN = false;
 
 // 運営者の連絡先（利用規約に表示されます）
-export const CONTACT = 'お問い合わせ用のメールアドレスやフォームのURLを書いてください';
+export const CONTACT = 'csre24100@g.nihon-u.ac.jp';
