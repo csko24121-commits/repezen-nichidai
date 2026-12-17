@@ -1,12 +1,15 @@
-import { sb, state, html, mount, avatarSVG, nameClass, icon, showError, busy, loadMe, toast, confirmBox, getProfiles, timeAgo, facultyName, departmentName } from '../lib.js';
+import { sb, state, html, mount, avatarSVG, nameClass, icon, showError, busy, loadMe, toast, confirmBox, getProfiles, timeAgo, facultyName, departmentName, xpBar, badgeIcon, userChip } from '../lib.js';
 import { profileForm, wireProfileForm, saveProfileForm } from './onboarding.js';
 
 export async function render(app) {
   const me = state.me;
-  const [ptsRes, blkRes] = await Promise.all([
+  const [ptsRes, blkRes, fpRes] = await Promise.all([
     sb.from('point_events').select('*').order('created_at', { ascending: false }).limit(30),
     sb.from('blocks').select('blocked_id,created_at'),
+    sb.rpc('my_footprints'),
   ]);
+  const footprints = fpRes.data || [];
+  const visitors = await getProfiles(footprints.map((f) => f.id));
   const blocked = blkRes.data || [];
   const blockedProfiles = await getProfiles(blocked.map((b) => b.blocked_id));
 
@@ -14,11 +17,27 @@ export async function render(app) {
     <section class="card me-head">
       ${avatarSVG(me.equipped, 88)}
       <div>
-        <div class="me-name nick ${nameClass(me)}">${me.nickname}</div>
+        <div class="me-name"><span class="nick ${nameClass(me)}">${me.nickname}</span>${badgeIcon(me)}</div>
         <div class="muted small">${facultyName(me.faculty_id)} ${departmentName(me.department_id)} ${me.grade ? me.grade + '年' : ''}</div>
-        <a class="points-chip big" href="#/shop">${icon('star', 16)} ${me.points}pt ・ ショップへ</a>
+        <a class="points-chip big" href="#/play">${icon('star', 16)} ${me.points}pt ・ あそぶへ</a>
       </div>
     </section>
+    <section class="card">
+      ${xpBar(me.xp)}
+      <div class="row wrap">
+        <a class="btn small" href="#/u/${me.id}">${icon('user', 14)} 自分のプロフィール・ルーム</a>
+        <a class="btn small ghost" href="#/achievements">${icon('medal', 14)} 実績バッジ</a>
+      </div>
+    </section>
+
+    <details class="card">
+      <summary>${icon('foot', 18)} 足あと（最近30日・${footprints.length}人）</summary>
+      <div class="list compact">
+        ${footprints.map((f) => html`<div class="friend-row">${userChip(visitors[f.id], { sub: true })}<span class="muted small">${timeAgo(f.visited_at)}</span></div>`)}
+        ${footprints.length ? '' : html`<p class="muted small">まだだれも来ていません</p>`}
+      </div>
+      <label class="check fp-pref"><input type="checkbox" id="leaveFp" ${me.leave_footprints !== false ? 'checked' : ''}> 人のプロフィールを見たとき、自分の足あとを残す</label>
+    </details>
 
     <details class="card">
       <summary>プロフィールを編集</summary>
@@ -63,6 +82,12 @@ export async function render(app) {
       render(app);
     });
   });
+  app.querySelector('#leaveFp').onchange = async (e) => {
+    const { error } = await sb.rpc('set_footprint_pref', { p_leave: e.target.checked });
+    if (error) { e.target.checked = !e.target.checked; return showError(error); }
+    await loadMe();
+    toast(e.target.checked ? '足あとを残すようにしました' : '足あとを残さないようにしました');
+  };
   app.querySelector('#logout').onclick = () => sb.auth.signOut();
   app.querySelector('#delete').onclick = async () => {
     if (!confirmBox('本当に退会しますか？\n投稿・時間割・ポイント・アイテムなど、すべてのデータが消えて元に戻せません。')) return;

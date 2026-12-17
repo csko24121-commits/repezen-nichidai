@@ -1,6 +1,6 @@
 import { sb, state, html, mount, icon, avatarSVG, nameClass, getProfiles, timeAgo, showError, busy, refreshPoints, openSheet, go } from '../lib.js';
 
-const KIND_LABEL = { all: 'みんなの掲示板', faculty: '学部の掲示板', department: '学科の掲示板', course: '授業の掲示板' };
+const KIND_LABEL = { all: 'みんなの掲示板', faculty: '学部の掲示板', department: '学科の掲示板', course: '授業の掲示板', circle: 'サークルの掲示板' };
 
 export function canPost(board) {
   const me = state.me;
@@ -8,6 +8,7 @@ export function canPost(board) {
   if (board.kind === 'all' || board.kind === 'course') return true;
   if (board.kind === 'faculty') return board.faculty_id === me.faculty_id;
   if (board.kind === 'department') return board.department_id === me.department_id;
+  if (board.kind === 'circle') return state.myCircleIds.has(board.circle_id);
   return false;
 }
 
@@ -33,10 +34,10 @@ export async function render(app, id) {
 
     mount(app, html`
       <div class="page-head">
-        <a class="back" href="#/">${icon('back')}</a>
+        <a class="back" href="${board.kind === 'circle' ? '#/c/' + board.circle_id : '#/'}">${icon('back')}</a>
         <div><div class="muted small">${KIND_LABEL[board.kind]}</div><h2>${board.name}</h2></div>
       </div>
-      ${!postable ? html`<p class="notice">この掲示板は見るだけです（書き込めるのは所属している人だけ）。</p>` : ''}
+      ${!postable ? html`<p class="notice">この掲示板は見るだけです（書き込めるのは${board.kind === 'circle' ? 'サークルのメンバー' : '所属している人'}だけ）。</p>` : ''}
       <div class="toolbar">
         <div class="seg">
           <button class="${sort === 'new' ? 'on' : ''}" data-sort="new">新着順</button>

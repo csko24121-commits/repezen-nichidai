@@ -5,7 +5,7 @@ export async function render(app, id) {
   const threadId = Number(id);
 
   const draw = async () => {
-    const { data: t, error } = await sb.from('threads').select('*, boards(id,name,kind,faculty_id,department_id)').eq('id', threadId).maybeSingle();
+    const { data: t, error } = await sb.from('threads').select('*, boards(id,name,kind,faculty_id,department_id,circle_id)').eq('id', threadId).maybeSingle();
     if (error) throw error;
     if (!t) {
       mount(app, html`<div class="card center"><p>このスレッドは見つかりません（削除されたかもしれません）。</p><a class="btn" href="#/">ホームへ</a></div>`);
@@ -59,7 +59,7 @@ export async function render(app, id) {
         <form class="reply-form card" id="rf">
           <textarea name="body" rows="3" maxlength="2000" placeholder="返信を書く（個人情報は書かないでね）" required></textarea>
           <button class="btn" type="submit">返信する</button>
-        </form>` : html`<p class="notice">この掲示板には所属している人だけが返信できます。</p>`}`);
+        </form>` : html`<p class="notice">この掲示板には${t.boards?.kind === 'circle' ? 'サークルのメンバー' : '所属している人'}だけが返信できます。</p>`}`);
 
     app.querySelectorAll('[data-like]').forEach((b) => {
       b.onclick = () => busy(b, async () => {

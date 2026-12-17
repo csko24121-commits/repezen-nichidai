@@ -1,5 +1,7 @@
 import { sb, state, html, mount, icon, avatarSVG, nameClass, getProfiles, timeAgo, facultyName, departmentName } from '../lib.js';
 import { currentTerm } from './timetable.js';
+import { missionCard } from './play.js';
+import { diaryList } from './feed.js';
 
 export async function render(app) {
   const me = state.me;
@@ -44,6 +46,8 @@ export async function render(app) {
       <a class="btn small chat-cta" href="#/chat">${icon('chat', 16)} だれかと話す</a>
     </section>
 
+    <div id="missions"></div>
+
     <h3 class="section-title">掲示板</h3>
     <div class="board-grid">
       ${boardCard(allB, 'みんな', '全体掲示板', 'c-all')}
@@ -68,5 +72,12 @@ export async function render(app) {
             <div class="thread-stats">${icon('reply', 14)} ${t.reply_count}　${icon('heart', 14)} ${t.like_count}</div>
           </div>
         </a>`) : html`<p class="muted center">まだ投稿がありません。最初のスレッドを立ててみよう！</p>`}
-    </div>`);
+    </div>
+
+    <h3 class="section-title">みんなのひとこと <a class="small" href="#/feed">もっと見る・つぶやく</a></h3>
+    <div id="diaries"></div>`);
+  await Promise.all([
+    missionCard(app.querySelector('#missions'), { compact: true }).catch((e) => console.warn(e)),
+    diaryList(app.querySelector('#diaries'), { limit: 3 }).catch((e) => console.warn(e)),
+  ]);
 }
