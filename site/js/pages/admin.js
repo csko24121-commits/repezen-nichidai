@@ -1,0 +1,213 @@
+import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline } from '../lib.js';
+
+const TABS = [['reports', '通報'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
+let tab = 'reports';
+
+export async function render(app) {
+  if (!state.me.is_admin) { mount(app, html`<div class="card center"><p>管理者だけが見られるページです。</p></div>`); return; }
+  mount(app, html`
+    <div class="page-head"><a class="back" href="#/me">${icon('back')}</a><h2>管理画面</h2></div>
+    <div class="tabs-scroll">${TABS.map(([k, l]) => html`<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${l}</button>`)}</div>
+    <div id="pane"></div>`);
+  app.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(app); }; });
+  const pane = app.querySelector('#pane');
+  await ({ reports, users, masters, boards, ng })[tab](pane);
+}
+
+// ---------------------------------------------------------------------
+async function reports(pane) {
+  const { data: list, error } = await sb.from('reports').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(100);
+  if (error) throw error;
+  const ids = (t) => list.filter((r) => r.target_type === t).map((r) => r.target_id);
+  const [th, rp, cm] = await Promise.all([
+    ids('thread').length ? sb.from('threads').select('id,title,body,author_id,board_id').in('id', ids('thread')) : { data: [] },
+    ids('reply').length ? sb.from('replies').select('id,body,author_id,thread_id').in('id', ids('reply')) : { data: [] },
+    ids('chat').length ? sb.from('chat_messages').select('*').in('session_id', ids('chat')).order('id').limit(1000) : { data: [] },
+  ]);
+  const people = await getProfiles(list.flatMap((r) => [r.reported_user_id, r.reporter_id]));
+  const content = (r) => {
+    if (r.target_type === 'thread') {
+      const t = (th.data || []).find((x) => x.id === r.target_id);
+      return t ? html`<div class="quote"><b>${t.title}</b><br>${multiline(t.body)}</div><a class="small" href="#/t/${t.id}">スレッドを開く</a>` : html`<p class="muted small">削除済み</p>`;
+    }
+    if (r.target_type === 'reply') {
+      const t = (rp.data || []).find((x) => x.id === r.target_id);
+      return t ? html`<div class="quote">${multiline(t.body)}</div><a class="small" href="#/t/${t.thread_id}">スレッドを開く</a>` : html`<p class="muted small">削除済み</p>`;
+    }
+    const msgs = (cm.data || []).filter((m) => m.session_id === r.target_id);
+    return html`<div class="quote chatlog">${msgs.length ? msgs.map((m) => html`<div><b class="${m.sender_id === r.reported_user_id ? 'danger-text' : ''}">${people[m.sender_id]?.nickname || (m.sender_id === r.reported_user_id ? '通報された人' : '通報した人')}</b>：${m.body}</div>`) : html`<span class="muted">メッセージなし</span>`}</div>`;
+  };
+  const LABEL = { thread: 'スレッド', reply: '返信', chat: 'チャット' };
+  mount(pane, list.length ? list.map((r) => html`
+    <div class="card report">
+      <div class="report-head"><span class="tag">${LABEL[r.target_type]}</span><span class="muted small">${timeAgo(r.created_at)}</span></div>
+      <div class="small">通報された人：<b>${people[r.reported_user_id]?.nickname || '不明'}</b>　理由：${r.reason || 'なし'}</div>
+      ${content(r)}
+      <div class="row wrap">
+        <button class="btn small" data-resolve="${r.id}">対応済みにする</button>
+        ${r.target_type !== 'chat' ? html`<button class="btn small ghost danger-text" data-delete="${r.target_type}:${r.target_id}:${r.id}">投稿を削除</button>` : ''}
+        ${r.reported_user_id ? html`
+          <button class="btn small ghost danger-text" data-ban="${r.reported_user_id}:chat">チャット停止</button>
+          <button class="btn small ghost danger-text" data-ban="${r.reported_user_id}:all">利用停止</button>` : ''}
+      </div>
+    </div>`) : html`<p class="muted center">未対応の通報はありません 🎉</p>`);
+
+  const resolve = async (id) => {
+    const { error: e } = await sb.from('reports').update({ status: 'resolved' }).eq('id', id);
+    if (e) throw e;
+  };
+  pane.querySelectorAll('[data-resolve]').forEach((b) => {
+    b.onclick = () => busy(b, async () => { try { await resolve(Number(b.dataset.resolve)); reports(pane); } catch (e) { showError(e); } });
+  });
+  pane.querySelectorAll('[data-delete]').forEach((b) => {
+    b.onclick = () => busy(b, async () => {
+      const [type, id, rid] = b.dataset.delete.split(':');
+      if (!confirmBox('この投稿を削除しますか？')) return;
+      const { error: e } = await sb.from(type === 'thread' ? 'threads' : 'replies').delete().eq('id', Number(id));
+      if (e) return showError(e);
+      try { await resolve(Number(rid)); } catch (err) { showError(err); }
+      toast('削除しました'); reports(pane);
+    });
+  });
+  pane.querySelectorAll('[data-ban]').forEach((b) => {
+    b.onclick = () => busy(b, async () => {
+      const [uid, scope] = b.dataset.ban.split(':');
+      if (!confirmBox(scope === 'chat' ? 'この人のランダムチャットを停止しますか？' : 'この人のアカウントを利用停止にしますか？')) return;
+      const { error: e } = await sb.rpc('admin_set_ban', { p_user: uid, p_banned: true, p_chat_only: scope === 'chat' });
+      if (e) return showError(e);
+      toast('停止しました');
+    });
+  });
+}
+
+// ---------------------------------------------------------------------
+async function users(pane) {
+  mount(pane, html`
+    <div class="search-box">${icon('search', 18)}<input id="uq" placeholder="ニックネームで検索"></div>
+    <div id="ulist" class="list"></div>`);
+  const draw = async () => {
+    const q = pane.querySelector('#uq').value.trim().replace(/[%_,()]/g, '');
+    let req = sb.from('profiles').select('id,nickname,is_banned,chat_banned,is_admin,created_at').not('nickname', 'is', null).order('created_at', { ascending: false }).limit(50);
+    req = q ? req.ilike('nickname', `%${q}%`) : req.or('is_banned.eq.true,chat_banned.eq.true');
+    const { data, error } = await req;
+    if (error) return showError(error);
+    mount(pane.querySelector('#ulist'), html`
+      ${!q ? html`<p class="muted small">停止中のユーザーを表示しています。検索するとすべてのユーザーから探せます。</p>` : ''}
+      ${data.map((u) => html`
+        <div class="card user-admin">
+          <b>${u.nickname}</b> ${u.is_admin ? html`<span class="tag">管理者</span>` : ''}
+          <span class="muted small">登録：${timeAgo(u.created_at)}</span>
+          <div class="row wrap">
+            <button class="btn small ${u.chat_banned ? '' : 'ghost'}" data-u="${u.id}" data-scope="chat" data-to="${!u.chat_banned}">${u.chat_banned ? 'チャット停止を解除' : 'チャット停止'}</button>
+            <button class="btn small ${u.is_banned ? '' : 'ghost danger-text'}" data-u="${u.id}" data-scope="all" data-to="${!u.is_banned}">${u.is_banned ? '利用停止を解除' : '利用停止'}</button>
+          </div>
+        </div>`)}`);
+    pane.querySelectorAll('[data-u]').forEach((b) => {
+      b.onclick = () => busy(b, async () => {
+        const { error: e } = await sb.rpc('admin_set_ban', { p_user: b.dataset.u, p_banned: b.dataset.to === 'true', p_chat_only: b.dataset.scope === 'chat' });
+        if (e) return showError(e);
+        forgetProfile(b.dataset.u); toast('変更しました'); draw();
+      });
+    });
+  };
+  let t;
+  pane.querySelector('#uq').oninput = () => { clearTimeout(t); t = setTimeout(draw, 300); };
+  await draw();
+}
+
+// ---------------------------------------------------------------------
+async function masters(pane) {
+  await loadMasters();
+  mount(pane, html`
+    <form class="card stack" id="addDept">
+      <h3>学科を追加</h3>
+      <label class="field"><span>学部</span><select name="faculty">${state.faculties.map((f) => html`<option value="${f.id}">${f.name}</option>`)}</select></label>
+      <label class="field"><span>学科名</span><input name="name" maxlength="40" required placeholder="例：商業学科"></label>
+      <button class="btn" type="submit">追加（学科の掲示板も自動で作られます）</button>
+    </form>
+    ${state.faculties.map((f) => html`
+      <div class="card">
+        <b>${f.name}</b>
+        <div class="chips">
+          ${state.departments.filter((d) => d.faculty_id === f.id).map((d) => html`<span class="chip">${d.name} <button class="chip-x" data-deldept="${d.id}" data-name="${d.name}" title="削除">×</button></span>`)}
+        </div>
+      </div>`)}
+    <form class="card stack" id="addFac">
+      <h3>学部を追加</h3>
+      <label class="field"><span>学部名</span><input name="name" maxlength="40" required></label>
+      <button class="btn ghost" type="submit">追加</button>
+    </form>`);
+  const ad = pane.querySelector('#addDept');
+  ad.onsubmit = async (e) => {
+    e.preventDefault();
+    await busy(ad.querySelector('button'), async () => {
+      const { error } = await sb.from('departments').insert({ faculty_id: Number(ad.elements.faculty.value), name: ad.elements.name.value.trim() });
+      if (error) return showError(error);
+      toast('追加しました'); masters(pane);
+    });
+  };
+  const af = pane.querySelector('#addFac');
+  af.onsubmit = async (e) => {
+    e.preventDefault();
+    await busy(af.querySelector('button'), async () => {
+      const { error } = await sb.from('faculties').insert({ name: af.elements.name.value.trim(), sort: 100 });
+      if (error) return showError(error);
+      toast('追加しました'); masters(pane);
+    });
+  };
+  pane.querySelectorAll('[data-deldept]').forEach((b) => {
+    b.onclick = async () => {
+      if (!confirmBox(`「${b.dataset.name}」を削除しますか？\nこの学科の掲示板と投稿もすべて消えます。`)) return;
+      const { error } = await sb.from('departments').delete().eq('id', Number(b.dataset.deldept));
+      if (error) return showError(error);
+      toast('削除しました'); masters(pane);
+    };
+  });
+}
+
+// ---------------------------------------------------------------------
+async function boards(pane) {
+  const { data, error } = await sb.from('boards').select('id,kind,name,read_scope').in('kind', ['faculty', 'department']).order('kind').order('id');
+  if (error) throw error;
+  mount(pane, html`
+    <p class="muted small">「所属者のみ」にすると、その学部・学科の人以外はスレッドを読めなくなります。書き込みはいつも所属者だけです。</p>
+    <div class="list">
+      ${data.map((b) => html`
+        <div class="friend-row"><span>${b.name}</span>
+          <select data-scope="${b.id}">
+            <option value="everyone" ${b.read_scope === 'everyone' ? 'selected' : ''}>だれでも読める</option>
+            <option value="members" ${b.read_scope === 'members' ? 'selected' : ''}>所属者のみ</option>
+          </select></div>`)}
+    </div>`);
+  pane.querySelectorAll('[data-scope]').forEach((s) => {
+    s.onchange = async () => {
+      const { error: e } = await sb.from('boards').update({ read_scope: s.value }).eq('id', Number(s.dataset.scope));
+      if (e) return showError(e);
+      toast('変更しました');
+    };
+  });
+}
+
+// ---------------------------------------------------------------------
+async function ng(pane) {
+  const { data, error } = await sb.from('ng_words').select('word').order('word');
+  if (error) throw error;
+  mount(pane, html`
+    <p class="muted small">掲示板・チャット・ニックネームで使えなくする言葉です。電話番号・メール・SNSのIDはチャットで自動的にブロックされます。</p>
+    <form class="row" id="ngf"><input name="word" maxlength="30" required placeholder="追加する言葉"><button class="btn small" type="submit">追加</button></form>
+    <div class="chips">${data.map((w) => html`<span class="chip">${w.word} <button class="chip-x" data-word="${w.word}">×</button></span>`)}</div>`);
+  const f = pane.querySelector('#ngf');
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const { error: e2 } = await sb.from('ng_words').insert({ word: f.elements.word.value.trim() });
+    if (e2) return showError(e2);
+    ng(pane);
+  };
+  pane.querySelectorAll('[data-word]').forEach((b) => {
+    b.onclick = async () => {
+      const { error: e3 } = await sb.from('ng_words').delete().eq('word', b.dataset.word);
+      if (e3) return showError(e3);
+      ng(pane);
+    };
+  });
+}
