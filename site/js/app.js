@@ -1,5 +1,5 @@
 // 画面の切り替え（ルーター）とログインの確認
-import { sb, state, loadMe, loadMasters, html, mount, icon, sunLogo, showError, go } from './lib.js';
+import { sb, state, loadMe, loadMasters, html, mount, icon, sunLogo, showError, go, openSheet, levelFromXp, checkNewAchievements } from './lib.js';
 import { APP_NAME } from './config.js';
 import * as login from './pages/login.js';
 import * as onboarding from './pages/onboarding.js';
@@ -13,6 +13,15 @@ import * as shop from './pages/shop.js';
 import * as me from './pages/me.js';
 import * as admin from './pages/admin.js';
 import * as terms from './pages/terms.js';
+import * as play from './pages/play.js';
+import * as gacha from './pages/gacha.js';
+import * as ranking from './pages/ranking.js';
+import * as achievements from './pages/achievements.js';
+import * as circles from './pages/circles.js';
+import * as circle from './pages/circle.js';
+import * as feed from './pages/feed.js';
+import * as profile from './pages/profile.js';
+import * as room from './pages/room.js';
 
 const routes = [
   [/^\/?$/, home],
@@ -25,13 +34,22 @@ const routes = [
   [/^\/me$/, me],
   [/^\/admin$/, admin],
   [/^\/terms$/, terms],
+  [/^\/play$/, play],
+  [/^\/gacha$/, gacha],
+  [/^\/ranking$/, ranking],
+  [/^\/achievements$/, achievements],
+  [/^\/circles$/, circles],
+  [/^\/c\/(\d+)$/, circle],
+  [/^\/feed$/, feed],
+  [/^\/u\/([0-9a-f-]{36})$/, profile],
+  [/^\/room$/, room],
 ];
 
 const TABS = [
   ['/', 'home', 'ホーム'],
   ['/timetable', 'table', '時間割'],
   ['/chat', 'chat', 'チャット'],
-  ['/shop', 'shop', 'ショップ'],
+  ['/play', 'game', 'あそぶ'],
   ['/me', 'user', 'マイページ'],
 ];
 
@@ -42,13 +60,15 @@ function renderChrome(path) {
   const loggedIn = !!(state.me && state.me.nickname && state.me.terms_agreed_at && !state.me.is_banned);
   mount(document.getElementById('topbar'), html`
     <a class="brand" href="#/">${sunLogo(28)}<span>${APP_NAME}</span></a>
-    ${loggedIn ? html`<a class="points-chip" href="#/shop" title="ポイント">${icon('star', 16)}<span>${state.me.points}</span>pt</a>` : ''}`);
+    ${loggedIn ? html`<a class="points-chip" href="#/play" title="レベルとポイント"><span class="lv">Lv${levelFromXp(state.me.xp)}</span>${icon('star', 16)}<span>${state.me.points}</span>pt</a>` : ''}`);
   const tabbar = document.getElementById('tabbar');
   if (!loggedIn) { tabbar.hidden = true; mount(tabbar, ''); return; }
   tabbar.hidden = false;
   const active = '/' + (path.split('/')[1] || '');
   mount(tabbar, TABS.map(([href, ic, label]) => {
-    const on = href === '/' ? ['/', '/b', '/t', '/courses'].includes(active) : active === href;
+    const on = href === '/' ? ['/', '/b', '/t', '/courses'].includes(active)
+      : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking', '/achievements', '/circles', '/c', '/feed', '/room'].includes(active)
+      : active === href;
     return html`<a href="#${href}" class="${on ? 'on' : ''}">${icon(ic, 22)}<span>${label}</span></a>`;
   }));
 }
@@ -80,6 +100,7 @@ async function route() {
   renderChrome(path);
   window.scrollTo(0, 0);
   current = page;
+  if (page !== login && page !== onboarding && page !== terms) loginBonus();
   mount(app, html`<div class="loading">読み込み中…</div>`);
   try {
     await page.render(app, ...params);
@@ -87,6 +108,35 @@ async function route() {
     showError(e);
     mount(app, html`<div class="card center"><p>読み込みに失敗しました。</p><a class="btn" href="#/">ホームへ</a></div>`);
   }
+}
+
+// ログインボーナス：その日はじめて開いたときに1回だけ受け取る
+let bonusTried = '';
+async function loginBonus() {
+  const today = new Date().toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' });
+  if (bonusTried === today + state.me.id) return;
+  bonusTried = today + state.me.id;
+  try {
+    const { data, error } = await sb.rpc('claim_login_bonus');
+    if (error) throw error;
+    if (state.achCount === null) await checkNewAchievements();
+    if (!data?.claimed) return;
+    const days = Array.from({ length: 7 }, (_, i) => i + 1);
+    const pos = ((data.streak - 1) % 7) + 1;
+    openSheet(html`
+      <div class="center bonus">
+        <div class="bonus-title">ログインボーナス</div>
+        <div class="bonus-streak"><b>${data.streak}</b>日連続ログイン！</div>
+        <div class="bonus-days">${days.map((d) => html`<span class="bonus-day ${d < pos ? 'done' : ''} ${d === pos ? 'today' : ''} ${d === 7 ? 'big' : ''}">${d === 7 ? '★' : d}</span>`)}</div>
+        <div class="big-points">+${data.points}<small>pt</small></div>
+        <p class="muted small">明日もログインすると +${data.next}pt。7日ごとにボーナスがあります。</p>
+        <button class="btn big" id="bonusOk">受け取る</button>
+      </div>`, (body, close) => { body.querySelector('#bonusOk').onclick = close; });
+    await loadMe();
+    await checkNewAchievements();
+    renderChrome(location.hash.replace(/^#/, '') || '/');
+    document.dispatchEvent(new CustomEvent('me-changed'));
+  } catch (e) { console.warn(e); }
 }
 
 async function start() {
