@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """公式シラバスの生データ（data/syllabus/<年度>/repezen_*_<年度>.txt）から
-Supabase に流し込む SQL（supabase/syllabus/<年度>.sql）を作る。
+Supabase に流し込む SQL（supabase/syllabus/<年度>/NN_*.sql と 99_finish.sql）を作る。
 
 使い方:  python3 tools/syllabus/build_sql.py 2026
   - 同じ年度を何回取り直して流しても、授業は重複しない（取り込み元＋年度＋授業番号で上書き）
@@ -187,26 +187,18 @@ def lit(v):
     return "'" + str(v).replace("'", "''") + "'"
 
 
-def build(year):
-    parts = [f'-- 自動生成ファイル（tools/syllabus/build_sql.py {year}）。手で直さないこと。',
-             '-- 先に supabase/update-2026-12-syllabus.sql を実行しておくこと。何回流しても重複しません。',
-             'begin;']
-    summary = {}
-    for src, fn in SOURCES.items():
-        path = ROOT / f'data/syllabus/{year}/repezen_{src}_{year}.txt'
-        if not path.exists():
-            continue
-        meta, recs = fn(year)
-        summary[src] = dict(courses=len(recs), fixed=sum(1 for r in recs if r['slots']), meta=meta)
-        parts.append(f'\n-- ===== {src}: {len(recs)}件  {meta}')
-        parts.append('create temp table _imp (' + ', '.join(
-            f'{c} {"smallint" if c in ("year", "grade_min", "grade_max") else "text"}' for c in COLS) + ', slots jsonb, elig jsonb) on commit drop;')
-        for i in range(0, len(recs), 300):
-            vals = ',\n'.join('(' + ', '.join([lit(r[c]) for c in COLS] + [lit(json.dumps(r['slots'])) + '::jsonb',
-                                                                            lit(json.dumps(r['elig'], ensure_ascii=False)) + '::jsonb']) + ')'
-                              for r in recs[i:i + 300])
-            parts.append(f'insert into _imp values\n{vals};')
-        parts.append(f"""
+CHUNK = 400  # 1ファイルあたりの授業数（Supabase に一度に送れる大きさに収める）
+
+
+def upsert_sql(src, year, recs):
+    vals = ',\n'.join('(' + ', '.join([lit(r[c]) for c in COLS] + [lit(json.dumps(r['slots'])) + '::jsonb',
+                                                                    lit(json.dumps(r['elig'], ensure_ascii=False)) + '::jsonb']) + ')'
+                      for r in recs)
+    return f"""begin;
+create temp table _imp (""" + ', '.join(f'{c} {"smallint" if c in ("year", "grade_min", "grade_max") else "text"}' for c in COLS) + f""", slots jsonb, elig jsonb) on commit drop;
+insert into _imp values
+{vals};
+
 insert into public.syllabus_courses as c (source, year, source_key, faculty_id, department_id, scope, code, name, teachers,
   term, term_label, kind, grade_min, grade_max, category, room, credits, note, syllabus_url, source_url, slot_status, active, imported_at)
 select i.source, i.year, i.source_key, f.id, d.id, i.scope, i.code, i.name, i.teachers, i.term, i.term_label, i.kind,
@@ -221,28 +213,50 @@ on conflict (source, year, source_key) do update set
   credits = excluded.credits, note = excluded.note, syllabus_url = excluded.syllabus_url, source_url = excluded.source_url,
   slot_status = excluded.slot_status, active = true, imported_at = now();
 
-update public.syllabus_courses c set active = false
-where c.source = '{src}' and c.year = {year} and not exists (select 1 from _imp i where i.source_key = c.source_key);
-
-delete from public.syllabus_slots s using public.syllabus_courses c where s.course_id = c.id and c.source = '{src}' and c.year = {year};
+delete from public.syllabus_slots s using public.syllabus_courses c, _imp i
+where s.course_id = c.id and c.source = i.source and c.year = i.year and c.source_key = i.source_key;
 insert into public.syllabus_slots (course_id, day, period, span)
 select c.id, (x->>0)::smallint, (x->>1)::smallint, (x->>2)::smallint
 from _imp i join public.syllabus_courses c on c.source = i.source and c.year = i.year and c.source_key = i.source_key
 cross join jsonb_array_elements(i.slots) x
 on conflict do nothing;
 
-delete from public.syllabus_course_departments s using public.syllabus_courses c where s.course_id = c.id and c.source = '{src}' and c.year = {year};
+delete from public.syllabus_course_departments s using public.syllabus_courses c, _imp i
+where s.course_id = c.id and c.source = i.source and c.year = i.year and c.source_key = i.source_key;
 insert into public.syllabus_course_departments (course_id, department_id)
 select c.id, d.id
 from _imp i join public.syllabus_courses c on c.source = i.source and c.year = i.year and c.source_key = i.source_key
 cross join jsonb_array_elements_text(i.elig) e
 join public.departments d on d.faculty_id = c.faculty_id and d.name = e
 on conflict do nothing;
-drop table _imp;""")
-    parts.append('commit;')
-    out = ROOT / f'supabase/syllabus/{year}.sql'
-    out.write_text('\n'.join(parts) + '\n', encoding='utf-8')
-    return out, summary
+commit;
+"""
+
+
+def build(year):
+    outdir = ROOT / f'supabase/syllabus/{year}'
+    outdir.mkdir(parents=True, exist_ok=True)
+    for old in outdir.glob('*.sql'):
+        old.unlink()
+    head = (f'-- 自動生成ファイル（tools/syllabus/build_sql.py {year}）。手で直さないこと。\n'
+            '-- 先に supabase/update-2026-12-syllabus.sql を実行しておくこと。番号の順に実行する。何回流しても重複しません。\n')
+    summary, n, finish = {}, 0, []
+    for src, fn in SOURCES.items():
+        path = ROOT / f'data/syllabus/{year}/repezen_{src}_{year}.txt'
+        if not path.exists():
+            continue
+        meta, recs = fn(year)
+        summary[src] = dict(courses=len(recs), fixed=sum(1 for r in recs if r['slots']), meta=meta)
+        for i in range(0, len(recs), CHUNK):
+            n += 1
+            (outdir / f'{n:02d}_{src}.sql').write_text(head + f'-- {src} {i + 1}〜{min(i + CHUNK, len(recs))}件目 / {len(recs)}件  {meta}\n'
+                                                     + upsert_sql(src, year, recs[i:i + CHUNK]), encoding='utf-8')
+        keys = ', '.join(lit(r['source_key']) for r in recs)
+        finish.append(f"-- {src}: 今回の公式データにない授業は検索に出さない（時間割のマスは残る）\n"
+                      f"update public.syllabus_courses set active = false where source = '{src}' and year = {year} and active\n"
+                      f"  and source_key <> all (array[{keys}]::text[]);")
+    (outdir / '99_finish.sql').write_text(head + 'begin;\n' + '\n'.join(finish) + '\ncommit;\n', encoding='utf-8')
+    return outdir, summary
 
 
 if __name__ == '__main__':
