@@ -441,15 +441,15 @@ export function threadRow(t, author, opts = {}) {
 }
 
 // 投稿フォーム。boards: [{id, name}]（書き込める掲示板だけ）
-export function askSheet(boards, selectedId, onDone) {
+export function askSheet(boards, selectedId, onDone, { chooseCategory = true } = {}) {
   openSheet(html`
     <h3>投稿する</h3>
-    <p class="muted small">雑談でも質問でもOK。質問なら、いちばん助かった返信に「ベスト返信」を選べます。</p>
+    ${chooseCategory ? html`<p class="muted small">雑談でも質問でもOK。質問なら、いちばん助かった返信に「ベスト返信」を選べます。</p>` : ''}
     <form class="stack">
       <label class="field"><span>どこに書く？</span>
         <select name="board">${boards.map((b) => html`<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.name}</option>`)}</select></label>
-      <label class="field"><span>カテゴリ</span>
-        <select name="category">${CATEGORIES.map(([v, l]) => html`<option value="${v}" ${v === 'chat' ? 'selected' : ''}>${l}</option>`)}</select></label>
+      ${chooseCategory ? html`<label class="field"><span>カテゴリ</span>
+        <select name="category">${CATEGORIES.map(([v, l]) => html`<option value="${v}" ${v === 'chat' ? 'selected' : ''}>${l}</option>`)}</select></label>` : ''}
       <label class="field"><span>タイトル</span><input name="title" maxlength="80" required placeholder="例：3限のあとヒマな人いる？／〇〇のテスト持ち込みOK？"></label>
       <label class="field"><span>本文</span><textarea name="body" rows="5" maxlength="4000" required placeholder="なんでも書いてね"></textarea></label>
       <p class="muted small">本名・学籍番号・連絡先など、個人が特定できる情報は書かないでください。</p>
@@ -460,7 +460,7 @@ export function askSheet(boards, selectedId, onDone) {
       e.preventDefault();
       await busy(f.querySelector('button'), async () => {
         const { data, error } = await sb.from('threads').insert({
-          board_id: Number(f.elements.board.value), category: f.elements.category.value,
+          board_id: Number(f.elements.board.value), category: f.elements.category?.value || 'chat',
           title: f.elements.title.value, body: f.elements.body.value,
         }).select('id').single();
         if (error) return showError(error);

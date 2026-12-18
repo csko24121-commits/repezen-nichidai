@@ -1,4 +1,4 @@
-import { sb, state, html, mount, icon, avatarSVG, nameClass, getProfiles, CATEGORIES, THREAD_COLS, threadRow, askSheet, myPostableBoards } from '../lib.js';
+import { sb, state, html, mount, icon, avatarSVG, nameClass, getProfiles, THREAD_COLS, threadRow, askSheet, myPostableBoards } from '../lib.js';
 import { currentTerm } from './timetable.js';
 import { missionCard } from './play.js';
 import { diaryList } from './feed.js';
@@ -50,13 +50,8 @@ export async function render(app) {
     </section>
 
     <div class="home-grid"><div class="home-main">
-    <div class="chips cat-chips">
-      ${CATEGORIES.map(([v, l]) => html`<a class="chip cat-${v}" href="#/questions?cat=${v}">${l}</a>`)}
-    </div>
-
     <div class="section-head">
       <h3 class="section-title">返信を待ってる投稿 <span class="count-pill">${waitCount}</span></h3>
-      <a class="small" href="#/questions?s=waiting">もっと見る</a>
     </div>
     <p class="muted small hint">ひとこと返してあげよう。質問でベスト返信に選ばれると <b>+10pt</b></p>
     <div class="list">

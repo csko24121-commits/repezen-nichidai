@@ -1,11 +1,12 @@
 import {
-  sb, state, html, mount, icon, getProfiles, showError, CATEGORIES, catLabel, statusBadge,
+  sb, state, html, mount, icon, getProfiles, showError,
   userChip, multiline, timeAgo, askSheet, myPostableBoards, go, busy, openSheet, refreshPoints, toast,
 } from '../lib.js';
-import { applyStatus, canPost, statusSeg } from './board.js';
+import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
+import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
 
-const TIMELINE_COLUMNS = 'id,title,body,board_id,author_id,reply_count,like_count,created_at,category,solved_at,boards(name,kind,faculty_id,department_id,circle_id)';
+const TIMELINE_COLUMNS = 'id,title,body,author_id,reply_count,like_count,created_at,boards(kind,faculty_id,department_id,circle_id)';
 let closeReply;
 
 export function destroy() {
@@ -13,26 +14,13 @@ export function destroy() {
   closeReply = null;
 }
 
-function readParams() {
-  const q = new URLSearchParams((location.hash.split('?')[1] || ''));
-  return { cat: q.get('cat') || '', s: q.get('s') || 'all' };
-}
-
 export async function render(app) {
   const currentPath = location.hash;
-  const { cat, s } = readParams();
+  const parameters = new URLSearchParams(currentPath.split('?')[1] || '');
+  const query = normalizeTalkSearch(parameters.get('q') || '');
   const userId = state.me.id;
-  const setParams = (next) => {
-    const p = new URLSearchParams();
-    const v = { cat, s, ...next };
-    if (v.cat) p.set('cat', v.cat);
-    if (v.s && v.s !== 'all') p.set('s', v.s);
-    go('/questions' + (p.toString() ? '?' + p : ''));
-  };
-
-  let q = applyStatus(sb.from('threads').select(TIMELINE_COLUMNS), s);
-  if (cat) q = q.eq('category', cat);
-  const { data: threads, error } = await q.order('created_at', { ascending: false })
+  const request = applyTalkSearch(sb.from('threads').select(TIMELINE_COLUMNS), query);
+  const { data: threads, error } = await request.order('created_at', { ascending: false })
     .order('id', { ascending: false }).limit(100);
   if (error) throw error;
   const [authors, likes] = await Promise.all([
@@ -45,41 +33,46 @@ export async function render(app) {
 
   mount(app, html`
     <header class="talk-header">
-      <h2>${cat ? catLabel(cat) : 'トーク'}</h2>
+      <h2>トーク</h2>
       <button class="btn talk-compose" id="ask" type="button">${icon('plus', 17)} 投稿する</button>
     </header>
-    <div class="chips cat-chips talk-categories" role="group" aria-label="カテゴリ">
-      <button class="chip ${!cat ? 'on' : ''}" type="button" data-cat="" aria-pressed="${!cat}">すべて</button>
-      ${CATEGORIES.map(([v, l]) => html`<button class="chip cat-${v} ${cat === v ? 'on' : ''}" type="button"
-        data-cat="${v}" aria-pressed="${cat === v}">${l}</button>`)}
-    </div>
-    <div class="toolbar talk-status" role="group" aria-label="返信の状況">${statusSeg(s)}</div>
+    <form class="talk-search" id="talk-search" role="search" aria-label="トーク検索">
+      <div class="talk-search-input">
+        ${icon('search', 18)}
+        <input type="search" name="query" aria-label="投稿を検索" placeholder="投稿を検索" value="${query}" maxlength="100" enterkeyhint="search">
+      </div>
+      <button type="submit" class="btn ghost">検索</button>
+    </form>
+    ${query ? html`<div class="talk-search-summary">
+      <span>「${query}」の検索結果</span>
+      <a href="#/questions">クリア</a>
+    </div>` : ''}
     ${likes.error ? html`<p class="talk-notice" role="status">いいねの状態を読み込めませんでした。ページを開き直すと再試行できます。</p>` : ''}
     <section class="talk-timeline" aria-label="投稿のタイムライン">
       ${threads.map((thread) => timelinePost(thread, authors[thread.author_id], {
         liked: liked.has(thread.id), own: thread.author_id === userId,
         canReply: !!thread.boards && canPost(thread.boards), likesUnavailable: !!likes.error,
       }))}
-      <p class="talk-empty" id="talk-empty" ${threads.length ? 'hidden' : ''}>当てはまる投稿はありません。</p>
+      ${threads.length ? '' : html`<p class="talk-empty">${query ? '一致する投稿がありません。' : 'まだ投稿がありません。'}</p>`}
     </section>`);
 
-  app.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => setParams({ cat: b.dataset.cat }); });
-  app.querySelectorAll('[data-status]').forEach((b) => {
-    b.setAttribute('aria-pressed', String(b.dataset.status === s));
-    b.onclick = () => setParams({ s: b.dataset.status });
-  });
+  const search = app.querySelector('#talk-search');
+  search.onsubmit = (event) => {
+    event.preventDefault();
+    const next = normalizeTalkSearch(search.elements.query.value);
+    go(next ? '/questions?' + new URLSearchParams({ q: next }) : '/questions');
+  };
   const ask = app.querySelector('#ask');
   ask.onclick = () => busy(ask, async () => {
     try {
       const boards = await myPostableBoards();
-      if (ask.isConnected) askSheet(boards, boards[0]?.id);
+      if (ask.isConnected) askSheet(boards, boards[0]?.id, undefined, { chooseCategory: false });
     } catch (error) {
       showError(error);
     }
   });
-  const timeline = app.querySelector('.talk-timeline');
   app.querySelectorAll('[data-talk-post]').forEach((post, index) => {
-    bindPost(post, threads[index], userId, timeline, s);
+    bindPost(post, threads[index], userId);
   });
 }
 
@@ -93,11 +86,6 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
         <time class="talk-time" datetime="${thread.created_at}">${timeAgo(thread.created_at)}</time>
       </header>
       <div class="talk-post-content">
-        <div class="talk-post-meta">
-          <span class="tag cat-${thread.category || 'other'}">${catLabel(thread.category)}</span>
-          ${thread.boards?.name ? html`<span>${thread.boards.name}</span>` : ''}
-          <span data-talk-status>${statusBadge(thread)}</span>
-        </div>
         <a class="talk-post-link" href="${threadUrl}">
           <h3 id="talk-title-${thread.id}">${thread.title}</h3>
           <p class="talk-post-body">${multiline(thread.body)}</p>
@@ -125,7 +113,7 @@ async function refreshCount(thread, column, fallback) {
   }
 }
 
-function bindPost(post, thread, userId, timeline, status) {
+function bindPost(post, thread, userId) {
   const like = post.querySelector('[data-talk-like]');
   like.onclick = () => busy(like, async () => {
     const enabled = like.getAttribute('aria-pressed') !== 'true';
@@ -147,14 +135,8 @@ function bindPost(post, thread, userId, timeline, status) {
     closeReply?.();
     closeReply = composeReply(thread, async () => {
       if (!post.isConnected) return;
-      if (status === 'waiting') {
-        post.remove();
-        timeline.querySelector('#talk-empty').hidden = !!timeline.querySelector('[data-talk-post]');
-        return;
-      }
       await refreshCount(thread, 'reply_count', thread.reply_count + 1);
       reply.querySelector('[data-reply-count]').textContent = thread.reply_count;
-      mount(post.querySelector('[data-talk-status]'), statusBadge(thread));
       if (reply.isConnected) reply.focus();
     });
   };

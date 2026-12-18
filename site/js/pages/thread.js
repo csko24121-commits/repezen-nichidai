@@ -1,4 +1,4 @@
-import { sb, state, html, raw, mount, icon, userChip, textClass, multiline, getProfiles, timeAgo, showError, busy, refreshPoints, reportDialog, confirmBox, toast, go, catLabel, statusBadge } from '../lib.js';
+import { sb, state, html, raw, mount, icon, userChip, textClass, multiline, getProfiles, timeAgo, showError, busy, refreshPoints, reportDialog, confirmBox, toast, go } from '../lib.js';
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
 
@@ -58,7 +58,6 @@ export async function render(app, id) {
       </div>
       <article class="post card talk-thread-post">
         <div class="post-head">${userChip(profiles[t.author_id], { sub: true })}<span class="muted small">${timeAgo(t.created_at)}</span></div>
-        <div class="thread-tags">${statusBadge(t)}<span class="tag cat-${t.category || 'other'}">${catLabel(t.category)}</span></div>
         <h2 class="post-title">${t.title}</h2>
         <div class="post-body ${textClass(profiles[t.author_id])}">${multiline(t.body)}</div>
         ${actions('thread', t, likedThread)}
@@ -68,7 +67,6 @@ export async function render(app, id) {
           ${replies.length ? '質問が解決したら、いちばん助かった返信を「ベスト返信」に選んでね。書いた人に +10pt が届きます。' : 'まだ返信がありません。だれかが返してくれるのを待とう。'}
           <button class="linklike small" id="solvedSelf">自分で解決した</button>
         </div>` : ''}
-      ${solved && !best ? html`<p class="notice">この質問は解決済みです。</p>` : ''}
       <h3 class="section-title">返信 ${replies.length}件</h3>
       <div class="replies ${replies.length ? 'talk-thread-replies' : ''}">
         ${best ? replyCard(best, true) : ''}
