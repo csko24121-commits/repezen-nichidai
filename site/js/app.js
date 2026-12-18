@@ -11,6 +11,7 @@ import * as timetable from './pages/timetable.js';
 import * as chat from './pages/chat.js';
 import * as shop from './pages/shop.js';
 import * as me from './pages/me.js';
+import * as settings from './pages/settings.js';
 import * as admin from './pages/admin.js';
 import * as terms from './pages/terms.js';
 import * as questions from './pages/questions.js';
@@ -34,6 +35,7 @@ const routes = [
   [/^\/chat(?:\/(\d+))?$/, chat],
   [/^\/shop$/, shop],
   [/^\/me$/, me],
+  [/^\/settings(?:\/(profile|privacy|account))?$/, settings],
   [/^\/admin$/, admin],
   [/^\/terms$/, terms],
   [/^\/play$/, play],
@@ -70,6 +72,7 @@ function renderChrome(path) {
   mount(tabbar, TABS.map(([href, ic, label]) => {
     const on = href === '/' ? ['/', '/b', '/t', '/courses'].includes(active)
       : href === '/play' ? ['/play', '/chat', '/shop', '/gacha', '/ranking', '/achievements', '/circles', '/c', '/feed', '/room'].includes(active)
+      : href === '/me' ? ['/me', '/settings'].includes(active)
       : active === href;
     return html`<a href="#${href}" class="${on ? 'on' : ''}">${icon(ic, 22)}<span>${label}</span></a>`;
   }));
