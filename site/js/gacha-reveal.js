@@ -1,12 +1,12 @@
 import { html, mount, icon, itemPreview, rarityTag } from './lib.js';
 
 const PHASES = [
-  { id: 'start', label: '始動', duration: 520 },
-  { id: 'reach', label: 'リーチ', duration: 650 },
-  { id: 'blackout', label: '暗転', duration: 440 },
-  { id: 'gold', label: '金演出', duration: 680 },
-  { id: 'freeze', label: 'フリーズ', duration: 900 },
-  { id: 'rainbow', label: '虹演出', duration: 850 },
+  { id: 'start', label: '始動', duration: 1700 },
+  { id: 'reach', label: 'リーチ', duration: 1550 },
+  { id: 'blackout', label: '暗転', duration: 1050 },
+  { id: 'gold', label: '金演出', duration: 1700 },
+  { id: 'freeze', label: 'フリーズ', duration: 2100 },
+  { id: 'rainbow', label: '虹演出', duration: 2300 },
 ];
 const STAGE_COUNT = { N: 1, R: 2, SR: 4, SSR: 6 };
 const RARITIES = ['SSR', 'SR', 'R', 'N'];
@@ -103,6 +103,7 @@ export function showGachaResult(results, equipped = {}) {
     const phase = phases[index];
     if (!phase) return reveal();
     stage.dataset.phase = phase.id;
+    stage.style.setProperty('--gacha-phase-duration', `${phase.duration}ms`);
     label.textContent = phase.label;
     lights[index].classList.add('lit');
     timer = setTimeout(() => advance(index + 1), phase.duration);

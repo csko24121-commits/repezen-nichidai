@@ -111,9 +111,11 @@
   box-shadow: inset 0 0 1.1rem #0009, 0 0 1rem #0008;
 }
 
-.gacha-reel svg { animation: gacha-reel-drop 460ms cubic-bezier(.15, .75, .2, 1) both; }
-.gacha-reel:nth-child(2) svg { animation-delay: 45ms; }
-.gacha-reel:nth-child(3) svg { animation-delay: 90ms; }
+.gacha-stage[data-phase="start"] .gacha-reel svg {
+  animation: gacha-reel-roll calc(var(--gacha-phase-duration, 1700ms) - 330ms) linear both;
+}
+.gacha-stage[data-phase="start"] .gacha-reel:nth-child(2) svg { animation-delay: 110ms; }
+.gacha-stage[data-phase="start"] .gacha-reel:nth-child(3) svg { animation-delay: 220ms; }
 
 .gacha-stage-lights { display: flex; gap: .5rem; }
 .gacha-stage-lights span {
@@ -165,8 +167,11 @@
   --reel-ink: #ffe598;
 }
 
+.gacha-stage[data-phase="reach"]::after,
 .gacha-stage[data-phase="gold"]::after,
-.gacha-stage[data-phase="rainbow"]::after { animation: gacha-wave 630ms ease-out both; }
+.gacha-stage[data-phase="rainbow"]::after {
+  animation: gacha-wave var(--gacha-phase-duration, 1500ms) ease-out both;
+}
 
 .gacha-stage[data-phase="freeze"] {
   --stage-bg: #0b1c31;
@@ -178,7 +183,6 @@
 
 .gacha-stage[data-phase="freeze"]::before { animation-play-state: paused; }
 .gacha-stage[data-phase="freeze"] .gacha-stage-rail { transition: none; }
-.gacha-stage[data-phase="freeze"] .gacha-reel svg { animation: none; }
 .gacha-stage[data-phase="freeze"]::after {
   background: repeating-linear-gradient(0deg, transparent 0 7px, #abddf723 8px 9px);
   opacity: .8;
@@ -204,13 +208,15 @@
 .gacha-reveal-actions .btn { min-height: 44px; }
 
 @keyframes gacha-orbit { to { transform: rotate(1turn); } }
-@keyframes gacha-reel-drop {
-  from { transform: translateY(-130%); opacity: .2; }
-  to { transform: translateY(0); opacity: 1; }
+@keyframes gacha-reel-roll {
+  0%, 26.01%, 52.01% { transform: translateY(-160%); }
+  26%, 52% { transform: translateY(160%); }
+  90%, 100% { transform: translateY(0); }
 }
 @keyframes gacha-wave {
-  from { transform: scale(.65); opacity: .75; }
-  to { transform: scale(1.3); opacity: .3; }
+  0% { transform: scale(.65); opacity: .3; }
+  55% { transform: scale(1); opacity: .65; }
+  100% { transform: scale(1.3); opacity: .35; }
 }
 
 @media (prefers-reduced-motion: reduce) {
