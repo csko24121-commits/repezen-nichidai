@@ -10,7 +10,7 @@ export const SUPABASE_KEY = 'sb_publishable_e1MVluRrnDPaXG7JtDn9Dg_J75WJCKM';
 
 // サイト名（変えたいときはここだけ書き換えればOK）
 export const APP_NAME = 'レペゼン日大';
-export const APP_TAGLINE = '日大生のたまり場';
+export const APP_TAGLINE = '日大の困りごと、日大生に聞こう';
 
 // 登録できるメールアドレスのドメイン
 export const ALLOWED_DOMAIN = 'g.nihon-u.ac.jp';

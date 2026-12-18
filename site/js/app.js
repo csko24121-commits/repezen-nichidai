@@ -13,12 +13,14 @@ import * as shop from './pages/shop.js';
 import * as me from './pages/me.js';
 import * as admin from './pages/admin.js';
 import * as terms from './pages/terms.js';
+import * as questions from './pages/questions.js';
 
 const routes = [
   [/^\/?$/, home],
   [/^\/b\/(\d+)$/, board],
   [/^\/t\/(\d+)$/, thread],
   [/^\/courses$/, courses],
+  [/^\/questions(?:\?.*)?$/, questions],
   [/^\/timetable$/, timetable],
   [/^\/chat(?:\/(\d+))?$/, chat],
   [/^\/shop$/, shop],
@@ -29,9 +31,9 @@ const routes = [
 
 const TABS = [
   ['/', 'home', 'ホーム'],
+  ['/questions', 'search', '相談'],
   ['/timetable', 'table', '時間割'],
-  ['/chat', 'chat', 'チャット'],
-  ['/shop', 'shop', 'ショップ'],
+  ['/chat', 'chat', 'つながる'],
   ['/me', 'user', 'マイページ'],
 ];
 
@@ -46,7 +48,7 @@ function renderChrome(path) {
   const tabbar = document.getElementById('tabbar');
   if (!loggedIn) { tabbar.hidden = true; mount(tabbar, ''); return; }
   tabbar.hidden = false;
-  const active = '/' + (path.split('/')[1] || '');
+  const active = '/' + ((path.split('/')[1] || '').split('?')[0]);
   mount(tabbar, TABS.map(([href, ic, label]) => {
     const on = href === '/' ? ['/', '/b', '/t', '/courses'].includes(active) : active === href;
     return html`<a href="#${href}" class="${on ? 'on' : ''}">${icon(ic, 22)}<span>${label}</span></a>`;

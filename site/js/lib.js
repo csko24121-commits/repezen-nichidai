@@ -259,3 +259,77 @@ export function reportDialog(targetType, targetId) {
     };
   });
 }
+
+// ---------------------------------------------------------------------
+// 困りごと相談（カテゴリ・状態・一覧の行・相談フォーム）
+// ---------------------------------------------------------------------
+export const CATEGORIES = [
+  ['class', '履修・授業'], ['exam', '課題・テスト'], ['campus', 'キャンパス・生活'], ['club', 'サークル・バイト'],
+  ['job', '就活・キャリア'], ['procedure', '手続き・制度'], ['chat', '雑談'], ['other', 'その他'],
+];
+export const catLabel = (c) => (CATEGORIES.find((x) => x[0] === c) || CATEGORIES[CATEGORIES.length - 1])[1];
+
+export function statusBadge(t) {
+  if (t.solved_at) return html`<span class="badge-solved">解決済み</span>`;
+  if (!t.reply_count) return html`<span class="badge-wait">回答待ち</span>`;
+  return html`<span class="badge-open">受付中</span>`;
+}
+
+export const THREAD_COLS = 'id,title,body,board_id,author_id,reply_count,like_count,created_at,last_activity_at,category,solved_at,boards(name,kind)';
+
+export function threadRow(t, author, opts = {}) {
+  return html`
+    <a class="thread-row ${t.solved_at ? 'is-solved' : ''}" href="#/t/${t.id}">
+      ${avatarSVG(author?.equipped, 36)}
+      <div class="thread-main">
+        <div class="thread-tags">${statusBadge(t)}<span class="tag cat-${t.category || 'other'}">${catLabel(t.category)}</span>${opts.board && t.boards?.name ? html`<span class="muted small">${t.boards.name}</span>` : ''}</div>
+        <div class="thread-title">${t.title}</div>
+        ${opts.snippet ? html`<div class="thread-snippet">${t.body.slice(0, 80)}</div>` : ''}
+        <div class="thread-meta"><span class="nick ${nameClass(author)}">${author?.nickname}</span> · ${timeAgo(t.created_at)}　${icon('reply', 13)} ${t.reply_count}　${icon('heart', 13)} ${t.like_count}</div>
+      </div>
+    </a>`;
+}
+
+// 相談するフォーム。boards: [{id, name}]（書き込める掲示板だけ）
+export function askSheet(boards, selectedId, onDone) {
+  openSheet(html`
+    <h3>困りごとを相談する</h3>
+    <p class="muted small">日大生のだれかが答えてくれます。いい回答には「ベストアンサー」を選んでね。</p>
+    <form class="stack">
+      <label class="field"><span>どこで聞く？</span>
+        <select name="board">${boards.map((b) => html`<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.name}</option>`)}</select></label>
+      <label class="field"><span>カテゴリ</span>
+        <select name="category">${CATEGORIES.map(([v, l]) => html`<option value="${v}">${l}</option>`)}</select></label>
+      <label class="field"><span>タイトル（質問をひとことで）</span><input name="title" maxlength="80" required placeholder="例：〇〇先生のテストって持ち込みOK？"></label>
+      <label class="field"><span>くわしく</span><textarea name="body" rows="5" maxlength="4000" required placeholder="困っていること、知りたいことを書いてね"></textarea></label>
+      <p class="muted small">本名・学籍番号・連絡先など、個人が特定できる情報は書かないでください。</p>
+      <button class="btn big" type="submit">相談を投稿する</button>
+    </form>`, (body, close) => {
+    const f = body.querySelector('form');
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      await busy(f.querySelector('button'), async () => {
+        const { data, error } = await sb.from('threads').insert({
+          board_id: Number(f.elements.board.value), category: f.elements.category.value,
+          title: f.elements.title.value, body: f.elements.body.value,
+        }).select('id').single();
+        if (error) return showError(error);
+        close();
+        await refreshPoints();
+        onDone ? onDone(data.id) : go('/t/' + data.id);
+      });
+    };
+  });
+}
+
+// 自分が書き込める掲示板（相談フォームの選択肢）
+export async function myPostableBoards() {
+  const me = state.me;
+  const filters = ['kind.eq.all', `faculty_id.eq.${me.faculty_id}`];
+  if (me.department_id) filters.push(`department_id.eq.${me.department_id}`);
+  const { data, error } = await sb.from('boards').select('id,kind,name').or(filters.join(','));
+  if (error) throw error;
+  const order = { all: 0, faculty: 1, department: 2 };
+  const list = data.sort((a, b) => order[a.kind] - order[b.kind]).map((b) => ({ id: b.id, name: b.kind === 'all' ? '全体（日大生みんな）' : b.name }));
+  return list;
+}
