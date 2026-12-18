@@ -10,6 +10,7 @@ const PHASES = [
 ];
 const STAGE_COUNT = { N: 1, R: 2, SR: 4, SSR: 6 };
 const RARITIES = ['SSR', 'SR', 'R', 'N'];
+const FRAGMENT_ANGLES = [8, 27, 47, 68, 91, 113, 138, 159, 183, 202, 225, 244, 266, 289, 313, 336];
 
 export function gachaSequence(results) {
   const best = RARITIES.find((rarity) => results.some((result) => result.rarity === rarity)) || 'N';
@@ -45,6 +46,7 @@ export function showGachaResult(results, equipped = {}) {
     if (revealed || dismissed) return;
     revealed = true;
     clearTimeout(timer);
+    dialog.classList.remove('gacha-reveal--cinematic');
     dialog.dataset.resultRarity = best;
     mount(dialog, html`
       <header class="gacha-reveal-header">
@@ -76,19 +78,30 @@ export function showGachaResult(results, equipped = {}) {
     return dismiss;
   }
 
+  dialog.classList.add('gacha-reveal--cinematic');
   mount(dialog, html`
     <header class="gacha-reveal-header">
       <h3 id="gacha-reveal-title">ガチャ演出</h3>
       <button type="button" class="gacha-reveal-skip">スキップ</button>
     </header>
     <div class="gacha-stage" data-phase="start">
-      <div class="gacha-stage-rail" aria-hidden="true">
-        ${['star', 'gacha', 'gift'].map((symbol) => html`<span class="gacha-reel">${icon(symbol, 38)}</span>`)}
+      <div class="gacha-stage-world" aria-hidden="true">
+        <div class="gacha-stage-rays"></div>
+        <div class="gacha-stage-ring"></div>
+        <div class="gacha-stage-fragments">
+          ${FRAGMENT_ANGLES.map((angle) => html`<span style="--angle: ${angle}deg"></span>`)}
+        </div>
       </div>
-      <div class="gacha-stage-lights" aria-hidden="true">
-        ${PHASES.map(() => html`<span></span>`)}
+      <div class="gacha-stage-content">
+        <div class="gacha-stage-rail" aria-hidden="true">
+          ${['star', 'gacha', 'gift'].map((symbol) => html`<span class="gacha-reel">${icon(symbol, 64)}</span>`)}
+        </div>
+        <p class="gacha-stage-label" role="status"></p>
+        <div class="gacha-stage-lights" aria-hidden="true">
+          ${PHASES.map(() => html`<span></span>`)}
+        </div>
       </div>
-      <p class="gacha-stage-label" role="status"></p>
+      <div class="gacha-stage-shutters" aria-hidden="true"></div>
     </div>`);
   const stage = dialog.querySelector('.gacha-stage');
   const label = dialog.querySelector('.gacha-stage-label');
