@@ -1,6 +1,5 @@
 import { sb, state, html, mount, icon, avatarSVG, nameClass, getProfiles, THREAD_COLS, threadRow, askSheet, myPostableBoards } from '../lib.js';
 import { currentTerm } from './timetable.js';
-import { missionCard } from './play.js';
 import { diaryList } from './feed.js';
 
 export async function render(app) {
@@ -67,8 +66,6 @@ export async function render(app) {
     </div>
 
     </div><aside class="home-side">
-    <div id="missions" class="home-missions"></div>
-
     <h3 class="section-title">掲示板</h3>
     <div class="board-grid">
       ${boardCard(allB, 'みんな', '全体掲示板', 'c-all')}
@@ -98,8 +95,5 @@ export async function render(app) {
     const list = await myPostableBoards();
     askSheet(list, allB?.id);
   };
-  await Promise.all([
-    missionCard(app.querySelector('#missions'), { compact: true }).catch((e) => console.warn(e)),
-    diaryList(app.querySelector('#diaries'), { limit: 3 }).catch((e) => console.warn(e)),
-  ]);
+  await diaryList(app.querySelector('#diaries'), { limit: 3 }).catch((e) => console.warn(e));
 }
