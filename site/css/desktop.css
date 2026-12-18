@@ -69,7 +69,6 @@
 
   /* ホーム：左にトーク、右にミッション・掲示板など */
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
-  .home-side { position: sticky; top: calc(var(--top-h) + 20px); max-height: calc(100vh - var(--top-h) - 40px); overflow-y: auto; padding-right: 4px; }
   .home-side .home-missions { margin-top: 0; }
   .home-side .connect-card { margin-top: 16px; }
   .ask-hero { display: grid; grid-template-columns: 1fr 260px; gap: 12px 24px; align-items: end; padding: 26px 28px; }
@@ -78,7 +77,6 @@
 
   /* 授業をさがす：左に条件、右に結果（2列） */
   .syl-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
-  .syl-filters { position: sticky; top: calc(var(--top-h) + 20px); }
   .syl-filters .row2 { grid-template-columns: 1fr; }
   .syl-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
   .syl-list .syl-card { margin: 0; height: 100%; }
@@ -98,6 +96,11 @@
   /* ボタンが横に長くなりすぎないように */
   .btn.big { max-width: 520px; }
   .ask-hero .btn.big, .syl-entry { max-width: none; }
+}
+
+/* 画面の高さが十分あるときだけ、条件の欄をスクロールしても付いてくるようにする（低い画面では下が見切れるため） */
+@media (min-width: 1000px) and (min-height: 720px) {
+  .syl-filters { position: sticky; top: calc(var(--top-h) + 20px); }
 }
 
 /* とても広い画面 */
