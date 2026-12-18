@@ -7,3 +7,8 @@
 - データベース定義: `supabase/schema.sql`
 - 最初の公開手順: `docs/セットアップ手順.md`
 - Claudeに改良を頼むときのルール: `CLAUDE.md`
+
+## 改良のしかた（大事）
+- 改良はすべて **`dev` ブランチ**で行います。`dev` を更新してもサイトは変わりません
+- 全部できたら `dev` を `main` に取り込むと、その1回だけサイトが更新されます（Netlifyの無料枠を節約するため）
+- Claudeに頼むときは「GitHubの csko24121-commits/repezen-nichidai の dev ブランチで〇〇を改良して」と伝えてください
