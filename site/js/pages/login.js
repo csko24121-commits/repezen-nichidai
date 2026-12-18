@@ -10,9 +10,9 @@ export async function render(app) {
       <h1>${APP_NAME}</h1>
       <p class="tagline">${APP_TAGLINE}</p>
       <ul class="hero-points">
-        <li><b>履修・テスト・キャンパス</b>の困りごとを日大生に相談</li>
-        <li>学部・学科・授業ごとの掲示板で、身近な先輩・同級生に聞ける</li>
-        <li>答えてベストアンサーに選ばれるとポイント、アバターを着せかえ</li>
+        <li>日大生だけの<b>なんでもトーク</b>。雑談も、授業・テストの質問も</li>
+        <li>学部・学科・授業・サークルごとの掲示板</li>
+        <li>ポイント・ガチャ・マイルームでアバターを着せかえ</li>
         <li>時間割の管理、知らない日大生と1対1でつながる機能も</li>
       </ul>
       ${err ? html`<div class="alert">ログインできませんでした。<b>@${ALLOWED_DOMAIN}</b> のアカウント（NUメール）でログインしてください。</div>` : ''}

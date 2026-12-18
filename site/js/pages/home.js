@@ -1,5 +1,7 @@
 import { sb, state, html, mount, icon, avatarSVG, nameClass, getProfiles, CATEGORIES, THREAD_COLS, threadRow, askSheet, myPostableBoards } from '../lib.js';
 import { currentTerm } from './timetable.js';
+import { missionCard } from './play.js';
+import { diaryList } from './feed.js';
 
 export async function render(app) {
   const me = state.me;
@@ -9,7 +11,7 @@ export async function render(app) {
     sb.from('boards').select('id,kind,name,faculty_id,department_id')
       .or(`kind.eq.all,faculty_id.eq.${me.faculty_id}${me.department_id ? `,department_id.eq.${me.department_id}` : ''}`),
     sb.from('threads').select(THREAD_COLS).is('solved_at', null).eq('reply_count', 0)
-      .neq('category', 'chat').order('created_at', { ascending: false }).limit(5),
+      .order('created_at', { ascending: false }).limit(5),
     sb.from('threads').select(THREAD_COLS).order('created_at', { ascending: false }).limit(10),
     sb.from('threads').select('id', { count: 'exact', head: true }).is('solved_at', null).eq('reply_count', 0),
     sb.from('timetable_entries').select('course_id').eq('year', year).eq('term', term).not('course_id', 'is', null),
@@ -41,10 +43,10 @@ export async function render(app) {
     <section class="ask-hero">
       <div class="ask-hero-text">
         <div class="ask-hero-hi">${avatarSVG(me.equipped, 28)}<span class="nick ${nameClass(me)}">${me.nickname}</span> さん</div>
-        <h2>日大の困りごと、<br>日大生に聞こう。</h2>
-        <p>履修・テスト・キャンパスのこと、なんでもOK。</p>
+        <h2>日大生と、<br>なんでも話そう。</h2>
+        <p>ただの雑談も、授業やテストの質問もOK。</p>
       </div>
-      <button class="btn big ask-btn" id="ask">${icon('plus', 20)} 相談する</button>
+      <button class="btn big ask-btn" id="ask">${icon('plus', 20)} 投稿する</button>
     </section>
 
     <div class="chips cat-chips">
@@ -52,21 +54,23 @@ export async function render(app) {
     </div>
 
     <div class="section-head">
-      <h3 class="section-title">回答を待っている相談 <span class="count-pill">${waitCount}</span></h3>
+      <h3 class="section-title">返信を待ってる投稿 <span class="count-pill">${waitCount}</span></h3>
       <a class="small" href="#/questions?s=waiting">もっと見る</a>
     </div>
-    <p class="muted small hint">知っていることがあったら答えてあげよう。ベストアンサーに選ばれると <b>+10pt</b></p>
+    <p class="muted small hint">ひとこと返してあげよう。質問でベスト返信に選ばれると <b>+10pt</b></p>
     <div class="list">
-      ${waiting.length ? waiting.map((t) => threadRow(t, authors[t.author_id], { board: true })) : html`<p class="muted center small">いまは回答待ちの相談はありません 🎉</p>`}
+      ${waiting.length ? waiting.map((t) => threadRow(t, authors[t.author_id], { board: true })) : html`<p class="muted center small">いまは返信待ちの投稿はありません 🎉</p>`}
     </div>
 
     <div class="section-head">
-      <h3 class="section-title">新着の相談</h3>
+      <h3 class="section-title">新着の投稿</h3>
       <a class="small" href="#/questions">すべて見る</a>
     </div>
     <div class="list">
-      ${latest.length ? latest.map((t) => threadRow(t, authors[t.author_id], { board: true })) : html`<p class="muted center">まだ相談がありません。最初の相談をしてみよう！</p>`}
+      ${latest.length ? latest.map((t) => threadRow(t, authors[t.author_id], { board: true })) : html`<p class="muted center">まだ投稿がありません。最初のひとことを書いてみよう！</p>`}
     </div>
+
+    <div id="missions" class="home-missions"></div>
 
     <h3 class="section-title">掲示板</h3>
     <div class="board-grid">
@@ -87,10 +91,17 @@ export async function render(app) {
         <p class="muted small">掲示板では聞きにくいことは、知らない日大生と1対1でゆるく話そう。</p>
       </div>
       ${icon('chat', 22)}
-    </a>`);
+    </a>
+
+    <h3 class="section-title">みんなのひとこと <a class="small" href="#/feed">もっと見る・つぶやく</a></h3>
+    <div id="diaries"></div>`);
 
   app.querySelector('#ask').onclick = async () => {
     const list = await myPostableBoards();
     askSheet(list, allB?.id);
   };
+  await Promise.all([
+    missionCard(app.querySelector('#missions'), { compact: true }).catch((e) => console.warn(e)),
+    diaryList(app.querySelector('#diaries'), { limit: 3 }).catch((e) => console.warn(e)),
+  ]);
 }

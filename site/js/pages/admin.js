@@ -19,16 +19,22 @@ async function reports(pane) {
   const { data: list, error } = await sb.from('reports').select('*').eq('status', 'open').order('created_at', { ascending: false }).limit(100);
   if (error) throw error;
   const ids = (t) => list.filter((r) => r.target_type === t).map((r) => r.target_id);
-  const [th, rp, cm] = await Promise.all([
+  const [th, rp, cm, dy, rn] = await Promise.all([
     ids('thread').length ? sb.from('threads').select('id,title,body,author_id,board_id').in('id', ids('thread')) : { data: [] },
     ids('reply').length ? sb.from('replies').select('id,body,author_id,thread_id').in('id', ids('reply')) : { data: [] },
     ids('chat').length ? sb.from('chat_messages').select('*').in('session_id', ids('chat')).order('id').limit(1000) : { data: [] },
+    ids('diary').length ? sb.from('diaries').select('id,body,author_id').in('id', ids('diary')) : { data: [] },
+    ids('room_note').length ? sb.from('room_notes').select('id,body,author_id,owner_id').in('id', ids('room_note')) : { data: [] },
   ]);
   const people = await getProfiles(list.flatMap((r) => [r.reported_user_id, r.reporter_id]));
   const content = (r) => {
     if (r.target_type === 'thread') {
       const t = (th.data || []).find((x) => x.id === r.target_id);
       return t ? html`<div class="quote"><b>${t.title}</b><br>${multiline(t.body)}</div><a class="small" href="#/t/${t.id}">スレッドを開く</a>` : html`<p class="muted small">削除済み</p>`;
+    }
+    if (r.target_type === 'diary' || r.target_type === 'room_note') {
+      const t = ((r.target_type === 'diary' ? dy : rn).data || []).find((x) => x.id === r.target_id);
+      return t ? html`<div class="quote">${multiline(t.body)}</div>${t.owner_id ? html`<a class="small" href="#/u/${t.owner_id}">ルームを開く</a>` : ''}` : html`<p class="muted small">削除済み</p>`;
     }
     if (r.target_type === 'reply') {
       const t = (rp.data || []).find((x) => x.id === r.target_id);
@@ -37,7 +43,8 @@ async function reports(pane) {
     const msgs = (cm.data || []).filter((m) => m.session_id === r.target_id);
     return html`<div class="quote chatlog">${msgs.length ? msgs.map((m) => html`<div><b class="${m.sender_id === r.reported_user_id ? 'danger-text' : ''}">${people[m.sender_id]?.nickname || (m.sender_id === r.reported_user_id ? '通報された人' : '通報した人')}</b>：${m.body}</div>`) : html`<span class="muted">メッセージなし</span>`}</div>`;
   };
-  const LABEL = { thread: 'スレッド', reply: '返信', chat: 'チャット' };
+  const LABEL = { thread: 'スレッド', reply: '返信', chat: 'チャット', diary: 'ひとこと', room_note: '伝言板' };
+  const TABLE = { thread: 'threads', reply: 'replies', diary: 'diaries', room_note: 'room_notes' };
   mount(pane, list.length ? list.map((r) => html`
     <div class="card report">
       <div class="report-head"><span class="tag">${LABEL[r.target_type]}</span><span class="muted small">${timeAgo(r.created_at)}</span></div>
@@ -63,7 +70,7 @@ async function reports(pane) {
     b.onclick = () => busy(b, async () => {
       const [type, id, rid] = b.dataset.delete.split(':');
       if (!confirmBox('この投稿を削除しますか？')) return;
-      const { error: e } = await sb.from(type === 'thread' ? 'threads' : 'replies').delete().eq('id', Number(id));
+      const { error: e } = await sb.from(TABLE[type]).delete().eq('id', Number(id));
       if (e) return showError(e);
       try { await resolve(Number(rid)); } catch (err) { showError(err); }
       toast('削除しました'); reports(pane);

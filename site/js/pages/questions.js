@@ -1,4 +1,4 @@
-// 相談一覧：見られるすべての掲示板の相談を、カテゴリ・状態で絞り込んで表示
+// トーク：見られるすべての掲示板の投稿を、カテゴリ・状態で絞り込んで表示
 import { sb, html, mount, icon, getProfiles, showError, CATEGORIES, catLabel, THREAD_COLS, threadRow, askSheet, myPostableBoards, go } from '../lib.js';
 import { applyStatus, statusSeg } from './board.js';
 
@@ -24,8 +24,8 @@ export async function render(app) {
   const authors = await getProfiles(threads.map((t) => t.author_id));
 
   mount(app, html`
-    <div class="page-head"><h2>${cat ? catLabel(cat) + 'の相談' : 'みんなの相談'}</h2></div>
-    <button class="btn big ask-btn-inline" id="ask">${icon('plus', 18)} 相談する</button>
+    <div class="page-head"><h2>${cat ? catLabel(cat) : 'みんなのトーク'}</h2></div>
+    <button class="btn big ask-btn-inline" id="ask">${icon('plus', 18)} 投稿する</button>
     <div class="chips cat-chips">
       <button class="chip ${!cat ? 'on' : ''}" data-cat="">すべて</button>
       ${CATEGORIES.map(([v, l]) => html`<button class="chip cat-${v} ${cat === v ? 'on' : ''}" data-cat="${v}">${l}</button>`)}
@@ -33,7 +33,7 @@ export async function render(app) {
     <div class="toolbar">${statusSeg(s)}</div>
     <div class="list">
       ${threads.length ? threads.map((t) => threadRow(t, authors[t.author_id], { board: true, snippet: true }))
-                       : html`<p class="muted center">当てはまる相談はありません。</p>`}
+                       : html`<p class="muted center">当てはまる投稿はありません。</p>`}
     </div>`);
 
   app.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => setParams({ cat: b.dataset.cat }); });

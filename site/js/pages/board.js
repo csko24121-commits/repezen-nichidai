@@ -1,6 +1,6 @@
 import { sb, state, html, mount, icon, getProfiles, showError, THREAD_COLS, threadRow, askSheet } from '../lib.js';
 
-const KIND_LABEL = { all: 'みんなの掲示板', faculty: '学部の掲示板', department: '学科の掲示板', course: '授業の掲示板' };
+const KIND_LABEL = { all: 'みんなの掲示板', faculty: '学部の掲示板', department: '学科の掲示板', course: '授業の掲示板', circle: 'サークルの掲示板' };
 
 export function canPost(board) {
   const me = state.me;
@@ -8,13 +8,14 @@ export function canPost(board) {
   if (board.kind === 'all' || board.kind === 'course') return true;
   if (board.kind === 'faculty') return board.faculty_id === me.faculty_id;
   if (board.kind === 'department') return board.department_id === me.department_id;
+  if (board.kind === 'circle') return state.myCircleIds.has(board.circle_id);
   return false;
 }
 
 let sort = 'new';
 let status = 'all';
 
-// 一覧の絞り込み（掲示板ページと「相談一覧」ページで共通）
+// 一覧の絞り込み（掲示板ページと「トーク」ページで共通）
 export function applyStatus(q, s) {
   if (s === 'waiting') return q.is('solved_at', null).eq('reply_count', 0);
   if (s === 'open') return q.is('solved_at', null);
@@ -24,7 +25,7 @@ export function applyStatus(q, s) {
 
 export function statusSeg(current) {
   return html`<div class="seg">
-    ${[['all', 'すべて'], ['waiting', '回答待ち'], ['open', '受付中'], ['solved', '解決済み']].map(([v, l]) => html`<button class="${current === v ? 'on' : ''}" data-status="${v}">${l}</button>`)}
+    ${[['all', 'すべて'], ['waiting', '返信まだ'], ['solved', '解決済み']].map(([v, l]) => html`<button class="${current === v ? 'on' : ''}" data-status="${v}">${l}</button>`)}
   </div>`;
 }
 
@@ -48,11 +49,11 @@ export async function render(app, id) {
 
     mount(app, html`
       <div class="page-head">
-        <a class="back" href="#/">${icon('back')}</a>
+        <a class="back" href="${board.kind === 'circle' ? '#/c/' + board.circle_id : '#/'}">${icon('back')}</a>
         <div><div class="muted small">${KIND_LABEL[board.kind]}</div><h2>${board.name}</h2></div>
       </div>
-      ${postable ? html`<button class="btn big ask-btn-inline" id="newThread">${icon('plus', 18)} この掲示板で相談する</button>`
-                 : html`<p class="notice">この掲示板は見るだけです（書き込めるのは所属している人だけ）。</p>`}
+      ${postable ? html`<button class="btn big ask-btn-inline" id="newThread">${icon('plus', 18)} この掲示板に投稿する</button>`
+                 : html`<p class="notice">この掲示板は見るだけです（書き込めるのは${board.kind === 'circle' ? 'サークルのメンバー' : '所属している人'}だけ）。</p>`}
       <div class="toolbar">
         ${statusSeg(status)}
         <div class="seg">
@@ -62,7 +63,7 @@ export async function render(app, id) {
       </div>
       <div class="list">
         ${threads.length ? threads.map((t) => threadRow(t, authors[t.author_id], { snippet: true }))
-                         : html`<p class="muted center">${status === 'all' ? 'まだ相談がありません。最初の相談をしてみよう！' : '当てはまる相談はありません。'}</p>`}
+                         : html`<p class="muted center">${status === 'all' ? 'まだ投稿がありません。最初のひとことを書いてみよう！' : '当てはまる投稿はありません。'}</p>`}
       </div>`);
 
     app.querySelectorAll('[data-sort]').forEach((b) => { b.onclick = () => { sort = b.dataset.sort; draw().catch(showError); }; });

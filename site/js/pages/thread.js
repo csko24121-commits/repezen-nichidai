@@ -5,10 +5,10 @@ export async function render(app, id) {
   const threadId = Number(id);
 
   const draw = async () => {
-    const { data: t, error } = await sb.from('threads').select('*, boards(id,name,kind,faculty_id,department_id)').eq('id', threadId).maybeSingle();
+    const { data: t, error } = await sb.from('threads').select('*, boards(id,name,kind,faculty_id,department_id,circle_id)').eq('id', threadId).maybeSingle();
     if (error) throw error;
     if (!t) {
-      mount(app, html`<div class="card center"><p>この相談は見つかりません（削除されたかもしれません）。</p><a class="btn" href="#/">ホームへ</a></div>`);
+      mount(app, html`<div class="card center"><p>この投稿は見つかりません（削除されたかもしれません）。</p><a class="btn" href="#/">ホームへ</a></div>`);
       return;
     }
     const [rRes, tlRes] = await Promise.all([
@@ -34,11 +34,11 @@ export async function render(app, id) {
     const num = new Map(replies.map((r, i) => [r.id, i + 1]));
     const replyCard = (r, isBest) => html`
           <div class="reply card ${isBest ? 'best' : ''}">
-            ${isBest ? html`<div class="best-label">${icon('star', 14)} ベストアンサー</div>` : ''}
+            ${isBest ? html`<div class="best-label">${icon('star', 14)} ベスト返信</div>` : ''}
             <div class="post-head">${userChip(profiles[r.author_id])}<span class="muted small">#${num.get(r.id)} · ${timeAgo(r.created_at)}</span></div>
             <div class="post-body ${textClass(profiles[r.author_id])}">${multiline(r.body)}</div>
             ${actions('reply', r, myReplyLikes.has(r.id))}
-            ${asker && !solved && !mine(r.author_id) ? html`<button class="btn small best-btn" data-best="${r.id}">${icon('star', 14)} ベストアンサーにする</button>` : ''}
+            ${asker && !solved && t.category !== 'chat' && !mine(r.author_id) ? html`<button class="btn small best-btn" data-best="${r.id}">${icon('star', 14)} ベスト返信にする</button>` : ''}
           </div>`;
 
     const actions = (kind, item, liked) => html`
@@ -60,23 +60,23 @@ export async function render(app, id) {
         <div class="post-body ${textClass(profiles[t.author_id])}">${multiline(t.body)}</div>
         ${actions('thread', t, likedThread)}
       </article>
-      ${asker && !solved ? html`
+      ${asker && !solved && t.category !== 'chat' ? html`
         <div class="notice solve-box">
-          ${replies.length ? 'いちばん助かった回答に「ベストアンサー」を選んでね。回答した人に +10pt が届きます。' : 'まだ回答がありません。だれかが答えてくれるのを待とう。'}
-          <button class="linklike small" id="solvedSelf">回答なしで解決した</button>
+          ${replies.length ? '質問が解決したら、いちばん助かった返信を「ベスト返信」に選んでね。書いた人に +10pt が届きます。' : 'まだ返信がありません。だれかが返してくれるのを待とう。'}
+          <button class="linklike small" id="solvedSelf">自分で解決した</button>
         </div>` : ''}
-      ${solved && !best ? html`<p class="notice">この相談は解決済みです。</p>` : ''}
-      <h3 class="section-title">回答 ${replies.length}件</h3>
+      ${solved && !best ? html`<p class="notice">この質問は解決済みです。</p>` : ''}
+      <h3 class="section-title">返信 ${replies.length}件</h3>
       <div class="replies">
         ${best ? replyCard(best, true) : ''}
         ${others.map((r) => replyCard(r, false))}
       </div>
       ${postable ? html`
         <form class="reply-form card" id="rf">
-          <textarea name="body" rows="3" maxlength="2000" placeholder="${asker ? '補足やお礼を書く' : '知っていることを教えてあげよう（個人情報は書かないでね）'}" required></textarea>
-          ${!asker && !solved ? html`<p class="muted small">ベストアンサーに選ばれると +10pt</p>` : ''}
-          <button class="btn" type="submit">${asker ? '書きこむ' : '回答する'}</button>
-        </form>` : html`<p class="notice">この掲示板には所属している人だけが返信できます。</p>`}`);
+          <textarea name="body" rows="3" maxlength="2000" placeholder="${asker ? '返信を書く' : '返信を書く（個人情報は書かないでね）'}" required></textarea>
+          ${!asker && !solved && t.category !== 'chat' ? html`<p class="muted small">ベスト返信に選ばれると +10pt</p>` : ''}
+          <button class="btn" type="submit">返信する</button>
+        </form>` : html`<p class="notice">この掲示板には${t.boards?.kind === 'circle' ? 'サークルのメンバー' : '所属している人'}だけが返信できます。</p>`}`);
 
     app.querySelectorAll('[data-like]').forEach((b) => {
       b.onclick = () => busy(b, async () => {
@@ -97,7 +97,7 @@ export async function render(app, id) {
     app.querySelectorAll('[data-del]').forEach((b) => {
       b.onclick = () => busy(b, async () => {
         const [kind, rid] = b.dataset.del.split(':');
-        if (!confirmBox(kind === 'thread' ? 'この相談を削除しますか？（回答もすべて消えます）' : 'この回答を削除しますか？')) return;
+        if (!confirmBox(kind === 'thread' ? 'この投稿を削除しますか？（返信もすべて消えます）' : 'この返信を削除しますか？')) return;
         const { error: e } = await sb.from(kind === 'thread' ? 'threads' : 'replies').delete().eq('id', Number(rid));
         if (e) return showError(e);
         toast('削除しました');
@@ -106,16 +106,16 @@ export async function render(app, id) {
     });
     app.querySelectorAll('[data-best]').forEach((b) => {
       b.onclick = () => busy(b, async () => {
-        if (!confirmBox('この回答をベストアンサーにしますか？（あとから変えられません）')) return;
+        if (!confirmBox('この返信をベスト返信にしますか？（あとから変えられません）')) return;
         const { error: e } = await sb.rpc('mark_best_answer', { p_thread: threadId, p_reply: Number(b.dataset.best) });
         if (e) return showError(e);
-        toast('ベストアンサーを選びました。解決おめでとう！');
+        toast('ベスト返信を選びました。解決おめでとう！');
         await draw();
       });
     });
     const sv = app.querySelector('#solvedSelf');
     if (sv) sv.onclick = () => busy(sv, async () => {
-      if (!confirmBox('この相談を「解決済み」にしますか？')) return;
+      if (!confirmBox('この質問を「解決済み」にしますか？')) return;
       const { error: e } = await sb.rpc('mark_solved', { p_thread: threadId });
       if (e) return showError(e);
       await draw();
