@@ -8,6 +8,7 @@ import * as board from './pages/board.js';
 import * as thread from './pages/thread.js';
 import * as courses from './pages/courses.js';
 import * as timetable from './pages/timetable.js';
+import * as syllabus from './pages/syllabus.js';
 import * as chat from './pages/chat.js';
 import * as shop from './pages/shop.js';
 import * as me from './pages/me.js';
@@ -32,6 +33,7 @@ const routes = [
   [/^\/courses$/, courses],
   [/^\/questions(?:\?.*)?$/, questions],
   [/^\/timetable$/, timetable],
+  [/^\/syllabus$/, syllabus],
   [/^\/chat(?:\/(\d+))?$/, chat],
   [/^\/shop$/, shop],
   [/^\/me$/, me],
@@ -70,7 +72,8 @@ function renderChrome(path) {
   tabbar.hidden = false;
   const active = '/' + ((path.split('/')[1] || '').split('?')[0]);
   mount(tabbar, TABS.map(([href, ic, label]) => {
-    const on = href === '/' ? ['/', '/b', '/t', '/courses'].includes(active)
+    const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
+      : href === '/' ? ['/', '/b', '/t', '/courses'].includes(active)
       : href === '/play' ? ['/play', '/chat', '/shop', '/gacha', '/ranking', '/achievements', '/circles', '/c', '/feed', '/room'].includes(active)
       : href === '/me' ? ['/me', '/settings'].includes(active)
       : active === href;

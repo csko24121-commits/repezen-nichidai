@@ -13,6 +13,9 @@ export function currentTerm(d = new Date()) {
 
 let view = null;
 
+// ほかの画面から「この年度・学期を開いて」と指定する
+export function setTimetableView(year, term) { view = { year: Number(year), term }; }
+
 export async function render(app) {
   if (!view) view = currentTerm();
 
@@ -30,7 +33,8 @@ export async function render(app) {
           ${['前期', '後期'].map((t) => html`<button data-term="${t}" class="${t === view.term ? 'on' : ''}">${t}</button>`)}
         </div>
       </div>
-      <p class="muted small">マスをタップして授業を登録。自分しか見られません。</p>
+      <a class="btn big syl-entry" href="#/syllabus">${icon('search', 18)} 公式シラバスから授業をさがして追加</a>
+      <p class="muted small">マスをタップすると自分で入力・修正もできます。自分しか見られません。</p>
       <div class="tt">
         <div class="tt-corner"></div>
         ${DAYS.map((d) => html`<div class="tt-day">${d}</div>`)}
