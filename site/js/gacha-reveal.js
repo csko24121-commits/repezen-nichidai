@@ -1,12 +1,12 @@
 import { html, mount, icon, itemPreview, rarityTag } from './lib.js';
 
 const PHASES = [
-  { id: 'start', label: '始動', duration: 1700 },
-  { id: 'reach', label: 'リーチ', duration: 1550 },
-  { id: 'blackout', label: '暗転', duration: 1050 },
-  { id: 'gold', label: '金演出', duration: 1700 },
-  { id: 'freeze', label: 'フリーズ', duration: 2100 },
-  { id: 'rainbow', label: '虹演出', duration: 2300 },
+  { id: 'start', duration: 1700 },
+  { id: 'reach', duration: 1550 },
+  { id: 'blackout', duration: 1050 },
+  { id: 'gold', duration: 1700 },
+  { id: 'freeze', duration: 2100 },
+  { id: 'rainbow', duration: 2300 },
 ];
 const STAGE_COUNT = { N: 1, R: 2, SR: 4, SSR: 6 };
 const RARITIES = ['SSR', 'SR', 'R', 'N'];
@@ -21,7 +21,7 @@ export function showGachaResult(results, equipped = {}) {
   const { best, phases } = gachaSequence(results);
   const dialog = document.createElement('dialog');
   dialog.className = 'gacha-reveal';
-  dialog.setAttribute('aria-labelledby', 'gacha-reveal-title');
+  dialog.setAttribute('aria-label', 'ガチャ');
   document.body.append(dialog);
 
   let timer;
@@ -46,26 +46,38 @@ export function showGachaResult(results, equipped = {}) {
     if (revealed || dismissed) return;
     revealed = true;
     clearTimeout(timer);
-    dialog.classList.remove('gacha-reveal--cinematic');
     dialog.dataset.resultRarity = best;
+    dialog.removeAttribute('aria-label');
+    dialog.setAttribute('aria-labelledby', 'gacha-reveal-title');
     mount(dialog, html`
-      <header class="gacha-reveal-header">
-        <h3 id="gacha-reveal-title" tabindex="-1">ガチャの結果</h3>
-        <span>${results.length}個</span>
-      </header>
-      <div class="gacha-result">
-        ${results.map((r) => html`
-          <div class="shop-item result-item rar-bg-${RARITIES.includes(r.rarity) ? r.rarity : 'N'}">
-            <div class="shop-prev">${itemPreview(r.item, equipped)}</div>
-            ${rarityTag(r.rarity)}
-            <div class="shop-name">${r.item?.name || r.code}</div>
-            ${r.dup ? html`<span class="muted small">かぶり +10pt</span>` : html`<span class="new-tag">NEW</span>`}
-          </div>`)}
-      </div>
-      <div class="gacha-reveal-actions">
-        <a class="gacha-reveal-link" href="#/room">マイルーム</a>
-        <a class="gacha-reveal-link" href="#/shop">ショップ</a>
-        <button type="button" class="btn" id="gacha-reveal-done">閉じる</button>
+      <div class="gacha-outcome">
+        <header class="gacha-reveal-header">
+          <h3 id="gacha-reveal-title" tabindex="-1">ガチャの結果${results.length > 1 ? `・${results.length}個` : ''}</h3>
+          <button type="button" class="gacha-reveal-link" id="gacha-reveal-done">閉じる</button>
+        </header>
+        <div class="gacha-outcome-scroll">
+          <div class="gacha-outcome-reels">
+            <span class="gacha-outcome-reel" aria-hidden="true">${icon('star', 48)}</span>
+            <div class="gacha-outcome-rarity">
+              ${results.length > 1 ? html`<span>最高レア度</span>` : ''}
+              <strong>${best}</strong>
+            </div>
+            <span class="gacha-outcome-reel" aria-hidden="true">${icon('gift', 48)}</span>
+          </div>
+          <ul class="gacha-result ${results.length === 1 ? 'gacha-result--single' : ''}">
+            ${results.map((r) => html`
+              <li class="shop-item result-item rar-bg-${RARITIES.includes(r.rarity) ? r.rarity : 'N'}">
+                <div class="shop-prev">${itemPreview(r.item, equipped)}</div>
+                ${results.length > 1 ? rarityTag(r.rarity) : ''}
+                <div class="shop-name">${r.item?.name || r.code}</div>
+                ${r.dup ? html`<span class="muted small">かぶり +10pt</span>` : html`<span class="new-tag">NEW</span>`}
+              </li>`)}
+          </ul>
+        </div>
+        <div class="gacha-reveal-actions">
+          <a class="gacha-reveal-link" href="#/room">マイルーム</a>
+          <a class="gacha-reveal-link" href="#/shop">ショップ</a>
+        </div>
       </div>`);
     dialog.querySelectorAll('button, a').forEach((control) => control.addEventListener('click', dismiss));
     if (dialog.open) dialog.querySelector('#gacha-reveal-title').focus({ preventScroll: true });
@@ -78,10 +90,8 @@ export function showGachaResult(results, equipped = {}) {
     return dismiss;
   }
 
-  dialog.classList.add('gacha-reveal--cinematic');
   mount(dialog, html`
     <header class="gacha-reveal-header">
-      <h3 id="gacha-reveal-title">ガチャ演出</h3>
       <button type="button" class="gacha-reveal-skip">スキップ</button>
     </header>
     <div class="gacha-stage" data-phase="start">
@@ -96,7 +106,6 @@ export function showGachaResult(results, equipped = {}) {
         <div class="gacha-stage-rail" aria-hidden="true">
           ${['star', 'gacha', 'gift'].map((symbol) => html`<span class="gacha-reel">${icon(symbol, 64)}</span>`)}
         </div>
-        <p class="gacha-stage-label" role="status"></p>
         <div class="gacha-stage-lights" aria-hidden="true">
           ${PHASES.map(() => html`<span></span>`)}
         </div>
@@ -104,7 +113,6 @@ export function showGachaResult(results, equipped = {}) {
       <div class="gacha-stage-shutters" aria-hidden="true"></div>
     </div>`);
   const stage = dialog.querySelector('.gacha-stage');
-  const label = dialog.querySelector('.gacha-stage-label');
   const lights = dialog.querySelectorAll('.gacha-stage-lights span');
   const skip = dialog.querySelector('.gacha-reveal-skip');
   skip.addEventListener('click', reveal);
@@ -117,7 +125,6 @@ export function showGachaResult(results, equipped = {}) {
     if (!phase) return reveal();
     stage.dataset.phase = phase.id;
     stage.style.setProperty('--gacha-phase-duration', `${phase.duration}ms`);
-    label.textContent = phase.label;
     lights[index].classList.add('lit');
     timer = setTimeout(() => advance(index + 1), phase.duration);
   };
