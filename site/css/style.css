@@ -531,3 +531,25 @@ a.user-chip:hover .nick { text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) { .result-item { animation: none; } .bonus-day.today { transform: none; } }
 .home-missions { margin-top: 18px; }
+
+/* ---------- 授業をさがす（公式シラバス） ---------- */
+.syl-entry { width: 100%; margin: 4px 0 8px; }
+.syl-filters { display: flex; flex-direction: column; gap: 8px; }
+.syl-filters .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.syl-filters .field select, .syl-filters .field input { width: 100%; }
+.seg-wide { display: flex; }
+.seg-wide button { flex: 1; }
+.search-row { display: flex; gap: 6px; }
+.search-row input { flex: 1; min-width: 0; }
+.syl-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.syl-card { display: flex; flex-direction: column; gap: 4px; }
+.syl-card.not-mine { opacity: .8; }
+.syl-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.syl-tags .tag { margin: 0; }
+.tag-slot { background: #E3F6EA; color: #1E8A4C; font-weight: 800; }
+.tag-unknown { background: #F0F0F0; color: #666; font-weight: 700; }
+.tag-major { background: #FFF1D6; color: #B06400; }
+.syl-name { font-size: 1rem; line-height: 1.4; }
+.syl-note { line-height: 1.5; }
+.syl-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.clash { margin: 6px 0 10px; padding-left: 1.2em; }

@@ -14,6 +14,8 @@
 - `site/js/config.js` … SupabaseのURLと Publishable key（公開してよい値）。**secret/service_role キーは絶対に置かない**
 - `supabase/schema.sql` … データベースの全定義（テーブル・RLS・関数）。本番に適用済み
 - `docs/セットアップ手順.md` … 最初の公開手順
+- `docs/シラバス更新手順.md` … 公式シラバス・時間割データ（授業をさがす画面）の取り込み・年度更新。生データは `data/syllabus/<年度>/`、変換は `tools/syllabus/build_sql.py`
+- `supabase/seed-departments.sql` … 16学部87学科の一覧
 
 ## 守るルール
 1. **安全が最優先**：すべてのテーブルでRLSを有効にする。ポイント・購入・マッチング・権限の変更はデータベース関数（security definer）で行い、画面からは直接変更させない。他人のメールアドレスは絶対に表示しない
