@@ -1,16 +1,30 @@
 // ガチャ（サイト内のポイントだけで引ける。お金はかからない）
-import { sb, state, html, mount, icon, showError, busy, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag } from '../lib.js';
+import { sb, state, html, mount, icon, showError, refreshPoints, confirmBox, itemPreview, rarityTag } from '../lib.js';
+import { showGachaResult } from '../gacha-reveal.js';
 
 const CAT_LABEL = { avatar_color: 'からだの色', avatar_outfit: 'アクセサリー', avatar_bg: '背景', avatar_frame: 'フレーム',
   furniture: '家具', wall: '壁紙', floor: '床' };
+const COST = { 1: 30, 10: 270 };
+let renderVersion = 0;
+let pendingPull;
+let dismissResult;
+
+export function destroy() {
+  renderVersion++;
+  dismissResult?.();
+  dismissResult = null;
+}
 
 export async function render(app) {
+  const version = ++renderVersion;
+  const isCurrent = () => version === renderVersion;
   const draw = async () => {
     const [itemsRes, ownRes, rateRes] = await Promise.all([
       sb.from('shop_items').select('*').eq('gacha_only', true).order('sort'),
       sb.from('user_items').select('item_code'),
       sb.from('gacha_rarity').select('*'),
     ]);
+    if (!isCurrent()) return;
     if (itemsRes.error) throw itemsRes.error;
     const items = itemsRes.data;
     const owned = new Set((ownRes.data || []).map((x) => x.item_code));
@@ -26,8 +40,8 @@ export async function render(app) {
         <p class="muted small">アバターのアイテムや、マイルームの家具・壁紙・床が出ます。<br>持っているものが出たら 10pt 返ってきます。</p>
         <div class="big-points">${icon('star', 22)} ${me.points}<small>pt</small></div>
         <div class="row gacha-buttons">
-          <button class="btn big" data-pull="1" ${me.points < 30 ? 'disabled' : ''}>1回引く<br><small>30pt</small></button>
-          <button class="btn big" data-pull="10" ${me.points < 270 ? 'disabled' : ''}>10連<br><small>270pt・最後はR以上確定</small></button>
+          <button class="btn big" data-pull="1" ${me.points < COST[1] ? 'disabled' : ''}>1回引く<br><small>${COST[1]}pt</small></button>
+          <button class="btn big" data-pull="10" ${me.points < COST[10] ? 'disabled' : ''}>10連<br><small>${COST[10]}pt・R以上が1つ以上確定</small></button>
         </div>
         <p class="muted small">コンプリートまで ${got}/${items.length}</p>
       </section>
@@ -48,36 +62,50 @@ export async function render(app) {
           </div>`)}
       </details>`);
 
-    app.querySelectorAll('[data-pull]').forEach((b) => {
-      b.onclick = () => busy(b, async () => {
-        const n = Number(b.dataset.pull);
-        if (!confirmBox(`${n === 1 ? '30' : '270'}pt を使ってガチャを${n === 1 ? '1回' : '10回'}引きますか？`)) return;
-        const { data, error } = await sb.rpc('pull_gacha', { p_count: n });
-        if (error) return showError(error);
-        const byCode = Object.fromEntries(items.map((i) => [i.code, i]));
-        showResult(data.items.map((r) => ({ ...r, item: byCode[r.code] })));
-        await refreshPoints();
-        await draw();
-      });
+    const buttons = app.querySelectorAll('[data-pull]');
+    const byCode = new Map(items.map((item) => [item.code, item]));
+    buttons.forEach((button) => {
+      button.onclick = async () => {
+        const count = Number(button.dataset.pull);
+        if (!isCurrent() || pendingPull || !state.me || state.me.points < COST[count]) return;
+        if (!confirmBox(`${COST[count]}pt を使ってガチャを${count}回引きますか？`)) return;
+        buttons.forEach((control) => { control.disabled = true; });
+        pendingPull = (async () => {
+          const { data, error } = await sb.rpc('pull_gacha', { p_count: count });
+          if (error) throw error;
+          if (isCurrent() && state.me?.id === me.id) {
+            const results = data.items.map((result) => ({ ...result, item: byCode.get(result.code) }));
+            dismissResult?.();
+            dismissResult = showGachaResult(results, me.equipped);
+          }
+          try {
+            await refreshPoints();
+          } catch (error) {
+            if (state.me?.id === me.id && Number.isFinite(data.points)) {
+              state.me.points = data.points;
+              document.dispatchEvent(new CustomEvent('me-changed'));
+            }
+            console.warn(error);
+          }
+          if (isCurrent() && state.me?.id === me.id) {
+            try { await draw(); } catch (error) { showError(error); }
+          }
+        })();
+        try {
+          await pendingPull;
+        } catch (error) {
+          showError(error);
+        } finally {
+          pendingPull = null;
+          if (isCurrent()) {
+            buttons.forEach((control) => {
+              control.disabled = (state.me?.points ?? 0) < COST[control.dataset.pull];
+            });
+          }
+        }
+      };
     });
   };
-  await draw();
-}
-
-function showResult(results) {
-  const best = ['SSR', 'SR', 'R', 'N'].find((r) => results.some((x) => x.rarity === r));
-  openSheet(html`
-    <h3 class="center">ガチャの結果</h3>
-    <div class="gacha-result ${best === 'SSR' ? 'ssr' : ''}">
-      ${results.map((r) => html`
-        <div class="shop-item result-item rar-bg-${['N', 'R', 'SR', 'SSR'].includes(r.rarity) ? r.rarity : 'N'}">
-          <div class="shop-prev">${itemPreview(r.item, state.me?.equipped || {})}</div>
-          ${rarityTag(r.rarity)}
-          <div class="shop-name">${r.item?.name || r.code}</div>
-          ${r.dup ? html`<span class="muted small">かぶり +10pt</span>` : html`<span class="new-tag">NEW</span>`}
-        </div>`)}
-    </div>
-    <p class="muted small center">アバターのアイテムはショップで「つける」、家具・壁紙・床はマイルームで使えます。</p>
-    <div class="row" style="justify-content:center"><a class="btn ghost" href="#/room">マイルームへ</a><a class="btn ghost" href="#/shop">ショップへ</a></div>`,
-  (body, close) => body.querySelectorAll('a').forEach((a) => { a.addEventListener('click', close); }));
+  if (pendingPull) await pendingPull.catch(() => {});
+  if (isCurrent()) await draw();
 }
