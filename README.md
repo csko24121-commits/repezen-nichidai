@@ -9,6 +9,8 @@
 - Claudeに改良を頼むときのルール: `CLAUDE.md`
 
 ## 改良のしかた（大事）
+
+- お試し版（devの中身）：https://dev--repezen-nichidai.netlify.app （無料。データベースは本番と同じなので、試しの投稿はあとで消す）
 - 改良はすべて **`dev` ブランチ**で行います。`dev` を更新してもサイトは変わりません
 - 全部できたら `dev` を `main` に取り込むと、その1回だけサイトが更新されます（Netlifyの無料枠を節約するため）
 - Claudeに頼むときは「GitHubの csko24121-commits/repezen-nichidai の dev ブランチで〇〇を改良して」と伝えてください
