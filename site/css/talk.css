@@ -1,0 +1,205 @@
+.talk-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.talk-header h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  overflow-wrap: anywhere;
+}
+
+.talk-compose {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
+.talk-categories.chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding: 4px 4px 8px;
+  scrollbar-width: thin;
+}
+
+.talk-categories .chip {
+  flex-shrink: 0;
+}
+
+.talk-status .seg button {
+  min-height: 40px;
+}
+
+.talk-timeline {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.talk-post {
+  padding: 15px 18px 10px;
+}
+
+.talk-post + .talk-post {
+  border-top: 1px solid var(--line);
+}
+
+.talk-post-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.talk-post-head .user-chip-text {
+  overflow-wrap: anywhere;
+}
+
+.talk-time {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #665546;
+  font-size: .875rem;
+}
+
+.talk-post-content {
+  min-width: 0;
+  padding-left: 46px;
+}
+
+.talk-post-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  margin: 5px 0;
+  color: #665546;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.talk-post-meta [data-talk-status]:empty {
+  display: none;
+}
+
+.talk-post-link {
+  display: block;
+  padding: 3px 0;
+  border-radius: 4px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.talk-post-link:hover {
+  text-decoration: none;
+}
+
+.talk-post-link:hover h3 {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+.talk-post-link h3 {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.talk-post-body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.talk-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 18px;
+  margin: 3px 0 0 -8px;
+}
+
+.talk-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 8px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #665546;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.talk-action:not(:disabled):hover {
+  background: var(--sun-pale);
+  text-decoration: none;
+}
+
+.talk-action:disabled {
+  opacity: .68;
+  cursor: default;
+}
+
+.talk-like.on {
+  color: #ad2455;
+}
+
+.talk-like.on .icon {
+  fill: currentColor;
+}
+
+.talk-thread-post,
+.talk-thread-replies {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: none;
+}
+
+.talk-thread-replies.replies {
+  gap: 0;
+}
+
+.talk-thread-reply {
+  min-width: 0;
+  padding: 14px 16px 8px;
+}
+
+.talk-thread-reply + .talk-thread-reply {
+  border-top: 1px solid var(--line);
+}
+
+.talk-thread-reply.best {
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.talk-empty,
+.talk-notice {
+  padding: 12px 18px;
+  color: #665546;
+}
+
+.talk-reply-context {
+  color: #665546;
+  margin: 8px 0 16px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 380px) {
+  .talk-post {
+    padding-inline: 12px;
+  }
+
+  .talk-post-content {
+    padding-left: 0;
+  }
+}
