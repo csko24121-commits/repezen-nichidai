@@ -1,0 +1,116 @@
+/* =====================================================================
+   画面の大きさごとの見た目
+   ・スマホ（〜699px）：今までどおり。下にタブ、1列
+   ・タブレット（700〜999px）：1列のまま少し広く
+   ・パソコン（1000px〜）：左にメニュー、広い画面を2列で使う
+   このファイルは最後に読み込む（ほかのCSSの上書き用）
+   ===================================================================== */
+
+/* ---------- スマホを見やすく ---------- */
+.syl-card .muted.small { overflow-wrap: anywhere; }
+.syl-card .syl-note { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.syl-card .syl-meta { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.home-grid, .home-main, .home-side, .syl-layout, .syl-results { min-width: 0; }
+
+/* ---------- タブレット ---------- */
+@media (min-width: 700px) and (max-width: 999px) {
+  main { max-width: 760px; padding: 20px 24px; }
+  .board-grid { grid-template-columns: repeat(3, 1fr); }
+  .menu-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* ---------- パソコン ---------- */
+@media (min-width: 1000px) {
+  :root { --side-w: 236px; --content-w: 1120px; }
+
+  /* 上のバー：画面の端から端まで */
+  #topbar { padding: 0 28px; }
+  .brand { font-size: 1.3rem; }
+
+  /* 下のタブ → 左のメニュー */
+  #tabbar {
+    inset: var(--top-h) auto 0 0; width: var(--side-w); height: auto; padding: 18px 14px;
+    flex-direction: column; justify-content: flex-start; gap: 4px;
+    border-top: 0; border-right: 1px solid var(--line); background: #FFFDF9;
+  }
+  #tabbar a {
+    flex: none; max-width: none; flex-direction: row; justify-content: flex-start; gap: 14px;
+    padding: 12px 16px; border-radius: 14px; font-size: 1rem; font-weight: 700; color: var(--ink);
+  }
+  #tabbar a .icon { width: 22px; height: 22px; color: var(--muted); }
+  #tabbar a:hover { background: #FFF4E4; }
+  #tabbar a.on { background: var(--sun-soft); color: var(--sun-deep); }
+  #tabbar a.on .icon { color: var(--sun-deep); }
+
+  /* 本文：メニューの右側の真ん中に置く */
+  body.authed main {
+    max-width: var(--content-w);
+    margin-left: calc(var(--side-w) + max(0px, (100vw - var(--side-w) - var(--content-w)) / 2));
+    margin-right: 0; padding: 28px 40px 60px;
+  }
+  body:not(.authed) main { max-width: 720px; padding: 40px 24px; }
+
+  /* 読むのが中心の画面は、行が長くなりすぎないように */
+  body.authed[data-page="t"] main, body.authed[data-page="chat"] main, body.authed[data-page="settings"] main,
+  body.authed[data-page="me"] main, body.authed[data-page="terms"] main, body.authed[data-page="feed"] main,
+  body.authed[data-page="questions"] main, body.authed[data-page="b"] main, body.authed[data-page="u"] main {
+    max-width: 860px;
+    margin-left: calc(var(--side-w) + max(0px, (100vw - var(--side-w) - 860px) / 2));
+  }
+
+  /* 下から出るシート・お知らせ */
+  .sheet { max-width: 560px; }
+  #toast { bottom: 28px; left: calc(50% + var(--side-w) / 2); }
+  body:not(.authed) #toast { left: 50%; }
+
+  /* 見出しを少し大きく */
+  .page-head h2 { font-size: 1.6rem; }
+  .section-title { font-size: 1.1rem; }
+
+  /* ホーム：左にトーク、右にミッション・掲示板など */
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
+  .home-side { position: sticky; top: calc(var(--top-h) + 20px); max-height: calc(100vh - var(--top-h) - 40px); overflow-y: auto; padding-right: 4px; }
+  .home-side .home-missions { margin-top: 0; }
+  .home-side .connect-card { margin-top: 16px; }
+  .ask-hero { display: grid; grid-template-columns: 1fr 260px; gap: 12px 24px; align-items: end; padding: 26px 28px; }
+  .ask-hero h2 { font-size: 1.9rem; }
+  .ask-hero .ask-btn { width: 100%; }
+
+  /* 授業をさがす：左に条件、右に結果（2列） */
+  .syl-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; align-items: start; }
+  .syl-filters { position: sticky; top: calc(var(--top-h) + 20px); }
+  .syl-filters .row2 { grid-template-columns: 1fr; }
+  .syl-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .syl-list .syl-card { margin: 0; height: 100%; }
+  .syl-actions { margin-top: auto; padding-top: 6px; }
+
+  /* 一覧もの：横に並べる */
+  .board-grid { grid-template-columns: repeat(2, 1fr); }
+  body[data-page="courses"] .board-grid, body[data-page="circles"] .board-grid { grid-template-columns: repeat(4, 1fr); }
+  .menu-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+  /* 時間割：マスを大きく */
+  body[data-page="timetable"] main { max-width: 980px; margin-left: calc(var(--side-w) + max(0px, (100vw - var(--side-w) - 980px) / 2)); }
+  .tt { grid-template-columns: 36px repeat(6, 1fr); gap: 6px; }
+  .tt-cell { min-height: 84px; font-size: .9rem; }
+  .syl-entry { width: auto; padding-left: 28px; padding-right: 28px; }
+
+  /* ボタンが横に長くなりすぎないように */
+  .btn.big { max-width: 520px; }
+  .ask-hero .btn.big, .syl-entry { max-width: none; }
+}
+
+/* とても広い画面 */
+@media (min-width: 1500px) {
+  :root { --content-w: 1240px; }
+  .syl-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* 切り替えボタンの文字が2行にならないように */
+.seg-wide button { white-space: nowrap; }
+@media (max-width: 380px) { .seg-wide button { font-size: .8rem; padding-left: 4px; padding-right: 4px; } }
+
+/* 時間割：スマホでは授業名を折り返して全部見えるように */
+@media (max-width: 699px) {
+  .tt-name { overflow-wrap: anywhere; word-break: break-all; font-size: .66rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+}

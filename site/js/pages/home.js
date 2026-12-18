@@ -49,6 +49,7 @@ export async function render(app) {
       <button class="btn big ask-btn" id="ask">${icon('plus', 20)} 投稿する</button>
     </section>
 
+    <div class="home-grid"><div class="home-main">
     <div class="chips cat-chips">
       ${CATEGORIES.map(([v, l]) => html`<a class="chip cat-${v}" href="#/questions?cat=${v}">${l}</a>`)}
     </div>
@@ -70,6 +71,7 @@ export async function render(app) {
       ${latest.length ? latest.map((t) => threadRow(t, authors[t.author_id], { board: true })) : html`<p class="muted center">まだ投稿がありません。最初のひとことを書いてみよう！</p>`}
     </div>
 
+    </div><aside class="home-side">
     <div id="missions" class="home-missions"></div>
 
     <h3 class="section-title">掲示板</h3>
@@ -94,7 +96,8 @@ export async function render(app) {
     </a>
 
     <h3 class="section-title">みんなのひとこと <a class="small" href="#/feed">もっと見る・つぶやく</a></h3>
-    <div id="diaries"></div>`);
+    <div id="diaries"></div>
+    </aside></div>`);
 
   app.querySelector('#ask').onclick = async () => {
     const list = await myPostableBoards();

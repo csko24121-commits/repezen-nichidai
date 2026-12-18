@@ -67,6 +67,7 @@ function renderChrome(path) {
   mount(document.getElementById('topbar'), html`
     <a class="brand" href="#/">${sunLogo(28)}<span>${APP_NAME}</span></a>
     ${loggedIn ? html`<a class="points-chip" href="#/play" title="レベルとポイント"><span class="lv">Lv${levelFromXp(state.me.xp)}</span>${icon('star', 16)}<span>${state.me.points}</span>pt</a>` : ''}`);
+  document.body.classList.toggle('authed', loggedIn);
   const tabbar = document.getElementById('tabbar');
   if (!loggedIn) { tabbar.hidden = true; mount(tabbar, ''); return; }
   tabbar.hidden = false;
@@ -83,6 +84,8 @@ function renderChrome(path) {
 
 async function route() {
   const path = location.hash.replace(/^#/, '') || '/';
+  // 画面ごとの見た目の切り替え用（パソコンの広い画面で幅を変える）
+  document.body.dataset.page = (path.split('/')[1] || 'home').split('?')[0] || 'home';
   try { current?.destroy?.(); } catch (e) { console.error(e); }
   current = null;
 

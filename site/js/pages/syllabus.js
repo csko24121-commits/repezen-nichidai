@@ -66,6 +66,7 @@ export async function render(app) {
     mount(app, html`
       <div class="page-head"><a class="back" href="#/timetable">${icon('back')}</a><h2>授業をさがす</h2></div>
       <p class="muted small">日本大学の公式シラバスから探して、時間割に追加できます。曜日・時限は公式に書いてあるものだけ使います。</p>
+      <div class="syl-layout">
       <div class="card syl-filters">
         <div class="row2">
           <label class="field"><span>学部</span>
@@ -84,6 +85,7 @@ export async function render(app) {
         <form id="sf" class="search-row"><input type="search" name="q" placeholder="授業名・先生の名前で検索" value="${f.q}" maxlength="40"><button class="btn small">${icon('search', 16)}</button></form>
         ${!mine ? html`<button class="linklike small" id="reset">自分の学部・学科に戻す</button>` : ''}
       </div>
+      <div class="syl-results">
       ${!years.length ? html`
         <div class="card notice">
           <b>この学部の公式シラバスはまだ取り込めていません。</b>
@@ -93,7 +95,8 @@ export async function render(app) {
         <p class="muted small">${total}件${f.dept ? '（あなたの学科で取れる授業を先に表示）' : ''}</p>
         <div class="syl-list">${list.map(card)}</div>
         ${list.length < total ? html`<button class="btn ghost" id="more">もっと見る</button>` : ''}
-        ${!list.length ? html`<p class="muted center">当てはまる授業がありません。条件を変えてみてね。</p>` : ''}`}`);
+        ${!list.length ? html`<p class="muted center">当てはまる授業がありません。条件を変えてみてね。</p>` : ''}`}
+      </div></div>`);
 
     const re = () => draw().catch(showError);
     app.querySelector('#fac').onchange = (e) => { f.faculty = e.target.value; f.dept = ''; re(); };
@@ -127,7 +130,7 @@ export async function render(app) {
         <span class="tag ${c.scope === 'major' ? 'tag-major' : ''}">${c.scope === 'major' ? (c.department_name || '学科') + 'の専門' : (c.category || '共通')}</span>
       </div>
       <b class="syl-name">${c.name}</b>
-      <div class="muted small">${c.teachers || '先生未掲載'}${c.room ? html` ・ ${c.room}` : ''}${c.credits ? html` ・ ${c.credits}単位` : ''}</div>
+      <div class="muted small syl-meta">${c.teachers || '先生未掲載'}${c.room ? html` ・ ${c.room}` : ''}${c.credits ? html` ・ ${c.credits}単位` : ''}</div>
       ${c.note ? html`<div class="muted small syl-note">${c.note}</div>` : ''}
       <div class="syl-actions">
         ${c.slot_status === 'fixed' && ['前期', '後期', '通年'].includes(c.term)
