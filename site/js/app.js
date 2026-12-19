@@ -53,7 +53,7 @@ const routes = [
 
 const TABS = [
   ['/', 'home', 'ホーム'],
-  ['/questions', 'chat', 'トーク'],
+  ['/chat', 'chat', 'ランダムチャット'],
   ['/timetable', 'table', '時間割'],
   ['/play', 'game', 'あそぶ'],
   ['/me', 'user', 'マイページ'],
@@ -74,8 +74,8 @@ function renderChrome(path) {
   const active = '/' + ((path.split('/')[1] || '').split('?')[0]);
   mount(tabbar, TABS.map(([href, ic, label]) => {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
-      : href === '/' ? ['/', '/b', '/t', '/courses'].includes(active)
-      : href === '/play' ? ['/play', '/chat', '/shop', '/gacha', '/ranking', '/achievements', '/circles', '/c', '/feed', '/room'].includes(active)
+      : href === '/' ? ['/', '/questions', '/b', '/t', '/courses'].includes(active)
+      : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking', '/achievements', '/circles', '/c', '/feed', '/room'].includes(active)
       : href === '/me' ? ['/me', '/settings'].includes(active)
       : active === href;
     return html`<a href="#${href}" class="${on ? 'on' : ''}">${icon(ic, 22)}<span>${label}</span></a>`;

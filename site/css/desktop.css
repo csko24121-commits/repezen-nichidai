@@ -11,6 +11,7 @@
 .syl-card .syl-note { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .syl-card .syl-meta { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .home-grid, .home-main, .home-side, .syl-layout, .syl-results { min-width: 0; }
+#tabbar a[href="#/chat"] span { line-height: 1.15; text-align: center; text-wrap: balance; }
 
 /* ---------- タブレット ---------- */
 @media (min-width: 700px) and (max-width: 999px) {

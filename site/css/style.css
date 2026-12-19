@@ -374,7 +374,7 @@ details[open] > summary { margin-bottom: 12px; }
 .connect-art .avatar + .avatar { margin-left: -12px; }
 
 /* =====================================================================
-   やり込み要素（レベル・ミッション・ガチャ・ランキング・実績・マイルームなど）
+   やり込み要素（レベル・ガチャ・ランキング・実績・マイルームなど）
    ===================================================================== */
 a.user-chip { color: var(--ink); }
 a.user-chip:hover { text-decoration: none; }
@@ -424,18 +424,6 @@ a.user-chip:hover .nick { text-decoration: underline; }
 .m-ach { background: #F3EDFF; }
 .m-circle { background: #EEF9F0; }
 .m-feed { background: #FFFBEA; }
-
-/* ミッション */
-.missions-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
-.missions-head h3 { display: flex; align-items: center; gap: 6px; margin: 0; }
-.mission { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
-.mission-main { flex: 1; min-width: 0; }
-.mission-label { font-weight: 700; font-size: .92rem; }
-.mission-bar { height: 6px; background: #F4EADC; border-radius: 999px; overflow: hidden; margin: 4px 0; }
-.mission-fill { height: 100%; background: var(--leaf); border-radius: 999px; }
-.mission.claimed .mission-label { color: var(--muted); text-decoration: line-through; }
-.mission .btn { flex: none; }
-.complete-row { background: var(--sun-pale); margin: 4px -16px -16px; padding: 12px 16px; border-radius: 0 0 var(--radius) var(--radius); }
 
 /* レア度 */
 .rar { display: inline-block; font-size: .68rem; font-weight: 800; padding: 0 6px; border-radius: 6px; color: #fff; vertical-align: middle; }
@@ -530,7 +518,6 @@ a.user-chip:hover .nick { text-decoration: underline; }
 .floor_marble { background: linear-gradient(135deg, #F7F7F9, #E5E7EC 40%, #F7F7F9 60%, #DADDE3); }
 
 @media (prefers-reduced-motion: reduce) { .result-item { animation: none; } .bonus-day.today { transform: none; } }
-.home-missions { margin-top: 18px; }
 
 /* ---------- 授業をさがす（公式シラバス） ---------- */
 .syl-entry { width: 100%; margin: 4px 0 8px; }

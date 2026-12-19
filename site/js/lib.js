@@ -442,7 +442,7 @@ export function threadRow(t, author, opts = {}) {
 
 // 投稿フォーム。boards: [{id, name}]（書き込める掲示板だけ）
 export function askSheet(boards, selectedId, onDone, { chooseCategory = true } = {}) {
-  openSheet(html`
+  return openSheet(html`
     <h3>投稿する</h3>
     ${chooseCategory ? html`<p class="muted small">雑談でも質問でもOK。質問なら、いちばん助かった返信に「ベスト返信」を選べます。</p>` : ''}
     <form class="stack">

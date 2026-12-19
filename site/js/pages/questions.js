@@ -7,29 +7,16 @@ import { sendThreadReply, setPostLike } from '../post-actions.js';
 import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
 
 const TIMELINE_COLUMNS = 'id,title,body,author_id,reply_count,like_count,created_at,boards(kind,faculty_id,department_id,circle_id)';
-let closeReply;
+let closeTimelineSheet;
 
 export function destroy() {
-  closeReply?.();
-  closeReply = null;
+  closeTimelineSheet?.();
+  closeTimelineSheet = null;
 }
 
 export async function render(app) {
-  const currentPath = location.hash;
-  const parameters = new URLSearchParams(currentPath.split('?')[1] || '');
+  const parameters = new URLSearchParams(location.hash.split('?')[1] || '');
   const query = normalizeTalkSearch(parameters.get('q') || '');
-  const userId = state.me.id;
-  const request = applyTalkSearch(sb.from('threads').select(TIMELINE_COLUMNS), query);
-  const { data: threads, error } = await request.order('created_at', { ascending: false })
-    .order('id', { ascending: false }).limit(100);
-  if (error) throw error;
-  const [authors, likes] = await Promise.all([
-    getProfiles(threads.map((thread) => thread.author_id)),
-    threads.length ? sb.from('thread_likes').select('thread_id')
-      .eq('user_id', userId).in('thread_id', threads.map((thread) => thread.id)) : { data: [] },
-  ]);
-  if (location.hash !== currentPath) return;
-  const liked = new Set((likes.data || []).map((entry) => entry.thread_id));
 
   mount(app, html`
     <header class="talk-header">
@@ -47,6 +34,60 @@ export async function render(app) {
       <span>「${query}」の検索結果</span>
       <a href="#/questions">クリア</a>
     </div>` : ''}
+    <div id="talk-stream"></div>`);
+
+  const search = app.querySelector('#talk-search');
+  search.onsubmit = (event) => {
+    event.preventDefault();
+    const next = normalizeTalkSearch(search.elements.query.value);
+    go(next ? '/questions?' + new URLSearchParams({ q: next }) : '/questions');
+  };
+  bindTimelineComposer(app.querySelector('#ask'));
+  await renderTimeline(app.querySelector('#talk-stream'), query);
+}
+
+export function bindTimelineComposer(ask) {
+  ask.onclick = () => busy(ask, async () => {
+    try {
+      const boards = await myPostableBoards();
+      if (!ask.isConnected) return;
+      if (!boards.length) return showError(new Error('投稿できる掲示板がありません。'));
+      destroy();
+      closeTimelineSheet = askSheet(boards, boards[0].id, undefined, { chooseCategory: false });
+    } catch (error) {
+      showError(error);
+    }
+  });
+}
+
+export async function renderTimeline(container, query = '') {
+  const userId = state.me.id;
+  const path = location.hash;
+  const isCurrent = () => container.isConnected && location.hash === path && state.me?.id === userId;
+  mount(container, html`<p class="talk-notice" role="status">投稿を読み込み中…</p>`);
+  try {
+    await loadTimeline(container, query, userId, isCurrent);
+  } catch (error) {
+    if (!isCurrent()) return;
+    showError(error);
+    mount(container, html`<p class="talk-notice" role="status">投稿を読み込めませんでした。</p>`);
+  }
+}
+
+async function loadTimeline(container, query, userId, isCurrent) {
+  const request = applyTalkSearch(sb.from('threads').select(TIMELINE_COLUMNS), query);
+  const { data: threads, error } = await request.order('created_at', { ascending: false })
+    .order('id', { ascending: false }).limit(100);
+  if (error) throw error;
+  const [authors, likes] = await Promise.all([
+    getProfiles(threads.map((thread) => thread.author_id)),
+    threads.length ? sb.from('thread_likes').select('thread_id')
+      .eq('user_id', userId).in('thread_id', threads.map((thread) => thread.id)) : { data: [] },
+  ]);
+  if (!isCurrent()) return;
+  const liked = new Set((likes.data || []).map((entry) => entry.thread_id));
+
+  mount(container, html`
     ${likes.error ? html`<p class="talk-notice" role="status">いいねの状態を読み込めませんでした。ページを開き直すと再試行できます。</p>` : ''}
     <section class="talk-timeline" aria-label="投稿のタイムライン">
       ${threads.map((thread) => timelinePost(thread, authors[thread.author_id], {
@@ -56,22 +97,7 @@ export async function render(app) {
       ${threads.length ? '' : html`<p class="talk-empty">${query ? '一致する投稿がありません。' : 'まだ投稿がありません。'}</p>`}
     </section>`);
 
-  const search = app.querySelector('#talk-search');
-  search.onsubmit = (event) => {
-    event.preventDefault();
-    const next = normalizeTalkSearch(search.elements.query.value);
-    go(next ? '/questions?' + new URLSearchParams({ q: next }) : '/questions');
-  };
-  const ask = app.querySelector('#ask');
-  ask.onclick = () => busy(ask, async () => {
-    try {
-      const boards = await myPostableBoards();
-      if (ask.isConnected) askSheet(boards, boards[0]?.id, undefined, { chooseCategory: false });
-    } catch (error) {
-      showError(error);
-    }
-  });
-  app.querySelectorAll('[data-talk-post]').forEach((post, index) => {
+  container.querySelectorAll('[data-talk-post]').forEach((post, index) => {
     bindPost(post, threads[index], userId);
   });
 }
@@ -132,8 +158,8 @@ function bindPost(post, thread, userId) {
   const reply = post.querySelector('[data-talk-reply]');
   if (!reply) return;
   reply.onclick = () => {
-    closeReply?.();
-    closeReply = composeReply(thread, async () => {
+    destroy();
+    closeTimelineSheet = composeReply(thread, async () => {
       if (!post.isConnected) return;
       await refreshCount(thread, 'reply_count', thread.reply_count + 1);
       reply.querySelector('[data-reply-count]').textContent = thread.reply_count;
