@@ -253,9 +253,10 @@
   z-index: 19;
   right: max(16px, calc(env(safe-area-inset-right) + 12px));
   bottom: calc(var(--tab-h) + env(safe-area-inset-bottom) + 16px);
-  gap: 9px;
-  min-height: 54px;
-  padding: 0 18px;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
   color: #fff;
   background: #a74613;
   box-shadow: 0 5px 18px #66320f45;

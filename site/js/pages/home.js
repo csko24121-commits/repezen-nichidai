@@ -19,8 +19,8 @@ export async function render(app) {
         </div>
       </details>
       <div id="home-stream"></div>
-      <button class="btn home-compose" id="home-compose" type="button">
-        ${icon('edit', 22)} <span>投稿する</span>
+      <button class="btn home-compose" id="home-compose" type="button" aria-label="投稿する">
+        ${icon('plus', 26)}
       </button>
     </div>`);
 
