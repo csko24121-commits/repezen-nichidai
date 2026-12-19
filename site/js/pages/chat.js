@@ -8,7 +8,7 @@ let autoStart = false;
 let viewVersion = 0;
 let lobbyPresence = null;
 let lobbyLeaving = Promise.resolve();
-let lobbyCountLabel = '人数を確認中…';
+let onlineCount;
 let lobbyKey;
 
 function browserPresenceKey() {
@@ -25,7 +25,14 @@ function browserPresenceKey() {
   return lobbyKey;
 }
 
-const lobbyCount = () => html`<p class="notice" data-lobby-count role="status">${lobbyCountLabel}</p>`;
+function onlineBadge() {
+  const online = typeof onlineCount === 'number';
+  const label = online ? `オンライン ${onlineCount}人（自分を含む）`
+    : onlineCount === null ? 'オンライン人数を確認できません' : 'オンライン人数を確認中';
+  return html`<span role="img" aria-label="${label}" title="${label}">${online ? '🟢 ' + onlineCount : '⚪ —'}</span>`;
+}
+
+const lobbyCount = () => html`<span class="badge-solved" data-lobby-count role="status">${onlineBadge()}</span>`;
 
 async function startLobbyPresence(app, version) {
   await lobbyLeaving;
@@ -33,28 +40,27 @@ async function startLobbyPresence(app, version) {
   const key = browserPresenceKey();
   const presence = sb.channel('random-chat-lobby:' + location.hostname, { config: { presence: { key } } });
   lobbyPresence = presence;
-  const update = (label) => {
-    if (lobbyPresence !== presence || version !== viewVersion || lobbyCountLabel === label) return;
-    lobbyCountLabel = label;
+  const update = (count) => {
+    if (lobbyPresence !== presence || version !== viewVersion || onlineCount === count) return;
+    onlineCount = count;
     const status = app.querySelector('[data-lobby-count]');
-    if (status) status.textContent = label;
+    if (status) mount(status, onlineBadge());
   };
-  const unavailable = 'いま開いている人数を確認できません';
   presence.on('presence', { event: 'sync' }, () => {
     const browsers = presence.presenceState();
     if (Object.hasOwn(browsers, key)) {
-      update(`いま開いている人 ${Object.keys(browsers).length}人（自分を含む）`);
+      update(Object.keys(browsers).length);
     }
   }).subscribe(async (status) => {
     if (lobbyPresence !== presence) return;
     if (status === 'SUBSCRIBED') {
       try {
-        if (await presence.track({ lobby: true }) !== 'ok') update(unavailable);
+        if (await presence.track({ lobby: true }) !== 'ok') update(null);
       } catch {
-        update(unavailable);
+        update(null);
       }
     } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
-      update(unavailable);
+      update(null);
     }
   });
 }
@@ -72,7 +78,7 @@ export function destroy() {
     lobbyPresence = null;
     lobbyLeaving = sb.removeChannel(presence).catch(console.warn);
   }
-  lobbyCountLabel = '人数を確認中…';
+  onlineCount = undefined;
   clearAll();
   if (waiting) { waiting = false; sb.rpc('leave_match'); }
 }
@@ -104,8 +110,7 @@ async function lobby(app) {
   if (!me.chat_terms_agreed_at) {
     mount(app, html`
       <div class="card">
-        <h2>ランダムチャットのルール</h2>
-        ${lobbyCount()}
+        <div class="page-head"><h2>ランダムチャットのルール</h2> ${lobbyCount()}</div>
         <ul class="rules">
           <li><b>個人情報は送らない</b>：本名・学籍番号・電話番号・LINEやSNSのIDは送れません（自動でブロックされます）</li>
           <li><b>いやなことをしない</b>：悪口・しつこい誘い・性的な話は禁止です</li>
@@ -130,8 +135,7 @@ async function lobby(app) {
   if (version !== viewVersion || state.me?.id !== me.id) return;
 
   mount(app, html`
-    <div class="page-head"><h2>ランダムチャット</h2></div>
-    ${lobbyCount()}
+    <div class="page-head"><h2>ランダムチャット</h2> ${lobbyCount()}</div>
     <section class="card chat-lobby">
       <div class="lobby-art">${avatarSVG(me.equipped, 64)}<span class="dots">・・・</span>${avatarSVG({ avatar_color: 'col_sky' }, 64)}</div>
       <p>掲示板では聞きにくいことや、ちょっとした雑談に。<br>知らない日大生と1対1で話せます（話すと1日30ptまでポイント）。</p>
