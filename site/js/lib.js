@@ -64,9 +64,6 @@ export async function loadMasters() {
   if (f.error) throw f.error;
   if (d.error) throw d.error;
   state.faculties = f.data; state.departments = d.data;
-  const { data: ach } = await sb.from('achievements').select('*').order('sort');
-  state.achievements = ach || [];
-  state.achMap = Object.fromEntries(state.achievements.map((a) => [a.code, a]));
 }
 
 // ---------------------------------------------------------------------
@@ -126,7 +123,6 @@ export async function refreshPoints() {
   if (diff > 0) toast(`+${diff}pt ゲット！`, 'point');
   const lv = levelFromXp(state.me?.xp ?? 0);
   if (lv > beforeLv) toast(`レベルアップ！ Lv.${lv}「${titleFor(lv)}」`, 'level');
-  await checkNewAchievements();
   document.dispatchEvent(new CustomEvent('me-changed'));
 }
 
@@ -339,7 +335,7 @@ export function textClass(p) { const s = p?.equipped?.text_style; return TEXT_ST
 export function userChip(p, opts = {}) {
   const sub = [p?.faculty_name, p?.department_name, p?.grade ? `${p.grade}年` : ''].filter(Boolean).join(' ');
   const lv = levelOf(p);
-  const inner = html`${avatarSVG(p?.equipped, opts.size || 32)}<span class="user-chip-text"><span class="nick-line"><span class="nick ${nameClass(p)}">${p?.nickname || '…'}</span>${badgeIcon(p)}${lv ? html`<span class="lv">Lv${lv}</span>` : ''}</span>${opts.sub && sub ? html`<span class="user-sub">${sub}</span>` : ''}</span>`;
+  const inner = html`${avatarSVG(p?.equipped, opts.size || 32)}<span class="user-chip-text"><span class="nick-line"><span class="nick ${nameClass(p)}">${p?.nickname || '…'}</span>${lv ? html`<span class="lv">Lv${lv}</span>` : ''}</span>${opts.sub && sub ? html`<span class="user-sub">${sub}</span>` : ''}</span>`;
   // 名前を押すとその人のプロフィールへ（opts.link: false で無効）
   if (p?.id && opts.link !== false) return html`<a class="user-chip" href="#/u/${p.id}">${inner}</a>`;
   return html`<span class="user-chip">${inner}</span>`;
@@ -441,7 +437,7 @@ export function threadRow(t, author, opts = {}) {
 }
 
 // 投稿フォーム。boards: [{id, name}]（書き込める掲示板だけ）
-export function askSheet(boards, selectedId, onDone, { chooseCategory = true } = {}) {
+export function askSheet(boards, selectedId, onDone, { chooseCategory = true, draft = {} } = {}) {
   return openSheet(html`
     <h3>投稿する</h3>
     ${chooseCategory ? html`<p class="muted small">雑談でも質問でもOK。質問なら、いちばん助かった返信に「ベスト返信」を選べます。</p>` : ''}
@@ -450,8 +446,8 @@ export function askSheet(boards, selectedId, onDone, { chooseCategory = true } =
         <select name="board">${boards.map((b) => html`<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.name}</option>`)}</select></label>
       ${chooseCategory ? html`<label class="field"><span>カテゴリ</span>
         <select name="category">${CATEGORIES.map(([v, l]) => html`<option value="${v}" ${v === 'chat' ? 'selected' : ''}>${l}</option>`)}</select></label>` : ''}
-      <label class="field"><span>タイトル</span><input name="title" maxlength="80" required placeholder="例：3限のあとヒマな人いる？／〇〇のテスト持ち込みOK？"></label>
-      <label class="field"><span>本文</span><textarea name="body" rows="5" maxlength="4000" required placeholder="なんでも書いてね"></textarea></label>
+      <label class="field"><span>タイトル</span><input name="title" maxlength="80" required value="${draft.title || ''}" placeholder="例：3限のあとヒマな人いる？／〇〇のテスト持ち込みOK？"></label>
+      <label class="field"><span>本文</span><textarea name="body" rows="5" maxlength="4000" required placeholder="なんでも書いてね">${draft.body || ''}</textarea></label>
       <p class="muted small">本名・学籍番号・連絡先など、個人が特定できる情報は書かないでください。</p>
       <button class="btn big" type="submit">投稿する</button>
     </form>`, (body, close) => {

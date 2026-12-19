@@ -1,4 +1,4 @@
-import { sb, state, html, mount, avatarSVG, nameClass, icon, getProfiles, timeAgo, facultyName, departmentName, xpBar, badgeIcon, userChip } from '../lib.js';
+import { sb, state, html, mount, avatarSVG, nameClass, icon, getProfiles, timeAgo, facultyName, departmentName, xpBar, userChip } from '../lib.js';
 
 export async function render(app) {
   const me = state.me;
@@ -16,7 +16,7 @@ export async function render(app) {
     <section class="card me-head">
       ${avatarSVG(me.equipped, 88)}
       <div>
-        <div class="me-name"><span class="nick ${nameClass(me)}">${me.nickname}</span>${badgeIcon(me)}</div>
+        <div class="me-name"><span class="nick ${nameClass(me)}">${me.nickname}</span></div>
         <div class="muted small">${facultyName(me.faculty_id)} ${departmentName(me.department_id)} ${me.grade ? me.grade + '年' : ''}</div>
         <a class="points-chip big" href="#/play">${icon('star', 16)} ${me.points}pt ・ あそぶへ</a>
       </div>
@@ -25,7 +25,6 @@ export async function render(app) {
       ${xpBar(me.xp)}
       <div class="row wrap">
         <a class="btn small" href="#/u/${me.id}">${icon('user', 14)} 自分のプロフィール・ルーム</a>
-        <a class="btn small ghost" href="#/achievements">${icon('medal', 14)} 実績バッジ</a>
         <a class="btn small ghost" href="#/settings/profile">${icon('edit', 14)} プロフィールを編集</a>
       </div>
     </section>
@@ -42,7 +41,7 @@ export async function render(app) {
     <details class="card">
       <summary>ポイントの履歴</summary>
       <div class="list compact">
-        ${(ptsRes.data || []).map((p) => html`<div class="pt-row"><span>${p.reason}</span><span class="${p.amount > 0 ? 'plus' : 'minus'}">${p.amount > 0 ? '+' : ''}${p.amount}</span><span class="muted small">${timeAgo(p.created_at)}</span></div>`)}
+        ${(ptsRes.data || []).map((p) => html`<div class="pt-row"><span>${p.reason?.startsWith('実績：') ? 'ボーナスポイント' : p.reason}</span><span class="${p.amount > 0 ? 'plus' : 'minus'}">${p.amount > 0 ? '+' : ''}${p.amount}</span><span class="muted small">${timeAgo(p.created_at)}</span></div>`)}
         ${(ptsRes.data || []).length ? '' : html`<p class="muted small">まだありません</p>`}
       </div>
     </details>`);

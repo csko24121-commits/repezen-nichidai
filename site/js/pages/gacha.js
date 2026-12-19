@@ -4,7 +4,7 @@ import { playGachaFx } from '../gacha-fx.js';
 
 const CAT_LABEL = { avatar_color: 'からだの色', avatar_outfit: 'アクセサリー', avatar_bg: '背景', avatar_frame: 'フレーム',
   furniture: '家具', wall: '壁紙', floor: '床' };
-const COST = { 1: 30, 10: 270 };
+export const GACHA_COST = { 1: 30, 10: 270 };
 let renderVersion = 0;
 let pendingPull;
 let dismissResult;
@@ -40,10 +40,11 @@ export async function render(app) {
         <p class="muted small">アバターのアイテムや、マイルームの家具・壁紙・床が出ます。<br>持っているものが出たら 10pt 返ってきます。</p>
         <div class="big-points">${icon('star', 22)} ${me.points}<small>pt</small></div>
         <div class="row gacha-buttons">
-          <button class="btn big" data-pull="1" ${me.points < COST[1] ? 'disabled' : ''}>1回引く<br><small>${COST[1]}pt</small></button>
-          <button class="btn big" data-pull="10" ${me.points < COST[10] ? 'disabled' : ''}>10連<br><small>${COST[10]}pt・R以上が1つ以上確定</small></button>
+          <button class="btn big" data-pull="1" ${me.points < GACHA_COST[1] ? 'disabled' : ''}>1回引く<br><small>${GACHA_COST[1]}pt</small></button>
+          <button class="btn big" data-pull="10" ${me.points < GACHA_COST[10] ? 'disabled' : ''}>10連<br><small>${GACHA_COST[10]}pt・R以上が1つ以上確定</small></button>
         </div>
-        <p class="muted small">コンプリートまで ${got}/${items.length}</p>
+        <p class="muted small">コレクション ${got}/${items.length}種類</p>
+        ${me.points < GACHA_COST[1] ? html`<a href="#/">ホームで会話する（あと${GACHA_COST[1] - me.points}pt）</a>` : ''}
       </section>
 
       <details class="card">
@@ -67,8 +68,8 @@ export async function render(app) {
     buttons.forEach((button) => {
       button.onclick = async () => {
         const count = Number(button.dataset.pull);
-        if (!isCurrent() || pendingPull || !state.me || state.me.points < COST[count]) return;
-        if (!confirmBox(`${COST[count]}pt を使ってガチャを${count}回引きますか？`)) return;
+        if (!isCurrent() || pendingPull || !state.me || state.me.points < GACHA_COST[count]) return;
+        if (!confirmBox(`${GACHA_COST[count]}pt を使ってガチャを${count}回引きますか？`)) return;
         buttons.forEach((control) => { control.disabled = true; });
         pendingPull = (async () => {
           const { data, error } = await sb.rpc('pull_gacha', { p_count: count });
@@ -106,7 +107,7 @@ export async function render(app) {
           pendingPull = null;
           if (isCurrent()) {
             buttons.forEach((control) => {
-              control.disabled = (state.me?.points ?? 0) < COST[control.dataset.pull];
+              control.disabled = (state.me?.points ?? 0) < GACHA_COST[control.dataset.pull];
             });
           }
         }

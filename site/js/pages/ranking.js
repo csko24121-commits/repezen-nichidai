@@ -15,7 +15,7 @@ export async function render(app) {
       <p class="muted small">その月にもらったポイントの合計で競います。毎月1日にリセット。</p>
       <section class="card my-rank">
         ${data.me ? html`<div>あなたは <b class="big-rank">${data.me.rank}位</b>（${data.me.score}pt）</div>`
-          : html`<div>今月はまだポイントがありません。投稿やミッションで参加しよう！</div>`}
+          : html`<div>今月はまだポイントがありません。ホームで投稿や返信をすると貯まります。</div>`}
       </section>
       <div class="seg wide">
         <button data-tab="people" class="${tab === 'people' ? 'on' : ''}">個人</button>

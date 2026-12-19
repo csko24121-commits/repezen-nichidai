@@ -6,7 +6,7 @@ import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
 import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
 
-const TIMELINE_COLUMNS = 'id,title,body,author_id,reply_count,like_count,created_at,boards(kind,faculty_id,department_id,circle_id)';
+const TIMELINE_COLUMNS = 'id,title,body,author_id,reply_count,like_count,created_at,boards!inner(kind,faculty_id,department_id,circle_id)';
 let closeTimelineSheet;
 
 export function destroy() {
@@ -46,14 +46,14 @@ export async function render(app) {
   await renderTimeline(app.querySelector('#talk-stream'), query);
 }
 
-export function bindTimelineComposer(ask) {
+export function bindTimelineComposer(ask, draft) {
   ask.onclick = () => busy(ask, async () => {
     try {
       const boards = await myPostableBoards();
       if (!ask.isConnected) return;
       if (!boards.length) return showError(new Error('投稿できる掲示板がありません。'));
       destroy();
-      closeTimelineSheet = askSheet(boards, boards[0].id, undefined, { chooseCategory: false });
+      closeTimelineSheet = askSheet(boards, boards[0].id, undefined, { chooseCategory: false, draft });
     } catch (error) {
       showError(error);
     }
@@ -75,7 +75,8 @@ export async function renderTimeline(container, query = '') {
 }
 
 async function loadTimeline(container, query, userId, isCurrent) {
-  const request = applyTalkSearch(sb.from('threads').select(TIMELINE_COLUMNS), query);
+  const posts = sb.from('threads').select(TIMELINE_COLUMNS).neq('boards.kind', 'circle');
+  const request = applyTalkSearch(posts, query);
   const { data: threads, error } = await request.order('created_at', { ascending: false })
     .order('id', { ascending: false }).limit(100);
   if (error) throw error;
