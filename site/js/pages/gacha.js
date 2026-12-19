@@ -1,5 +1,6 @@
 // ガチャ（サイト内のポイントだけで引ける。お金はかからない）
 import { sb, state, html, mount, icon, showError, busy, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag } from '../lib.js';
+import { playGachaFx } from '../gacha-fx.js';
 
 const CAT_LABEL = { avatar_color: 'からだの色', avatar_outfit: 'アクセサリー', avatar_bg: '背景', avatar_frame: 'フレーム',
   furniture: '家具', wall: '壁紙', floor: '床' };
@@ -55,8 +56,11 @@ export async function render(app) {
         const { data, error } = await sb.rpc('pull_gacha', { p_count: n });
         if (error) return showError(error);
         const byCode = Object.fromEntries(items.map((i) => [i.code, i]));
-        showResult(data.items.map((r) => ({ ...r, item: byCode[r.code] })));
-        await refreshPoints();
+        const results = data.items.map((r) => ({ ...r, item: byCode[r.code] }));
+        const best = ['SSR', 'SR', 'R', 'N'].find((r) => results.some((x) => x.rarity === r)) || 'N';
+        refreshPoints().catch(() => {});
+        await playGachaFx(best);          // パチンコ風の演出（スキップできる）
+        showResult(results, best);
         await draw();
       });
     });
@@ -64,13 +68,12 @@ export async function render(app) {
   await draw();
 }
 
-function showResult(results) {
-  const best = ['SSR', 'SR', 'R', 'N'].find((r) => results.some((x) => x.rarity === r));
+function showResult(results, best) {
   openSheet(html`
-    <h3 class="center">ガチャの結果</h3>
+    <h3 class="gacha-result-head ${best === 'SSR' ? 'ssr' : ''}">${best === 'SSR' ? 'SSR ゲット!!' : best === 'SR' ? 'SR ゲット!' : 'ガチャの結果'}</h3>
     <div class="gacha-result ${best === 'SSR' ? 'ssr' : ''}">
-      ${results.map((r) => html`
-        <div class="shop-item result-item rar-bg-${['N', 'R', 'SR', 'SSR'].includes(r.rarity) ? r.rarity : 'N'}">
+      ${results.map((r, i) => html`
+        <div style="--i:${i}" class="shop-item result-item flip rar-bg-${['N', 'R', 'SR', 'SSR'].includes(r.rarity) ? r.rarity : 'N'}">
           <div class="shop-prev">${itemPreview(r.item, state.me?.equipped || {})}</div>
           ${rarityTag(r.rarity)}
           <div class="shop-name">${r.item?.name || r.code}</div>

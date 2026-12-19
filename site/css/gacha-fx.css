@@ -1,0 +1,185 @@
+/* =====================================================================
+   ガチャ演出（パチンコ風）  ※点滅は1秒に3回より少なくする。動きを減らす設定の人には点滅・揺れなし
+   色の順番：白 < 青 < 緑 < 赤 < 金 < 虹
+   ===================================================================== */
+.gfx {
+  --c1: #fff; --c2: #d9d9d9; --glow: rgba(255, 255, 255, .6);
+  position: fixed; inset: 0; z-index: 100; overflow: hidden; color: #fff; user-select: none;
+  font-family: inherit; opacity: 0; transition: opacity .25s;
+}
+.gfx.in { opacity: 1; }
+.gfx.out { opacity: 0; }
+.gfx[data-level="blue"]    { --c1: #5DB4FF; --c2: #1F5FD1; --glow: rgba(80, 170, 255, .8); }
+.gfx[data-level="green"]   { --c1: #6BF09A; --c2: #11934A; --glow: rgba(80, 240, 140, .8); }
+.gfx[data-level="red"]     { --c1: #FF6B6B; --c2: #C3102D; --glow: rgba(255, 70, 90, .85); }
+.gfx[data-level="gold"]    { --c1: #FFE680; --c2: #E29A00; --glow: rgba(255, 210, 60, .95); }
+.gfx[data-level="rainbow"] { --c1: #fff; --c2: #FF5C8A; --glow: rgba(255, 255, 255, .95); }
+
+.gfx-bg { position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, #2a1f4d 0%, #0d0a1c 60%, #000 100%); transition: background .4s; }
+.gfx[data-level="red"] .gfx-bg { background: radial-gradient(circle at 50% 45%, #5a0f1e 0%, #1c050a 60%, #000 100%); }
+.gfx[data-level="gold"] .gfx-bg { background: radial-gradient(circle at 50% 45%, #6b4a00 0%, #241700 60%, #000 100%); }
+.gfx[data-level="rainbow"] .gfx-bg { background: conic-gradient(from 0deg, #ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea, #ff5c8a); animation: gfx-hue 3s linear infinite; }
+
+/* 後ろの光の筋（ぐるぐる回る） */
+.gfx-rays {
+  position: absolute; left: 50%; top: 45%; width: 220vmax; height: 220vmax; transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(from 0deg, var(--glow) 0deg 6deg, transparent 6deg 18deg);
+  opacity: .18; animation: gfx-spin 14s linear infinite; mask: radial-gradient(circle, #000 10%, transparent 60%);
+  -webkit-mask: radial-gradient(circle, #000 10%, transparent 60%);
+}
+.gfx.finale .gfx-rays { opacity: .5; animation-duration: 4s; }
+
+/* スピード線（カットイン中） */
+.gfx-speed {
+  position: absolute; inset: -20%; opacity: 0; transition: opacity .2s;
+  background: repeating-linear-gradient(100deg, transparent 0 40px, rgba(255, 255, 255, .12) 40px 44px);
+  animation: gfx-speed .35s linear infinite;
+}
+.gfx:has(.gfx-cutin.on) .gfx-speed { opacity: 1; }
+
+/* 舞台：保留ランプ・玉 */
+.gfx-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding-bottom: 6vh; }
+.gfx-hold { display: flex; gap: 10px; }
+.gfx-hold span { width: 16px; height: 16px; border-radius: 50%; background: rgba(255, 255, 255, .15); border: 2px solid rgba(255, 255, 255, .35); transition: all .15s; }
+.gfx-hold span.on { background: var(--c1); box-shadow: 0 0 12px var(--glow); border-color: #fff; }
+
+.gfx-orb {
+  position: relative; width: min(46vw, 220px); aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, var(--c1) 30%, var(--c2) 75%, #000 120%);
+  box-shadow: 0 0 40px 10px var(--glow), inset 0 -12px 30px rgba(0, 0, 0, .35);
+  display: grid; place-items: center; animation: gfx-float 2.2s ease-in-out infinite;
+  transition: background .3s, box-shadow .3s;
+}
+.gfx-orb.lv-rainbow { background: conic-gradient(#ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea, #ff5c8a); animation: gfx-float 2.2s ease-in-out infinite, gfx-hue 2s linear infinite; }
+.gfx-orb-shine { position: absolute; left: 18%; top: 12%; width: 34%; height: 22%; border-radius: 50%; background: rgba(255, 255, 255, .55); filter: blur(4px); transform: rotate(-25deg); }
+.gfx-orb-face { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .4)); }
+.gfx-orb.bump { animation: gfx-bump .45s ease-out, gfx-float 2.2s ease-in-out .45s infinite; }
+.gfx-orb.tremble { animation: gfx-tremble .08s linear infinite; }
+.gfx-orb.burst { animation: gfx-burst .6s ease-out forwards; }
+
+.gfx-step {
+  font-weight: 900; font-size: clamp(1.6rem, 7vw, 2.6rem); letter-spacing: .06em; opacity: 0;
+  color: #fff; -webkit-text-stroke: 2px var(--c2); text-shadow: 0 0 18px var(--glow);
+}
+.gfx-step.on { animation: gfx-pop .7s ease-out both; }
+
+/* 群予告：星が横切る */
+.gfx-flock { position: absolute; inset: 0; pointer-events: none; }
+.gfx-flock span { position: absolute; left: -10%; color: #FFE14D; text-shadow: 0 0 10px #FFB238; opacity: 0; }
+.gfx-flock.on span { animation: gfx-fly 1s ease-in both; }
+
+/* 雷 */
+.gfx-bolt { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.gfx-bolt polyline { fill: none; stroke: #CFE6FF; stroke-width: 2.2; stroke-linejoin: round; filter: drop-shadow(0 0 2px #7FB8FF) drop-shadow(0 0 6px #3D8BFD); vector-effect: non-scaling-stroke; }
+.gfx-bolt polyline.core { stroke: #fff; stroke-width: 1; }
+.gfx-bolt polyline { stroke-width: 6px; }
+.gfx-bolt polyline.core { stroke-width: 2px; }
+.gfx-bolt.on { animation: gfx-bolt .7s ease-out both; }
+
+/* カットイン：斜めの帯が横切る */
+.gfx-cutin { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.gfx-cutin-band {
+  --b1: #1F5FD1; --b2: #5DB4FF;
+  width: 140vw; height: min(38vh, 260px); transform: skewY(-8deg) translateX(110vw);
+  background: linear-gradient(90deg, var(--b1), var(--b2) 50%, var(--b1)); border-top: 6px solid #fff; border-bottom: 6px solid #fff;
+  box-shadow: 0 0 40px rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; gap: 4vw; overflow: hidden;
+}
+.gfx-cutin.cl-green .gfx-cutin-band { --b1: #0B7A3B; --b2: #6BF09A; }
+.gfx-cutin.cl-red .gfx-cutin-band { --b1: #A10A24; --b2: #FF5C5C; }
+.gfx-cutin.cl-gold .gfx-cutin-band { --b1: #B77400; --b2: #FFE680; }
+.gfx-cutin.cl-rainbow .gfx-cutin-band { background: linear-gradient(90deg, #ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea); }
+.gfx-cutin.on .gfx-cutin-band { animation: gfx-cut 1.3s cubic-bezier(.2, .8, .2, 1) both; }
+.gfx-cutin-face { transform: skewY(8deg); filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .5)); animation: gfx-float 1s ease-in-out infinite; }
+.gfx-cutin-text {
+  transform: skewY(8deg); font-weight: 900; font-size: clamp(2.2rem, 11vw, 5rem); letter-spacing: .04em; white-space: nowrap;
+  color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 4px 4px 0 rgba(0, 0, 0, .45);
+}
+.gfx-cutin.cl-gold .gfx-cutin-text, .gfx-cutin.cl-rainbow .gfx-cutin-text { color: #FFF6C2; }
+
+/* 大当たり表示 */
+.gfx-final { position: absolute; left: 0; right: 0; top: 60%; text-align: center; opacity: 0; pointer-events: none; }
+.gfx-final.on { animation: gfx-final .7s cubic-bezier(.2, 1.4, .4, 1) both; }
+.gfx-final-sub { font-weight: 800; font-size: 1rem; letter-spacing: .2em; opacity: .9; }
+.gfx-final-text {
+  font-weight: 900; font-size: clamp(2.4rem, 12vw, 5.4rem); line-height: 1.1; color: #fff;
+  -webkit-text-stroke: 3px var(--c2); paint-order: stroke fill; text-shadow: 0 0 24px var(--glow), 0 0 60px var(--glow);
+}
+.gfx-final.fl-rainbow .gfx-final-text, .gfx-final.fl-gold .gfx-final-text {
+  background: linear-gradient(90deg, #fff6c2, #ffe14d, #ffb238, #fff6c2); -webkit-background-clip: text; background-clip: text; color: transparent;
+  -webkit-text-stroke: 2px #7a4a00;
+}
+.gfx-final.fl-rainbow .gfx-final-text { background: linear-gradient(90deg, #ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea); -webkit-background-clip: text; background-clip: text; -webkit-text-stroke: 2px #fff; animation: gfx-hue 1.5s linear infinite; }
+
+.gfx-confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* 画面のフラッシュ（雷・昇格）。1回0.35秒なので点滅は1秒に3回未満 */
+.gfx-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.gfx-flash.on { animation: gfx-flash .35s ease-out; }
+.gfx-flash.on.strong { animation: gfx-flash-strong .5s ease-out; }
+.gfx.shake { animation: gfx-shake .45s linear; }
+
+/* ボタン */
+.gfx-ui { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; left: 14px; display: flex; justify-content: space-between; z-index: 2; }
+.gfx-ui button {
+  border: 1.5px solid rgba(255, 255, 255, .6); background: rgba(0, 0, 0, .45); color: #fff; font: inherit; font-weight: 800;
+  padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: .9rem;
+}
+.gfx-ui button:hover { background: rgba(255, 255, 255, .2); }
+
+/* 動きを減らす設定 */
+.gfx-reduced .gfx-rays, .gfx-reduced .gfx-speed { animation: none; }
+.gfx-reduced .gfx-orb, .gfx-reduced .gfx-cutin-face { animation: none; }
+.gfx-reduced .gfx-bg, .gfx-reduced .gfx-orb.lv-rainbow, .gfx-reduced .gfx-final-text { animation: none !important; }
+.gfx-reduced .gfx-cutin.on .gfx-cutin-band { animation: gfx-fade 1.3s both; transform: skewY(-8deg); }
+.gfx-reduced .gfx-flock.on span { animation: none; opacity: 0; }
+
+@keyframes gfx-spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes gfx-hue { to { filter: hue-rotate(360deg); } }
+@keyframes gfx-speed { to { background-position: -88px 0; } }
+@keyframes gfx-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes gfx-bump { 0% { transform: scale(1); } 35% { transform: scale(1.28); } 100% { transform: scale(1); } }
+@keyframes gfx-tremble { 0% { transform: translate(0, 0); } 25% { transform: translate(-4px, 2px); } 50% { transform: translate(3px, -3px); } 75% { transform: translate(-2px, 3px); } }
+@keyframes gfx-burst { 0% { transform: scale(1); opacity: 1; } 60% { transform: scale(1.6); opacity: .9; } 100% { transform: scale(2.4); opacity: 0; } }
+@keyframes gfx-pop { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.05); } }
+@keyframes gfx-fly { 0% { opacity: 0; transform: translateX(0) rotate(0); } 10% { opacity: 1; } 100% { opacity: 1; transform: translateX(125vw) rotate(540deg); } }
+@keyframes gfx-bolt { 0% { opacity: 0; } 8% { opacity: 1; } 30% { opacity: .5; } 40% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes gfx-cut { 0% { transform: skewY(-8deg) translateX(110vw); } 22% { transform: skewY(-8deg) translateX(0); } 78% { transform: skewY(-8deg) translateX(-4vw); } 100% { transform: skewY(-8deg) translateX(-120vw); } }
+@keyframes gfx-fade { 0%, 100% { opacity: 0; } 15%, 85% { opacity: 1; } }
+@keyframes gfx-final { 0% { opacity: 0; transform: translateY(-50%) scale(.3); } 100% { opacity: 1; transform: translateY(-50%) scale(1); } }
+@keyframes gfx-flash { 0% { opacity: .7; } 100% { opacity: 0; } }
+@keyframes gfx-flash-strong { 0% { opacity: .95; } 100% { opacity: 0; } }
+@keyframes gfx-shake { 0%, 100% { transform: translate(0, 0); } 20% { transform: translate(-8px, 4px); } 40% { transform: translate(7px, -5px); } 60% { transform: translate(-5px, -3px); } 80% { transform: translate(4px, 4px); } }
+
+/* ---------- 結果カード：裏向きから順番にめくれる ---------- */
+.gacha-result .result-item.flip { animation: gfx-flipin .55s cubic-bezier(.2, .8, .3, 1.2) both; animation-delay: calc(var(--i) * .16s + .15s); backface-visibility: hidden; }
+.gacha-result .result-item.flip.rar-bg-SSR { animation-delay: calc(var(--i) * .16s + .6s); position: relative; overflow: hidden; box-shadow: 0 0 0 2px #FFC233, 0 0 22px rgba(255, 194, 51, .7); }
+.gacha-result .result-item.flip.rar-bg-SSR::after {
+  content: ''; position: absolute; inset: -50%; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .85) 50%, transparent 60%);
+  animation: gfx-shine 2.2s ease-in-out infinite; animation-delay: calc(var(--i) * .16s + 1.2s);
+}
+.gacha-result .result-item.flip.rar-bg-SR { box-shadow: 0 0 0 2px #9B7BEA, 0 0 14px rgba(155, 123, 234, .5); }
+@keyframes gfx-flipin { 0% { opacity: 0; transform: perspective(600px) rotateY(180deg) scale(.7); } 60% { opacity: 1; transform: perspective(600px) rotateY(-12deg) scale(1.06); } 100% { opacity: 1; transform: perspective(600px) rotateY(0) scale(1); } }
+@keyframes gfx-shine { 0% { transform: translateX(-60%); } 60%, 100% { transform: translateX(60%); } }
+.gacha-result-head { text-align: center; font-weight: 900; font-size: 1.4rem; margin: 0 0 4px; }
+.gacha-result-head.ssr { background: linear-gradient(90deg, #ff5c8a, #ffb238, #3cb371, #3d8bfd); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .gacha-result .result-item.flip { animation: none; }
+  .gacha-result .result-item.flip.rar-bg-SSR::after { animation: none; display: none; }
+}
+
+/* --- 見やすさの調整 --- */
+/* カットイン：スマホでも文字が切れないように、顔と文字を画面幅に合わせる */
+.gfx-cutin-band { gap: 3vw; }
+.gfx-cutin-face svg { width: clamp(64px, 20vw, 140px); height: auto; }
+.gfx-cutin-text { font-size: clamp(1.7rem, 8.2vw, 5.2rem); }
+.gfx-cutin-face svg { width: clamp(56px, 16vw, 140px); }
+/* 大当たりの文字：後ろに暗い帯を敷いて、虹や金の背景でも読めるように */
+.gfx-final { padding: 14px 0 18px; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .55) 15%, rgba(0, 0, 0, .55) 85%, transparent); }
+.gfx-final.fl-rainbow .gfx-final-text, .gfx-final.fl-gold .gfx-final-text {
+  background: none; color: #fff; -webkit-text-stroke: 3px #B0006E; paint-order: stroke fill;
+  text-shadow: 0 0 16px #FFE14D, 0 0 40px #FF5C8A; animation: none;
+}
+.gfx-final.fl-gold .gfx-final-text { -webkit-text-stroke-color: #8A5A00; text-shadow: 0 0 18px #FFD54A, 0 0 44px #FFB238; }
+/* 雷：太く明るく */
+.gfx-bolt polyline { stroke-width: 9px; filter: drop-shadow(0 0 4px #9CCBFF) drop-shadow(0 0 14px #3D8BFD) drop-shadow(0 0 30px #3D8BFD); }
+.gfx-bolt polyline.core { stroke-width: 3px; }
