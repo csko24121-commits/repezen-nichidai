@@ -75,7 +75,9 @@
 }
 
 .talk-post {
-  padding: 15px 18px 10px;
+  --post-inset: 12px;
+  position: relative;
+  padding: var(--post-inset) var(--post-inset) 4px calc(var(--post-inset) + 54px);
 }
 
 .talk-post + .talk-post {
@@ -84,29 +86,32 @@
 
 .talk-post-head {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  line-height: 1.3;
 }
+
+.talk-post-head .user-chip { max-width: 100%; color: var(--ink); font-size: .95rem; }
+.talk-post-head .avatar { position: absolute; inset-block-start: var(--post-inset); inset-inline-start: var(--post-inset); }
 
 .talk-post-head .user-chip-text {
   overflow-wrap: anywhere;
 }
 
 .talk-time {
-  margin-left: auto;
   flex-shrink: 0;
   color: #665546;
-  font-size: .875rem;
+  font-size: .78rem;
 }
 
 .talk-post-content {
   min-width: 0;
-  padding-left: 46px;
 }
 
 .talk-post-link {
   display: block;
-  padding: 3px 0;
+  padding: 2px 0 0;
   border-radius: 4px;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -122,9 +127,9 @@
 }
 
 .talk-post-link h3 {
-  margin: 0 0 4px;
-  font-size: 1.05rem;
-  line-height: 1.45;
+  margin: 0 0 2px;
+  font-size: .97rem;
+  line-height: 1.4;
 }
 
 .talk-post-body {
@@ -133,15 +138,16 @@
   -webkit-line-clamp: 5;
   overflow: hidden;
   margin: 0;
-  font-size: 1rem;
+  font-size: .94rem;
+  line-height: 1.45;
 }
 
 .talk-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 2px 18px;
-  margin: 3px 0 0 -8px;
+  gap: 4px 12px;
+  margin: 0 0 0 -8px;
 }
 
 .talk-action {
@@ -158,6 +164,20 @@
   font-size: .875rem;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.talk-post .talk-action {
+  min-width: 44px;
+  font-size: .8rem;
+}
+
+.talk-action-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .talk-action:not(:disabled):hover {
@@ -279,12 +299,3 @@
   }
 }
 
-@media (max-width: 380px) {
-  .talk-post {
-    padding-inline: 12px;
-  }
-
-  .talk-post-content {
-    padding-left: 0;
-  }
-}

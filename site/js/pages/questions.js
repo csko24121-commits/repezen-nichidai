@@ -105,11 +105,11 @@ async function loadTimeline(container, query, userId, isCurrent) {
 
 function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }) {
   const threadUrl = '#/t/' + thread.id;
-  const replies = html`${icon('reply', 17)} <span>リプライ</span> <span data-reply-count>${thread.reply_count}</span>`;
+  const replies = html`${icon('reply', 17)} <span class="talk-action-label">リプライ</span> <span data-reply-count>${thread.reply_count}</span>`;
   return html`
     <article class="talk-post" data-talk-post aria-labelledby="talk-title-${thread.id}">
       <header class="talk-post-head">
-        ${userChip(author, { size: 38 })}
+        ${userChip(author, { size: 44 })}
         <time class="talk-time" datetime="${thread.created_at}">${timeAgo(thread.created_at)}</time>
       </header>
       <div class="talk-post-content">
@@ -119,11 +119,11 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
         </a>
         <div class="talk-actions">
           ${canReply
-            ? html`<button class="talk-action" type="button" data-talk-reply>${replies}</button>`
+            ? html`<button class="talk-action" type="button" data-talk-reply title="リプライ">${replies}</button>`
             : html`<a class="talk-action" href="${threadUrl}" aria-label="リプライを読む ${thread.reply_count}件">${replies}</a>`}
           <button class="talk-action talk-like ${liked ? 'on' : ''}" type="button" data-talk-like
-            aria-pressed="${liked}" ${own || likesUnavailable ? 'disabled' : ''}>
-            ${icon('heart', 17)} <span>いいね</span> <span data-like-count>${thread.like_count}</span>
+            aria-pressed="${liked}" title="いいね" ${own || likesUnavailable ? 'disabled' : ''}>
+            ${icon('heart', 17)} <span class="talk-action-label">いいね</span> <span data-like-count>${thread.like_count}</span>
           </button>
         </div>
       </div>
