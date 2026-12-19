@@ -5,6 +5,59 @@ let timers = [];
 let channel = null;
 let waiting = false;
 let autoStart = false;
+let viewVersion = 0;
+let lobbyPresence = null;
+let lobbyLeaving = Promise.resolve();
+let lobbyCountLabel = '人数を確認中…';
+let lobbyKey;
+
+function browserPresenceKey() {
+  if (lobbyKey) return lobbyKey;
+  const storageKey = 'repezen-random-chat-presence';
+  try {
+    lobbyKey = localStorage.getItem(storageKey);
+    if (lobbyKey) return lobbyKey;
+    lobbyKey = crypto.randomUUID();
+    localStorage.setItem(storageKey, lobbyKey);
+  } catch {
+    lobbyKey ||= crypto.randomUUID();
+  }
+  return lobbyKey;
+}
+
+const lobbyCount = () => html`<p class="notice" data-lobby-count role="status">${lobbyCountLabel}</p>`;
+
+async function startLobbyPresence(app, version) {
+  await lobbyLeaving;
+  if (version !== viewVersion || lobbyPresence) return;
+  const key = browserPresenceKey();
+  const presence = sb.channel('random-chat-lobby:' + location.hostname, { config: { presence: { key } } });
+  lobbyPresence = presence;
+  const update = (label) => {
+    if (lobbyPresence !== presence || version !== viewVersion || lobbyCountLabel === label) return;
+    lobbyCountLabel = label;
+    const status = app.querySelector('[data-lobby-count]');
+    if (status) status.textContent = label;
+  };
+  const unavailable = 'いま開いている人数を確認できません';
+  presence.on('presence', { event: 'sync' }, () => {
+    const browsers = presence.presenceState();
+    if (Object.hasOwn(browsers, key)) {
+      update(`いま開いている人 ${Object.keys(browsers).length}人（自分を含む）`);
+    }
+  }).subscribe(async (status) => {
+    if (lobbyPresence !== presence) return;
+    if (status === 'SUBSCRIBED') {
+      try {
+        if (await presence.track({ lobby: true }) !== 'ok') update(unavailable);
+      } catch {
+        update(unavailable);
+      }
+    } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
+      update(unavailable);
+    }
+  });
+}
 
 function clearAll() {
   timers.forEach((t) => clearTimeout(t));
@@ -13,16 +66,27 @@ function clearAll() {
 }
 
 export function destroy() {
+  viewVersion++;
+  if (lobbyPresence) {
+    const presence = lobbyPresence;
+    lobbyPresence = null;
+    lobbyLeaving = sb.removeChannel(presence).catch(console.warn);
+  }
+  lobbyCountLabel = '人数を確認中…';
   clearAll();
   if (waiting) { waiting = false; sb.rpc('leave_match'); }
 }
 
 export async function render(app, sessionId) {
   clearAll();
+  const version = ++viewVersion;
   if (sessionId) return showSession(app, Number(sessionId));
+  const me = state.me;
   const { data: active } = await sb.from('chat_sessions').select('id').eq('kind', 'random').eq('status', 'active')
-    .or(`user_a.eq.${state.me.id},user_b.eq.${state.me.id}`).limit(1);
+    .or(`user_a.eq.${me.id},user_b.eq.${me.id}`).limit(1);
+  if (version !== viewVersion || state.me?.id !== me.id) return;
   if (active?.length) return go('/chat/' + active[0].id);
+  if (!me.chat_banned) startLobbyPresence(app, version).catch(console.warn);
   if (autoStart && state.me.chat_terms_agreed_at && !state.me.chat_banned) { autoStart = false; return waitForMatch(app); }
   return lobby(app);
 }
@@ -31,6 +95,7 @@ export async function render(app, sessionId) {
 // 入口
 // ---------------------------------------------------------------------
 async function lobby(app) {
+  const version = viewVersion;
   const me = state.me;
   if (me.chat_banned) {
     mount(app, html`<div class="card center"><h2>ランダムチャットは利用停止中です</h2><p class="muted">通報が一定数あったため、チャット機能が停止されています。心当たりがない場合は運営に問い合わせてください。</p></div>`);
@@ -40,6 +105,7 @@ async function lobby(app) {
     mount(app, html`
       <div class="card">
         <h2>ランダムチャットのルール</h2>
+        ${lobbyCount()}
         <ul class="rules">
           <li><b>個人情報は送らない</b>：本名・学籍番号・電話番号・LINEやSNSのIDは送れません（自動でブロックされます）</li>
           <li><b>いやなことをしない</b>：悪口・しつこい誘い・性的な話は禁止です</li>
@@ -53,7 +119,7 @@ async function lobby(app) {
       const { error } = await sb.rpc('agree_terms', { p_chat: true });
       if (error) return showError(error);
       await loadMe();
-      lobby(app);
+      if (version === viewVersion) lobby(app);
     };
     return;
   }
@@ -61,9 +127,11 @@ async function lobby(app) {
   const { data: fr } = await sb.from('friendships').select('*');
   const friendIds = (fr || []).map((f) => (f.user_low === me.id ? f.user_high : f.user_low));
   const friends = await getProfiles(friendIds);
+  if (version !== viewVersion || state.me?.id !== me.id) return;
 
   mount(app, html`
     <div class="page-head"><h2>ランダムチャット</h2></div>
+    ${lobbyCount()}
     <section class="card chat-lobby">
       <div class="lobby-art">${avatarSVG(me.equipped, 64)}<span class="dots">・・・</span>${avatarSVG({ avatar_color: 'col_sky' }, 64)}</div>
       <p>掲示板では聞きにくいことや、ちょっとした雑談に。<br>知らない日大生と1対1で話せます（話すと1日30ptまでポイント）。</p>
@@ -96,6 +164,7 @@ async function lobby(app) {
 // マッチング待ち
 // ---------------------------------------------------------------------
 function waitForMatch(app) {
+  const version = viewVersion;
   clearAll();
   waiting = true;
   const started = Date.now();
@@ -103,28 +172,30 @@ function waitForMatch(app) {
     <div class="card center waiting">
       <div class="spinner"></div>
       <h2>相手をさがしています…</h2>
+      ${lobbyCount()}
       <p class="muted" id="elapsed">0秒</p>
       <button class="btn ghost" id="cancel">やめる</button>
     </div>`);
   app.querySelector('#cancel').onclick = async () => {
     waiting = false; clearAll();
     await sb.rpc('leave_match');
-    lobby(app);
+    if (version === viewVersion) lobby(app);
   };
   const tick = async () => {
-    if (!waiting) return;
+    if (!waiting || version !== viewVersion) return;
     const sec = Math.floor((Date.now() - started) / 1000);
     const el = app.querySelector('#elapsed');
     if (el) el.textContent = `${sec}秒`;
     if (sec > 120) {
       waiting = false;
       await sb.rpc('leave_match');
-      mount(app, html`<div class="card center"><h2>見つかりませんでした</h2><p class="muted">いまは人が少ないみたい。時間をおいてまた試してね。</p><button class="btn" id="retry">もう一度さがす</button></div>`);
+      if (version !== viewVersion) return;
+      mount(app, html`<div class="card center"><h2>見つかりませんでした</h2>${lobbyCount()}<p class="muted">いまは人が少ないみたい。時間をおいてまた試してね。</p><button class="btn" id="retry">もう一度さがす</button></div>`);
       app.querySelector('#retry').onclick = () => waitForMatch(app);
       return;
     }
     const { data, error } = await sb.rpc('join_match', { p_mode: mode });
-    if (!waiting) return;
+    if (!waiting || version !== viewVersion) return;
     if (error) { waiting = false; showError(error); return lobby(app); }
     if (data?.status === 'matched') {
       waiting = false;
