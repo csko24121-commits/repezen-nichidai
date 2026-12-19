@@ -63,7 +63,7 @@ async function lobby(app) {
   const friends = await getProfiles(friendIds);
 
   mount(app, html`
-    <div class="page-head"><h2>日大生とつながる</h2></div>
+    <div class="page-head"><h2>ランダムチャット</h2></div>
     <section class="card chat-lobby">
       <div class="lobby-art">${avatarSVG(me.equipped, 64)}<span class="dots">・・・</span>${avatarSVG({ avatar_color: 'col_sky' }, 64)}</div>
       <p>掲示板では聞きにくいことや、ちょっとした雑談に。<br>知らない日大生と1対1で話せます（話すと1日30ptまでポイント）。</p>
