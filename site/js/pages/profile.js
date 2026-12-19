@@ -1,7 +1,6 @@
-// プロフィール（マイルーム・伝言板・実績・ひとこと・サークル）。見に来ると足あとが残る
-import { sb, state, html, mount, icon, avatarSVG, nameClass, badgeIcon, xpBar, levelOf, titleFor, getProfiles, forgetProfile,
+// プロフィール（マイルーム・伝言板）。見に来ると足あとが残る
+import { sb, state, html, mount, icon, avatarSVG, nameClass, xpBar, levelOf, titleFor, getProfiles, forgetProfile,
   roomView, showError, busy, refreshPoints, reportDialog, confirmBox, toast, timeAgo, userChip, multiline } from '../lib.js';
-import { diaryList } from './feed.js';
 
 export async function render(app, uid) {
   const me = state.me;
@@ -14,18 +13,13 @@ export async function render(app, uid) {
     mount(app, html`<div class="card center"><p>このユーザーは見つかりません。</p><a class="btn" href="#/">ホームへ</a></div>`);
     return;
   }
-  const [achRes, cmRes] = await Promise.all([
-    sb.from('user_achievements').select('code').eq('user_id', uid),
-    sb.from('circle_members').select('circle_id, circles(id, name)').eq('user_id', uid).limit(20),
-  ]);
-  const achs = (achRes.data || []).map((x) => state.achMap[x.code]).filter(Boolean).sort((a, b) => a.sort - b.sort);
   const lv = isMe ? null : levelOf(p);
 
   mount(app, html`
     <section class="card profile-head">
       ${avatarSVG(p.equipped, 88)}
       <div class="profile-main">
-        <div class="me-name"><span class="nick ${nameClass(p)}">${p.nickname}</span>${badgeIcon(p)}</div>
+        <div class="me-name"><span class="nick ${nameClass(p)}">${p.nickname}</span></div>
         <div class="muted small">${[p.faculty_name, p.department_name, p.grade ? p.grade + '年' : ''].filter(Boolean).join(' ')}</div>
         ${isMe ? xpBar(me.xp) : html`<div><b>Lv.${lv}</b> <span class="title-chip">${titleFor(lv)}</span></div>`}
       </div>
@@ -36,23 +30,11 @@ export async function render(app, uid) {
     <div id="room"></div>
 
     <h3 class="section-title">${icon('note', 16)} 伝言板</h3>
-    <div id="notes"></div>
-
-    ${achs.length ? html`
-      <h3 class="section-title">${icon('medal', 16)} 実績バッジ（${achs.length}）</h3>
-      <div class="card badge-shelf">${achs.map((a) => html`<span class="badge-big" title="${a.name}：${a.description}">${a.icon}</span>`)}</div>` : ''}
-
-    ${(cmRes.data || []).length ? html`
-      <h3 class="section-title">${icon('users', 16)} サークル</h3>
-      <div class="chips">${cmRes.data.filter((m) => m.circles).map((m) => html`<a class="chip" href="#/c/${m.circles.id}">${m.circles.name}</a>`)}</div>` : ''}
-
-    <h3 class="section-title">${icon('note', 16)} ひとこと</h3>
-    <div id="diaries"></div>`);
+    <div id="notes"></div>`);
 
   await Promise.all([
     drawRoom(app.querySelector('#room'), uid, isMe),
     drawNotes(app.querySelector('#notes'), uid, isMe),
-    diaryList(app.querySelector('#diaries'), { author: uid, limit: 10 }),
   ]);
 }
 
@@ -89,7 +71,7 @@ async function drawNotes(el, uid, isMe) {
     <div class="card notes">
       ${!isMe ? html`
         <form class="reply-form" id="nf">
-          <textarea name="body" rows="2" maxlength="100" required placeholder="ひとこと残そう（100文字まで・連絡先は書けません）"></textarea>
+          <textarea name="body" rows="2" maxlength="100" required placeholder="メッセージを書く（100文字まで）"></textarea>
           <button class="btn small" type="submit">書きこむ</button>
         </form>` : ''}
       ${notes.length ? notes.map((n) => html`

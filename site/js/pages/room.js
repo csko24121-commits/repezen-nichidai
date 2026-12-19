@@ -1,5 +1,8 @@
 // マイルームの編集（家具を選んで、置きたいマスをタップ）
 import { sb, state, html, mount, icon, roomView, itemPreview, rarityTag, showError, busy, loadMe, toast, refreshPoints, WALLS, FLOORS } from '../lib.js';
+import { bindTimelineComposer } from './questions.js';
+
+export { destroy } from './questions.js';
 
 export async function render(app) {
   const [itemsRes, ownRes] = await Promise.all([
@@ -35,6 +38,7 @@ export async function render(app) {
       <div class="row wrap room-save">
         <span class="muted small">家具 ${room.items.length}/12</span>
         <button class="btn" id="save" ${dirty ? '' : 'disabled'}>保存する</button>
+        <button class="btn ghost" id="shareRoom" type="button" ${dirty ? 'disabled' : ''}>ルームを投稿で紹介</button>
       </div>
 
       <h3 class="section-title">家具（${furn.length}）</h3>
@@ -76,6 +80,10 @@ export async function render(app) {
     if (pa) pa.onclick = () => { room.items = room.items.filter((i) => i.code !== selected); selected = null; dirty = true; draw(); };
     app.querySelectorAll('[data-wall]').forEach((b) => { b.onclick = () => { room.wall = b.dataset.wall; dirty = true; draw(); }; });
     app.querySelectorAll('[data-floor]').forEach((b) => { b.onclick = () => { room.floor = b.dataset.floor; dirty = true; draw(); }; });
+    bindTimelineComposer(app.querySelector('#shareRoom'), {
+      title: 'マイルームを見てください！',
+      body: 'プロフィールから部屋が見られます。次に置くならどんな家具がおすすめですか？',
+    });
     const sv = app.querySelector('#save');
     sv.onclick = () => busy(sv, async () => {
       const { error } = await sb.rpc('save_room', { p_room: room });

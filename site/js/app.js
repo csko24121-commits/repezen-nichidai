@@ -1,5 +1,5 @@
 // 画面の切り替え（ルーター）とログインの確認
-import { sb, state, loadMe, loadMasters, html, mount, icon, sunLogo, showError, go, openSheet, levelFromXp, checkNewAchievements } from './lib.js';
+import { sb, state, loadMe, loadMasters, html, mount, icon, sunLogo, showError, go, openSheet, levelFromXp } from './lib.js';
 import { APP_NAME } from './config.js';
 import * as login from './pages/login.js';
 import * as onboarding from './pages/onboarding.js';
@@ -19,10 +19,6 @@ import * as questions from './pages/questions.js';
 import * as play from './pages/play.js';
 import * as gacha from './pages/gacha.js';
 import * as ranking from './pages/ranking.js';
-import * as achievements from './pages/achievements.js';
-import * as circles from './pages/circles.js';
-import * as circle from './pages/circle.js';
-import * as feed from './pages/feed.js';
 import * as profile from './pages/profile.js';
 import * as room from './pages/room.js';
 
@@ -43,10 +39,6 @@ const routes = [
   [/^\/play$/, play],
   [/^\/gacha$/, gacha],
   [/^\/ranking$/, ranking],
-  [/^\/achievements$/, achievements],
-  [/^\/circles$/, circles],
-  [/^\/c\/(\d+)$/, circle],
-  [/^\/feed$/, feed],
   [/^\/u\/([0-9a-f-]{36})$/, profile],
   [/^\/room$/, room],
 ];
@@ -75,7 +67,7 @@ function renderChrome(path) {
   mount(tabbar, TABS.map(([href, ic, label]) => {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
       : href === '/' ? ['/', '/questions', '/b', '/t', '/courses'].includes(active)
-      : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking', '/achievements', '/circles', '/c', '/feed', '/room'].includes(active)
+      : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking', '/room'].includes(active)
       : href === '/me' ? ['/me', '/settings'].includes(active)
       : active === href;
     return html`<a href="#${href}" class="${on ? 'on' : ''}">${icon(ic, 22)}<span>${label}</span></a>`;
@@ -130,7 +122,6 @@ async function loginBonus() {
   try {
     const { data, error } = await sb.rpc('claim_login_bonus');
     if (error) throw error;
-    if (state.achCount === null) await checkNewAchievements();
     if (!data?.claimed) return;
     const days = Array.from({ length: 7 }, (_, i) => i + 1);
     const pos = ((data.streak - 1) % 7) + 1;
@@ -144,7 +135,6 @@ async function loginBonus() {
         <button class="btn big" id="bonusOk">受け取る</button>
       </div>`, (body, close) => { body.querySelector('#bonusOk').onclick = close; });
     await loadMe();
-    await checkNewAchievements();
     renderChrome(location.hash.replace(/^#/, '') || '/');
     document.dispatchEvent(new CustomEvent('me-changed'));
   } catch (e) { console.warn(e); }
