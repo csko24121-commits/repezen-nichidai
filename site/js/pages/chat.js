@@ -1,4 +1,5 @@
 import { sb, state, html, mount, icon, mascotCut, userChip, textClass, getProfiles, forgetProfile, showError, busy, refreshPoints, reportDialog, confirmBox, loadMe, toast, go, timeAgo } from '../lib.js';
+import { renderFriendPanel, destroyFriendPanel } from '../friends.js';
 
 let mode = 'any';
 let timers = [];
@@ -73,6 +74,7 @@ function clearAll() {
 
 export function destroy() {
   viewVersion++;
+  destroyFriendPanel();
   if (lobbyPresence) {
     const presence = lobbyPresence;
     lobbyPresence = null;
@@ -129,10 +131,6 @@ async function lobby(app) {
     return;
   }
 
-  const showFriends = location.hash === '#/chat';
-  const { data: fr } = showFriends ? await sb.from('friendships').select('*') : { data: [] };
-  const friendIds = (fr || []).map((f) => (f.user_low === me.id ? f.user_high : f.user_low));
-  const friends = friendIds.length ? await getProfiles(friendIds) : {};
   if (version !== viewVersion || state.me?.id !== me.id) return;
 
   mount(app, html`
@@ -153,14 +151,9 @@ async function lobby(app) {
           <button class="btn big connect-random-cta" id="start">${icon('chat', 22)}マッチング開始</button>
         </div>
       </section>
-      ${showFriends ? html`
-        <h3 class="section-title">フレンド</h3>
-        <div class="list">
-          ${friendIds.length ? friendIds.map((id) => html`
-            <div class="friend-row">${userChip(friends[id], { sub: true })}<button class="btn small" data-friend="${id}">話す</button></div>`)
-            : html`<p class="muted small">チャットで「つながる」をお互いに押すとフレンドになれます。</p>`}
-        </div>` : ''}
+      <aside class="connect-friends" aria-label="フレンド" data-friend-panel></aside>
     </div>`);
+  renderFriendPanel(app.querySelector('[data-friend-panel]')).catch(showError);
 
   const modeButtons = app.querySelectorAll('[data-mode]');
   modeButtons.forEach((button) => {
@@ -174,13 +167,6 @@ async function lobby(app) {
     };
   });
   app.querySelector('#start').onclick = () => waitForMatch(app);
-  app.querySelectorAll('[data-friend]').forEach((b) => {
-    b.onclick = () => busy(b, async () => {
-      const { data, error } = await sb.rpc('start_friend_chat', { p_friend: b.dataset.friend });
-      if (error) return showError(error);
-      go('/chat/' + data);
-    });
-  });
 }
 
 // ---------------------------------------------------------------------
