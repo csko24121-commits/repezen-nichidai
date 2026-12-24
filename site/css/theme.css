@@ -283,3 +283,26 @@ a.home-x-tool { padding: 0; width: 36px; }
   #topbar .brand { font-size: 1rem; }
   #topbar .points-chip { padding-inline: 6px; }
 }
+
+/* ホーム：右上の小さなタブ（全体・学部・学科）と、授業の掲示板の検索 */
+.home-x-top { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 0 0 6px; position: relative; }
+.home-x-current { margin-right: auto; min-width: 0; }
+.home-x-current:empty { display: none; }
+.home-x-tabs { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); flex: none; }
+.home-x-tab {
+  height: 28px; padding: 0 12px; border: 0; border-radius: 999px; background: none; cursor: pointer;
+  color: var(--muted); font: inherit; font-size: .8rem; font-weight: 700;
+}
+.home-x-tab:hover { color: var(--sun-deep); background: var(--sun-pale); }
+.home-x-tab.on { background: var(--sun-soft); color: var(--sun-deep); }
+.home-x-tools { display: none; }
+.home-x-q {
+  width: 100%; height: 34px; padding: 0 10px; margin: 0 0 4px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); font: inherit; font-size: .84rem;
+}
+.home-x-empty { margin: 2px 8px 6px; }
+.home-x-item .muted { font-weight: 400; }
+@media (min-width: 1000px) {
+  .home-x-only-narrow { display: none; }
+  .home-x-side .home-x-head { display: none; }
+}
