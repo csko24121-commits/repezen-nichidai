@@ -1,6 +1,7 @@
+import { forgetNotices } from '../notices.js';
 import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline } from '../lib.js';
 
-const TABS = [['reports', '通報'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
+const TABS = [['reports', '通報'], ['notices', 'お知らせ'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
 let tab = 'reports';
 
 export async function render(app) {
@@ -11,7 +12,7 @@ export async function render(app) {
     <div id="pane"></div>`);
   app.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(app); }; });
   const pane = app.querySelector('#pane');
-  await ({ reports, users, masters, boards, ng })[tab](pane);
+  await ({ reports, notices, users, masters, boards, ng })[tab](pane);
 }
 
 // ---------------------------------------------------------------------
@@ -222,4 +223,52 @@ async function ng(pane) {
       ng(pane);
     };
   });
+}
+
+// ---------------------------------------------------------------------
+// 運営からのお知らせ（書く・固定・消す）
+async function notices(pane) {
+  const { data, error } = await sb.from('announcements').select('*').order('pinned', { ascending: false }).order('created_at', { ascending: false }).limit(50);
+  if (error) throw error;
+  mount(pane, html`
+    <form class="card stack" id="nf">
+      <b>お知らせを書く</b>
+      <label class="field"><span>件名（60文字まで）</span><input name="title" maxlength="60" required placeholder="例：メンテナンスのお知らせ"></label>
+      <label class="field"><span>本文（1000文字まで）</span><textarea name="body" rows="5" maxlength="1000" required></textarea></label>
+      <label class="row small"><input type="checkbox" name="pinned"> いちばん上に固定する</label>
+      <button class="btn" type="submit">お知らせを出す</button>
+      <p class="muted small">出したお知らせは、ログインしている全員に見えます（パソコンは左メニューの下、スマホは上のベル）。</p>
+    </form>
+    <h3 class="section-title">出したお知らせ</h3>
+    <div class="list">
+      ${data.length ? data.map((n) => html`
+        <div class="card notice-admin">
+          <div class="row" style="justify-content:space-between"><b>${n.pinned ? '📌 ' : ''}${n.title}</b><span class="muted small">${timeAgo(n.created_at)}</span></div>
+          <div class="small">${multiline(n.body)}</div>
+          <div class="row">
+            <button class="btn small ghost" data-pin="${n.id}" data-on="${n.pinned ? '1' : ''}">${n.pinned ? '固定をやめる' : '固定する'}</button>
+            <button class="btn small ghost" data-del="${n.id}">消す</button>
+          </div>
+        </div>`) : html`<p class="muted small">まだありません。</p>`}
+    </div>`);
+  const f = pane.querySelector('#nf');
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    return busy(f.querySelector('[type=submit]'), async () => {
+      const { error: e2 } = await sb.from('announcements').insert({ title: f.elements.title.value.trim(), body: f.elements.body.value.trim(), pinned: f.elements.pinned.checked });
+      if (e2) return showError(e2);
+      forgetNotices(); toast('お知らせを出しました'); await notices(pane);
+    });
+  };
+  pane.querySelectorAll('[data-pin]').forEach((b) => { b.onclick = () => busy(b, async () => {
+    const { error: e3 } = await sb.from('announcements').update({ pinned: !b.dataset.on }).eq('id', Number(b.dataset.pin));
+    if (e3) return showError(e3);
+    forgetNotices(); await notices(pane);
+  }); });
+  pane.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => busy(b, async () => {
+    if (!confirmBox('このお知らせを消しますか？（元に戻せません）')) return;
+    const { error: e4 } = await sb.from('announcements').delete().eq('id', Number(b.dataset.del));
+    if (e4) return showError(e4);
+    forgetNotices(); toast('消しました'); await notices(pane);
+  }); });
 }

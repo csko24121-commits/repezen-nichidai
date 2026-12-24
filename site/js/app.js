@@ -1,4 +1,5 @@
 // 画面の切り替え（ルーター）とログインの確認
+import { fillSideNotices, fillBell } from './notices.js';
 import { sb, state, loadMe, loadMasters, html, mount, icon, mascotCut, showError, go, openSheet, levelFromXp } from './lib.js';
 import { APP_NAME } from './config.js';
 import * as login from './pages/login.js';
@@ -61,13 +62,16 @@ function renderChrome(path) {
   const loggedIn = !!(state.me && state.me.nickname && state.me.terms_agreed_at && !state.me.is_banned);
   mount(document.getElementById('topbar'), html`
     <a class="brand" href="#/">${mascotCut('header')}<span>${APP_NAME}</span></a>
-    ${loggedIn ? html`<a class="points-chip" href="#/play" title="レベルとポイント"><span class="lv">Lv${levelFromXp(state.me.xp)}</span>${icon('star', 16)}<span>${state.me.points}</span>pt</a>` : ''}`);
+    ${loggedIn ? html`<div class="top-right">
+      <button type="button" class="notice-bell" id="notice-bell" aria-label="運営からのお知らせ">${icon('note', 20)}<span class="notice-dot"></span></button>
+      <a class="points-chip" href="#/play" title="レベルとポイント"><span class="lv">Lv${levelFromXp(state.me.xp)}</span>${icon('star', 16)}<span>${state.me.points}</span>pt</a>
+    </div>` : ''}`);
   document.body.classList.toggle('authed', loggedIn);
   const tabbar = document.getElementById('tabbar');
   if (!loggedIn) { tabbar.hidden = true; mount(tabbar, ''); return; }
   tabbar.hidden = false;
   const active = '/' + ((path.split('/')[1] || '').split('?')[0]);
-  mount(tabbar, TABS.map(([href, ic, label]) => {
+  mount(tabbar, html`${TABS.map(([href, ic, label]) => {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
       : href === '/' ? ['/', '/questions', '/b', '/t', '/courses'].includes(active)
       : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking', '/dressup'].includes(active)
@@ -75,7 +79,11 @@ function renderChrome(path) {
       : href === '/me' ? ['/me', '/settings'].includes(active)
       : active === href;
     return html`<a href="#${href}" class="${on ? 'on' : ''}">${icon(ic, 22)}<span>${label}</span></a>`;
-  }));
+  })}<div class="side-notice" id="side-notice"></div>`);
+  // 運営からのお知らせ（パソコンは左メニューの下、スマホは上のベル）
+  fillSideNotices(tabbar.querySelector('#side-notice'));
+  const bell = document.getElementById('notice-bell');
+  if (bell) fillBell(bell);
 }
 
 async function route() {
