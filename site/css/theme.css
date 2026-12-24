@@ -1,0 +1,169 @@
+/* 共通配色と各画面のアクセント */
+:root {
+  --sun: #6a459f;
+  --sun-deep: #50337b;
+  --sun-soft: #eee3fb;
+  --sun-pale: #f8f2fe;
+  --bg: #fcf9fd;
+  --ink: #2e2438;
+  --muted: #655a70;
+  --line: #e9dfef;
+  --sky: #7751b1;
+  --leaf: #287753;
+  --danger: #be3451;
+  --radius: 20px;
+  --shadow: 0 2px 4px #3e235209, 0 7px 22px #3e235209;
+  --peach: #fff1e4;
+  --rose: #fff0f5;
+  --mint: #edf9f4;
+}
+
+body {
+  background:
+    radial-gradient(ellipse 650px 390px at 12% 0%, #f0e7fc, transparent),
+    radial-gradient(ellipse 600px 440px at 100% 12%, var(--peach), transparent),
+    var(--bg);
+}
+#topbar {
+  background: #fffcffef;
+  box-shadow: 0 2px 12px #3e235208;
+}
+.brand {
+  letter-spacing: .015em;
+  font-size: 1.12rem;
+}
+.points-chip { border: 1px solid #e3d3f5; }
+#tabbar { background: #fffcff; }
+#tabbar a.on { font-weight: 800; }
+.card { border-color: var(--line); }
+.btn.ghost:hover, .chip:hover { background: var(--sun-pale); }
+.back:hover { color: var(--sun-deep); }
+.page-head h2, .talk-header h2 { font-weight: 800; letter-spacing: .015em; }
+.seg { background: var(--sun-soft); }
+.tabs-scroll button.on {
+  background: var(--sun-deep);
+  border-color: var(--sun-deep);
+}
+
+@media (max-width: 999px) {
+  #tabbar a .icon {
+    box-sizing: content-box;
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+  #tabbar a.on .icon { background: var(--sun-soft); }
+}
+@media (min-width: 1000px) {
+  #tabbar a:hover { background: var(--sun-pale); }
+  #tabbar a.on:hover { background: var(--sun-soft); }
+}
+
+/* ホームと投稿 */
+.home-timeline-header {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(106deg, var(--sun-soft), #fffafd 82%);
+}
+.home-identity, .home-profile { display: flex; align-items: center; }
+.home-identity { gap: 10px; }
+.home-profile {
+  flex: none;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #e2d3f3;
+}
+.home-profile:hover { border-color: var(--sun); }
+.home-timeline-header h2 { font-size: 1.35rem; }
+.home-search { color: var(--sun-deep); }
+.home-board-menu {
+  padding-inline: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.home-board-menu summary { color: var(--sun-deep); }
+.home-compose { box-shadow: 0 5px 16px #50337b4d; }
+.home-compose:active { box-shadow: 0 3px 10px #50337b4d; }
+.talk-time, .talk-action, .talk-search-input > .icon, .talk-search-summary { color: var(--muted); }
+.talk-action:not(:disabled):hover { background: var(--sun-pale); color: var(--sun-deep); }
+
+/* つながる・時間割・プロフィール */
+.connect-random {
+  border-color: #f0d4d5;
+  background: radial-gradient(ellipse at 95% 10%, #fff9db, transparent 70%),
+    linear-gradient(135deg, #ffedf4, #ffead8);
+  box-shadow: var(--shadow);
+}
+.connect-random .connect-random-cta {
+  background: #923950;
+  box-shadow: 0 2px 0 #722639;
+}
+.douki-room.cohort { border-left-color: #9876cc; }
+.chat-lobby, .me-head.card {
+  background: linear-gradient(120deg, var(--sun-pale), #fff 66%);
+}
+.tt-day {
+  padding-block: 3px;
+  background: var(--sun-pale);
+  border-radius: 8px;
+}
+.tt-cell { border-radius: 10px; }
+.tt-cell.filled { background: var(--mint); }
+.settings-link-icon { color: var(--sun-deep); }
+
+/* あそぶとショップ */
+.play-me, .dress-stage {
+  background: radial-gradient(ellipse at 12% 40%, var(--sun-soft), #fff 72%);
+}
+.play-tile, .shop-card { border: 1px solid var(--line); }
+.play-tile.gacha { background: linear-gradient(110deg, var(--rose), #fff 72%); }
+.play-tile.shop { background: linear-gradient(110deg, var(--sun-pale), #fff 72%); }
+.play-tile.dress { background: linear-gradient(110deg, var(--mint), #fff 72%); }
+.play-tile.gacha .play-tile-art { background: #b84666; }
+.play-tile.shop .play-tile-art { background: var(--sun); }
+.play-tile.dress .play-tile-art { background: var(--leaf); }
+.play-tile-text small, .shop-hint, .shop-card-short, .gacha-hero-top p, .gacha-wallet { color: var(--muted); }
+.shop-card-prev { width: 100%; border-radius: 12px; background: var(--sun-pale); }
+.shop-card.have .shop-card-prev { background: var(--mint); }
+.shop-card-price.short, .gacha-pull:disabled { background: #eee9f0; color: var(--muted); }
+.try-stage { background: radial-gradient(circle at 50% 40%, #fff, var(--sun-soft)); }
+.gacha-hero { background: linear-gradient(135deg, var(--peach), #fff 62%); }
+.gacha-pull.ten:not(:disabled) {
+  background: linear-gradient(135deg, #a63c61, #85355b);
+  box-shadow: 0 4px 0 #66213e;
+}
+
+/* ログイン */
+.hero:has(.welcome-art) {
+  max-width: 460px;
+  margin-inline: auto;
+  padding: clamp(20px, 6vw, 34px);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: linear-gradient(150deg, #faf3ff, #fff 60%);
+  box-shadow: var(--shadow);
+}
+.welcome-art {
+  width: fit-content;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: linear-gradient(110deg, var(--rose), var(--peach));
+}
+.welcome-art .avatar:first-child { transform: rotate(-10deg); }
+.welcome-art .avatar:last-child { transform: rotate(10deg); }
+.hero:has(.welcome-art) h1 { font-size: clamp(1.65rem, 7vw, 2.15rem); letter-spacing: .04em; }
+.hero:has(.welcome-art) .hero-points li { border: 1px solid var(--line); box-shadow: none; }
+.hero:has(.welcome-art) .hero-points li::before { width: 8px; height: 8px; margin-top: -4px; left: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .play-tile, .shop-card { transition: none; }
+  .play-tile:hover, .shop-card:hover { transform: none; }
+}

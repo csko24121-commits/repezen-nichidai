@@ -1,4 +1,4 @@
-import { sb, html, mount, sunLogo, toast, busy } from '../lib.js';
+import { sb, html, mount, sunLogo, avatarSVG, toast, busy } from '../lib.js';
 import { APP_NAME, APP_TAGLINE, ALLOWED_DOMAIN, ENABLE_EMAIL_LOGIN } from '../config.js';
 
 export async function render(app) {
@@ -6,14 +6,17 @@ export async function render(app) {
   sessionStorage.removeItem('login_error');
   mount(app, html`
     <section class="hero">
-      <div class="hero-logo">${sunLogo(96)}</div>
+      <div class="welcome-art" aria-hidden="true">
+        ${avatarSVG({ avatar_skin: "skin_animal_rabbit" }, 60)}
+        ${sunLogo(76)}
+        ${avatarSVG({ avatar_skin: "skin_animal_fox" }, 60)}
+      </div>
       <h1>${APP_NAME}</h1>
       <p class="tagline">${APP_TAGLINE}</p>
       <ul class="hero-points">
-        <li>日大生だけの<b>なんでもトーク</b>。雑談も、授業・テストの質問も</li>
-        <li>学部・学科・授業・サークルごとの掲示板</li>
-        <li>ポイントでスキンや着せ替えアイテムを集める</li>
-        <li>時間割の管理、知らない日大生と1対1でつながる機能も</li>
+        <li>投稿や1対1のチャットで日大生と話す</li>
+        <li>公式シラバスから自分の時間割を作る</li>
+        <li>ポイントで動物アバターや着せ替えを集める</li>
       </ul>
       ${err ? html`<div class="alert">ログインできませんでした。<b>@${ALLOWED_DOMAIN}</b> のアカウント（NUメール）でログインしてください。</div>` : ''}
       <button class="btn big google" id="login">

@@ -1,4 +1,4 @@
-import { sb, html, mount, icon, myPostableBoards } from '../lib.js';
+import { sb, state, html, mount, icon, avatarSVG, myPostableBoards } from '../lib.js';
 import { currentTerm } from './timetable.js';
 import { doukiStrip } from './douki.js';
 import { bindTimelineComposer, renderTimeline } from './questions.js';
@@ -9,7 +9,10 @@ export async function render(app) {
   mount(app, html`
     <div class="home-timeline">
       <header class="talk-header home-timeline-header">
-        <h2>ホーム</h2>
+        <div class="home-identity">
+          <a class="home-profile" href="#/me" aria-label="マイページ">${avatarSVG(state.me?.equipped || {}, 38)}</a>
+          <h2>ホーム</h2>
+        </div>
         <a class="btn ghost home-search" href="#/questions" aria-label="投稿を検索">${icon('search', 22)}</a>
       </header>
       <div id="home-douki"></div>
