@@ -36,7 +36,7 @@ export async function render(app) {
     const me = state.me;
     const eq = me.equipped || {};
     // ガチャ限定のアイテムは、持っているときだけ表示する
-    const items = itemsRes.data.filter((i) => i.category === cat && (!i.gacha_only || owned.has(i.code)));
+    const items = itemsRes.data.filter((i) => i.category === cat && (!(i.gacha_only || i.avatar_gacha_only) || owned.has(i.code)));
 
     const preview = (item) => {
       if (cat.startsWith('avatar_')) return itemPreview(item, eq);
