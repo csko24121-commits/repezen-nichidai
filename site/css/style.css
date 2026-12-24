@@ -232,7 +232,22 @@ details[open] > summary { margin-bottom: 12px; }
   color: #754900;
   text-shadow: 0 1px #fff2a1, 0 0 6px #ebad5766;
 }
-.mine .bubble:is(.ts_arcade, .ts_manga) { color: #fff; }
+/* ショップで買える書体 */
+.ts_round { font-family: "M PLUS Rounded 1c", "Yu Gothic", sans-serif; color: #4a3a78; }
+.ts_pen { font-family: "Klee One", "Yu Gothic", sans-serif; color: #2f3f5c; }
+.ts_marker { font-family: "Yusei Magic", "Yu Gothic", sans-serif; color: #1f5fae; }
+.ts_pop { font-family: "Mochiy Pop One", "Yu Gothic", sans-serif; color: #c2307a; }
+.ts_novel { font-family: "Shippori Mincho", "Yu Gothic", sans-serif; color: #3b2f2a; }
+.ts_fude { font-family: "Yuji Boku", "Yu Gothic", sans-serif; color: #2a2426; }
+.ts_cafe { font-family: "Kaisei Decol", "Yu Gothic", sans-serif; color: #7a4316; }
+.ts_diary { font-family: "Hachi Maru Pop", "Yu Gothic", sans-serif; color: #a83a6b; }
+.ts_shout { font-family: "Potta One", "Yu Gothic", sans-serif; color: #b3261e; }
+.ts_antique { font-family: "Zen Antique", "Yu Gothic", sans-serif; color: #5b4a1e; }
+.ts_wabi { font-family: "New Tegomin", "Yu Gothic", sans-serif; color: #3f4a3a; }
+.ts_stick { font-family: "Stick", "Yu Gothic", sans-serif; color: #13665a; }
+.ts_rail { font-family: "Train One", "Yu Gothic", sans-serif; color: #1d4f91; font-size: 1.1em; }
+.ts_solid { font-family: "Rampart One", "Yu Gothic", sans-serif; color: #7a2f9b; font-size: 1.15em; }
+.mine .bubble:is(.ts_arcade, .ts_manga, .ts_round, .ts_pen, .ts_marker, .ts_pop, .ts_novel, .ts_fude, .ts_cafe, .ts_diary, .ts_shout, .ts_antique, .ts_wabi, .ts_stick, .ts_rail, .ts_solid) { color: #fff; }
 .mine .bubble.ts_neon { color: #bffafb; }
 .mine .bubble.ts_gold_leaf { color: #fff1b0; text-shadow: 0 0 5px #e4a23c88; }
 @media (prefers-reduced-motion: reduce) { .ns_rainbow, .hero-logo { animation: none; } }

@@ -12,6 +12,10 @@ const CHARACTER_SKINS = new Set([
   'character_peze-panda', 'character_peze-caramel', 'character_peze-clownfish',
   'character_peze-knight', 'character_peze-wizard', 'character_peze-centaur',
   'character_peze-ninetail', 'character_peze-dragon', 'character_peze-phoenix',
+  'character_peze-momotaro', 'character_peze-redhood', 'character_peze-santa', 'character_peze-ninja',
+  'character_peze-pirate', 'character_peze-vampire', 'character_peze-astronaut', 'character_peze-kappa',
+  'character_peze-mermaid', 'character_peze-kaguya', 'character_peze-tengu', 'character_peze-pharaoh',
+  'character_peze-unicorn', 'character_peze-haniwa', 'character_peze-amabie', 'character_peze-isopod',
 ]);
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -319,6 +323,10 @@ export function roomView(room = {}, opts = {}) {
   return html`<div class="room"><div class="room-wall ${wall}"><span class="room-window"></span></div><div class="room-floor ${floor}"><div class="room-grid">${cells}</div></div></div>`;
 }
 
+// データベースの種類を、つける場所の種類にそろえる（キャラ→スキン、書体→投稿の文字）
+const SLOT = { character_skin: 'avatar_skin', text_font: 'text_style' };
+export const toSlot = (item) => (Object.hasOwn(SLOT, item.category) ? { ...item, category: SLOT[item.category] } : item);
+
 export function rarityTag(r) { return RARITIES.includes(r) ? html`<span class="rar rar-${r}">${r}</span>` : ''; }
 
 // アイテムの見た目（ショップ・ガチャ・持ち物で使う）
@@ -343,6 +351,21 @@ const REWARD_FONTS = {
   ts_manga: 'Reggae One',
   ts_neon: 'DotGothic16',
   ts_gold_leaf: 'Dela Gothic One',
+  // ショップで買える書体
+  ts_round: 'M PLUS Rounded 1c',
+  ts_pen: 'Klee One',
+  ts_marker: 'Yusei Magic',
+  ts_pop: 'Mochiy Pop One',
+  ts_novel: 'Shippori Mincho',
+  ts_fude: 'Yuji Boku',
+  ts_cafe: 'Kaisei Decol',
+  ts_diary: 'Hachi Maru Pop',
+  ts_shout: 'Potta One',
+  ts_antique: 'Zen Antique',
+  ts_wabi: 'New Tegomin',
+  ts_stick: 'Stick',
+  ts_rail: 'Train One',
+  ts_solid: 'Rampart One',
 };
 const requestedRewardFonts = new Set();
 

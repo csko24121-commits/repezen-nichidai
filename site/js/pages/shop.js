@@ -1,5 +1,5 @@
 // ショップ：アイテムを選ぶ → 試着 → 買う（つけかえは「きせかえ」で）
-import { sb, state, html, mount, avatarSVG, showError, busy, loadMe, toast, icon, itemPreview, rarityTag, forgetProfile, openSheet } from '../lib.js';
+import { sb, state, html, mount, avatarSVG, showError, busy, loadMe, toast, icon, itemPreview, textClass, toSlot, rarityTag, forgetProfile, openSheet } from '../lib.js';
 
 export const CATS = [
   ['avatar_skin', 'スキン'],
@@ -25,7 +25,7 @@ function tryOn(item, size) {
   if (item.category === 'avatar_skin') return itemPreview(item, eq, size);
   if (item.category.startsWith('avatar_')) return avatarSVG({ ...eq, [item.category]: item.code }, size);
   if (item.category === 'name_style') return html`<span class="preview-name nick big ${item.code}">${me.nickname}</span>`;
-  return html`<span class="preview-text ${item.code}">こんにちは！よろしくね</span>`;
+  return html`<span class="preview-text ${textClass({ equipped: { text_style: item.code } })}">こんにちは！よろしくね</span>`;
 }
 
 export async function render(app) {
@@ -43,7 +43,7 @@ export async function render(app) {
     const me = state.me;
     const eq = me.equipped || {};
     // ショップで買えるもの（ガチャ限定は出さない）
-    const items = itemsRes.data.filter((i) => i.category === cat && !i.gacha_only && !i.avatar_gacha_only);
+    const items = itemsRes.data.map(toSlot).filter((i) => i.category === cat && !i.gacha_only && !i.avatar_gacha_only);
     const has = (it) => it.price === 0 || owned.has(it.code);
 
     const card = (it) => {
@@ -51,7 +51,7 @@ export async function render(app) {
       const short = Math.max(0, it.price - me.points);
       const cardPrev = cat.startsWith('avatar_') ? itemPreview(it, eq, 64)
         : cat === 'name_style' ? html`<span class="preview-name nick ${it.code}">${me.nickname}</span>`
-        : html`<span class="preview-text ${it.code}">こんにちは！</span>`;
+        : itemPreview(it, eq);
       return html`
         <button type="button" class="shop-card ${have ? 'have' : ''}" data-open="${it.code}">
           <span class="shop-card-prev">${cardPrev}</span>

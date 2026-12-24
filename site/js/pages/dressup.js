@@ -1,5 +1,5 @@
 // きせかえ：持っているアイテムで見た目を変える（買い物はショップ、ここは無料）
-import { sb, state, html, mount, icon, avatarSVG, nameClass, textClass, itemPreview, rarityTag, showError, loadMe, forgetProfile, toast } from '../lib.js';
+import { sb, state, html, mount, icon, avatarSVG, nameClass, textClass, itemPreview, toSlot, rarityTag, showError, loadMe, forgetProfile, toast } from '../lib.js';
 import { CATS } from './shop.js';
 import { introSheet } from './douki.js';
 
@@ -20,7 +20,7 @@ export async function render(app) {
   const owned = new Set((ownRes.data || []).map((x) => x.item_code));
   const catCodes = CATS.map(([c]) => c);
   // 持っているもの（0ptのものは最初から持っている扱い）
-  const items = itemsRes.data.map((item) => item.category === 'character_skin' ? { ...item, category: 'avatar_skin' } : item);
+  const items = itemsRes.data.map(toSlot);
   const mine = items.filter((i) => catCodes.includes(i.category) && (i.price === 0 && !i.gacha_only && !i.avatar_gacha_only || owned.has(i.code)));
 
   // 最初は、アイテムを持っている種類を開く
