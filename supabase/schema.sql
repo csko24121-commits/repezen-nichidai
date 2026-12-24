@@ -3564,3 +3564,12 @@ create policy notice_images_insert on storage.objects for insert to authenticate
 drop policy if exists notice_images_delete on storage.objects;
 create policy notice_images_delete on storage.objects for delete to authenticated
   using (bucket_id = 'notice-images' and public.is_admin());
+
+-- =====================================================================
+-- 29. スレッドを立ててもポイントなし（update-2026-12-no-thread-points.sql と同じ内容）
+-- =====================================================================
+create or replace function public.after_thread_insert()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  return new;   -- 以前はここで 5pt あげていた
+end $$;
