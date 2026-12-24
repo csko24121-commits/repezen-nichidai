@@ -43,7 +43,7 @@ export async function render(app) {
       <details class="card play-howto">
         <summary>ポイントのため方</summary>
         <ul class="small">
-          <li>投稿・返信・いいね・チャットでたまります（1日100ptまで。チャットは1日30ptまで）</li>
+          <li>スレッドを立てる 5pt・返信やひとこと 2pt・いいねされる 5pt・チャットは2回話すと1pt（ふだんの行動は1日30ptまで）</li>
           <li>ログインボーナス・ミッション・実績のごほうびは別にもらえます</li>
           <li>ガチャで持っているアイテムが出たら10pt返ってきます</li>
         </ul>
