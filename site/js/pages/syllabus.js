@@ -123,13 +123,13 @@ export async function render(app) {
 
   const card = (c) => html`
     <div class="card syl-card ${c.for_me ? '' : 'not-mine'}">
+      <b class="syl-name">${c.name}</b>
       <div class="syl-tags">
         <span class="tag ${c.slot_status === 'fixed' ? 'tag-slot' : 'tag-unknown'}">${whenText(c)}</span>
         <span class="tag">${c.term_label || c.term}</span>
         ${gradeText(c) ? html`<span class="tag">${gradeText(c)}</span>` : ''}
         <span class="tag ${c.scope === 'major' ? 'tag-major' : ''}">${c.scope === 'major' ? (c.department_name || '学科') + 'の専門' : (c.category || '共通')}</span>
       </div>
-      <b class="syl-name">${c.name}</b>
       <div class="muted small syl-meta">${c.teachers || '先生未掲載'}${c.room ? html` ・ ${c.room}` : ''}${c.credits ? html` ・ ${c.credits}単位` : ''}</div>
       ${c.note ? html`<div class="muted small syl-note">${c.note}</div>` : ''}
       <div class="syl-actions">
