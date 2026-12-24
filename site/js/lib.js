@@ -333,6 +333,9 @@ export function rarityTag(r) { return RARITIES.includes(r) ? html`<span class="r
 // アイテムの見た目（ショップ・ガチャ・持ち物で使う）
 export function itemPreview(item, eq = {}, size = 64) {
   if (!item) return '';
+  if (item.category === 'text_style') {
+    return html`<span class="preview-text ${textClass({ equipped: { text_style: item.code } })}">こんにちは！</span>`;
+  }
   if (item.category?.startsWith('avatar_')) return avatarSVG({ ...eq, avatar_skin: null, [item.category]: item.code }, size);
   if (item.category === 'furniture') return furnitureSVG(item.code, size);
   if (item.category === 'wall' && WALLS.includes(item.code)) return html`<span class="swatch ${item.code}"></span>`;
@@ -343,9 +346,33 @@ export function itemPreview(item, eq = {}, size = 64) {
 // 装飾の種類はここに書いたものだけ許可（データベースの値をそのままclassに使わない）
 const NAME_STYLES = ['ns_glow_pink', 'ns_glow_blue', 'ns_gold', 'ns_rainbow'];
 const TEXT_STYLES = ['ts_color', 'ts_big', 'ts_glow', 'ts_big_glow'];
+const REWARD_FONTS = {
+  ts_arcade: 'DotGothic16',
+  ts_manga: 'Reggae One',
+  ts_neon: 'DotGothic16',
+  ts_gold_leaf: 'Dela Gothic One',
+};
+const requestedRewardFonts = new Set();
 
 export function nameClass(p) { const s = p?.equipped?.name_style; return NAME_STYLES.includes(s) ? s : ''; }
-export function textClass(p) { const s = p?.equipped?.text_style; return TEXT_STYLES.includes(s) ? s : ''; }
+export function textClass(p) {
+  const code = p?.equipped?.text_style;
+  if (TEXT_STYLES.includes(code)) return code;
+  if (!Object.hasOwn(REWARD_FONTS, code)) return '';
+  const family = REWARD_FONTS[code];
+  if (!requestedRewardFonts.has(family)) {
+    requestedRewardFonts.add(family);
+    const url = new URL('https://fonts.googleapis.com/css2');
+    url.searchParams.set('family', family);
+    url.searchParams.set('display', 'swap');
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = url.href;
+    link.referrerPolicy = 'no-referrer';
+    document.head.append(link);
+  }
+  return code;
+}
 
 export function userChip(p, opts = {}) {
   const sub = [p?.faculty_name, p?.department_name, p?.grade ? `${p.grade}年` : ''].filter(Boolean).join(' ');

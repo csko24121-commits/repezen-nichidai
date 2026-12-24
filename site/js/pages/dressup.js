@@ -35,7 +35,7 @@ export async function render(app) {
     const preview = (it) => {
       if (cat.startsWith('avatar_')) return itemPreview(it, eq, 60);
       if (cat === 'name_style') return html`<span class="preview-name nick ${it.code}">${me.nickname}</span>`;
-      return html`<span class="preview-text ${it.code}">こんにちは！</span>`;
+      return itemPreview(it, eq);
     };
 
     mount(app, html`

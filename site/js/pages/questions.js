@@ -1,6 +1,6 @@
 import {
   sb, state, html, mount, icon, getProfiles, showError,
-  userChip, multiline, timeAgo, askSheet, allBoard, go, busy, openSheet, refreshPoints, toast,
+  userChip, multiline, textClass, timeAgo, askSheet, allBoard, go, busy, openSheet, refreshPoints, toast,
 } from '../lib.js';
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
@@ -118,7 +118,7 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
       </header>
       <div class="talk-post-content">
         <a class="talk-post-link" href="${threadUrl}">
-          <p class="talk-post-body">${multiline(thread.body)}</p>
+          <p class="talk-post-body"><span class="${textClass(author)}">${multiline(thread.body)}</span></p>
         </a>
         <div class="talk-actions">
           ${canReply

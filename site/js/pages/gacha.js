@@ -3,7 +3,7 @@ import { sb, state, html, mount, icon, mascot, showError, refreshPoints, openShe
 import { playGachaFx, unlockGachaAudio } from '../gacha-fx.js';
 
 const CAT_LABEL = { avatar_color: 'からだの色', avatar_outfit: 'アクセサリー', avatar_bg: '背景', avatar_frame: 'フレーム',
-  avatar_skin: 'スキン' };
+  avatar_skin: 'スキン', text_style: '投稿の文字' };
 export const AVATAR_GACHA_CATEGORIES = Object.keys(CAT_LABEL);
 export const GACHA_COST = { 1: 30, 10: 270 };
 let renderVersion = 0;
@@ -27,7 +27,8 @@ export async function render(app) {
     ]);
     if (!isCurrent()) return;
     if (itemsRes.error) throw itemsRes.error;
-    const items = itemsRes.data;
+    const items = itemsRes.data.filter((item) => item.category !== 'text_style' || item.avatar_gacha_only);
+    const hasTextRewards = items.some((item) => item.category === 'text_style' && item.avatar_gacha_only);
     const owned = new Set((ownRes.data || []).map((x) => x.item_code));
     const rates = Object.fromEntries((rateRes.data || []).map((r) => [r.rarity, r.weight]));
     const order = ['SSR', 'SR', 'R', 'N'];
@@ -45,7 +46,7 @@ export async function render(app) {
             <div class="gacha-mascot" aria-hidden="true">${mascot(64)}</div>
             <div>
               <b>着せ替えガチャ</b>
-              <p class="small">アバターのスキン・アクセサリー・背景などが当たります。持っているものが出たら10pt返ってきます。</p>
+              <p class="small">スキン・アクセサリー・背景${hasTextRewards ? '・投稿の文字' : ''}などが当たります。持っているものが出たら10pt返ってきます。</p>
             </div>
           </div>
           <div class="gacha-wallet">持っているポイント <b>${icon('star', 18)} ${me.points}pt</b></div>
@@ -121,7 +122,9 @@ export async function render(app) {
         unlockGachaAudio();
         buttons.forEach((control) => { control.disabled = true; });
         pendingPull = (async () => {
-          const { data, error } = await sb.rpc('pull_gacha', { p_count: count, p_avatar_only: true });
+          const args = { p_count: count, p_avatar_only: true };
+          if (hasTextRewards) args.p_include_text_rewards = true;
+          const { data, error } = await sb.rpc('pull_gacha', args);
           if (error) throw error;
           const results = data.items.map((result) => ({ ...result, item: byCode.get(result.code) }));
           const best = ['SSR', 'SR', 'R', 'N'].find((r) => results.some((x) => x.rarity === r)) || 'N';
@@ -200,7 +203,9 @@ function showResult(results, best) {
           ${r.dup ? html`<span class="muted small">かぶり +10pt</span>` : html`<span class="new-tag">NEW</span>`}
         </div>`)}
     </div>
-    <p class="muted small center">当たったアイテムは「きせかえ」でつけられます。</p>
+    <p class="muted small center">${results.some((r) => r.item?.category === 'text_style')
+      ? '文字は「きせかえ」の「投稿の文字」から装備できます。'
+      : '当たったアイテムは「きせかえ」でつけられます。'}</p>
     <div class="row" style="justify-content:center"><a class="btn" href="#/dressup">きせかえでつける</a></div>`,
   (body, close) => body.querySelectorAll('a').forEach((a) => { a.addEventListener('click', close); }));
 }

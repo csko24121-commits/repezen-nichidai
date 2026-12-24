@@ -221,6 +221,20 @@ details[open] > summary { margin-bottom: 12px; }
 .ts_big { font-size: 1.12em; }
 .ts_glow { text-shadow: 0 0 6px rgba(255, 170, 0, .6); }
 .ts_big_glow { font-size: 1.12em; text-shadow: 0 0 6px rgba(255, 170, 0, .6); }
+
+/* ガチャ限定の文字。通常の本文と同じ行間・折り返しで表示する */
+.ts_arcade, .ts_neon { font-family: "DotGothic16", "Yu Gothic", sans-serif; }
+.ts_arcade { color: #46398b; }
+.ts_manga { font-family: "Reggae One", "Yu Gothic", sans-serif; color: #9d244f; }
+.ts_neon { color: #145e67; text-shadow: 0 0 6px #35d9dc66; }
+.ts_gold_leaf {
+  font-family: "Dela Gothic One", "Yu Gothic", sans-serif;
+  color: #754900;
+  text-shadow: 0 1px #fff2a1, 0 0 6px #ebad5766;
+}
+.mine .bubble:is(.ts_arcade, .ts_manga) { color: #fff; }
+.mine .bubble.ts_neon { color: #bffafb; }
+.mine .bubble.ts_gold_leaf { color: #fff1b0; text-shadow: 0 0 5px #e4a23c88; }
 @media (prefers-reduced-motion: reduce) { .ns_rainbow, .hero-logo { animation: none; } }
 
 /* ---------- 授業 ---------- */
