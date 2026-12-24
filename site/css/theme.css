@@ -197,18 +197,18 @@ a.home-x-tool { padding: 0; width: 36px; }
 .home-x-side { display: none; }
 
 /* 投稿1つ1つを小さく（1画面に6件くらい） */
-.home-x .talk-post { --post-inset: 10px; padding: 8px 12px 0 58px; }
+.home-x .talk-post { --post-inset: 12px; padding: 12px 14px 2px 64px; }
 .home-x .talk-post-head { gap: 0 6px; line-height: 1.25; }
-.home-x .talk-post-head .avatar { width: 38px; height: 38px; inset-block-start: 10px; inset-inline-start: 10px; }
-.home-x .talk-post-head .user-chip { font-size: .88rem; }
+.home-x .talk-post-head .avatar { width: 40px; height: 40px; inset-block-start: 12px; inset-inline-start: 12px; }
+.home-x .talk-post-head .user-chip { font-size: .9rem; }
 .home-x .talk-time { font-size: .74rem; }
-.home-x .talk-post-link { padding-top: 1px; }
-.home-x .talk-post-link h3 { margin: 0; font-size: .92rem; line-height: 1.35; }
+.home-x .talk-post-link { padding-top: 3px; }
+.home-x .talk-post-link h3 { margin: 0 0 2px; font-size: .95rem; line-height: 1.4; }
 .home-x .talk-post-body {
-  -webkit-line-clamp: 2; font-size: .87rem; line-height: 1.4; color: var(--ink);
+  -webkit-line-clamp: 2; font-size: .9rem; line-height: 1.45; color: var(--ink);
 }
 .home-x .talk-actions { gap: 0 6px; margin: 0 0 0 -8px; }
-.home-x .talk-post .talk-action { min-height: 32px; min-width: 40px; font-size: .76rem; }
+.home-x .talk-post .talk-action { min-height: 36px; min-width: 44px; font-size: .78rem; }
 .home-x .talk-notice, .home-x .talk-empty { padding: 10px 14px; }
 
 /* パソコン：右側に「検索」と「掲示板」 */
