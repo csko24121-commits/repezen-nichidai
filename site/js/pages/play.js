@@ -1,6 +1,6 @@
 // あそぶ：ガチャ・ショップ・きせかえ への入り口
-import { sb, state, html, mount, icon, rarityTag, avatarSVG, nameClass } from '../lib.js';
-import { GACHA_COST, AVATAR_GACHA_CATEGORIES } from './gacha.js';
+import { state, html, mount, icon, avatarSVG, nameClass } from '../lib.js';
+import { GACHA_COST } from './gacha.js';
 
 let removeWalletListener;
 
@@ -35,17 +35,9 @@ export async function render(app) {
         </a>
       </nav>
 
-      <section class="card play-collection" aria-labelledby="play-collection-title">
-        <div class="play-section-heading">
-          <h3 id="play-collection-title">ガチャコレクション</h3>
-          <a class="small" href="#/gacha">ラインナップ</a>
-        </div>
-        <div data-play-catalog><p class="muted small" role="status">集めたアイテムを確認中…</p></div>
-      </section>
 
       <nav class="play-destinations" aria-label="そのほか">
         <a href="#/ranking">${icon('trophy', 22)}<span><strong>ランキング</strong><small>今月たくさんポイントをためた人</small></span></a>
-        <a href="#/settings/profile">${icon('edit', 22)}<span><strong>プロフィールを変える</strong><small>ニックネーム・学部・学科・学年</small></span></a>
       </nav>
 
       <details class="card play-howto">
@@ -59,7 +51,6 @@ export async function render(app) {
     </div>`);
 
   const meBox = app.querySelector('[data-play-me]');
-  const catalog = app.querySelector('[data-play-catalog]');
   const drawMe = () => {
     if (!meBox.isConnected || state.me?.id !== userId) return;
     const me = state.me;
@@ -76,40 +67,4 @@ export async function render(app) {
   drawMe();
   document.addEventListener('me-changed', drawMe);
   removeWalletListener = () => document.removeEventListener('me-changed', drawMe);
-
-  try {
-    const [items, mine] = await Promise.all([
-      sb.from('shop_items').select('code,rarity').or('gacha_only.eq.true,avatar_gacha_only.eq.true').in('category', AVATAR_GACHA_CATEGORIES),
-      sb.from('user_items').select('item_code').eq('user_id', userId),
-    ]);
-    if (items.error) throw items.error;
-    if (mine.error) throw mine.error;
-    if (catalog.isConnected) drawCollection(catalog, items.data, mine.data);
-  } catch (error) {
-    console.warn(error);
-    if (catalog.isConnected) mount(catalog, html`<p class="muted small" role="status">コレクションを読み込めませんでした。</p>`);
-  }
-}
-
-function drawCollection(container, items, mine) {
-  if (!items.length) {
-    mount(container, html`<p class="muted small">ガチャのアイテムはまだありません。</p>`);
-    return;
-  }
-  const owned = new Set(mine.map((item) => item.item_code));
-  const count = items.filter((item) => owned.has(item.code)).length;
-  const remaining = items.length - count;
-  mount(container, html`
-    <div class="play-collection-total">
-      <strong>${count} / ${items.length} 種類</strong>
-      <span>${remaining ? `あと${remaining}種類でコンプリート` : 'コンプリート！'}</span>
-    </div>
-    <progress class="play-progress" value="${count}" max="${items.length}" aria-label="ガチャアイテムの収集状況"></progress>
-    <ul class="play-rarities" aria-label="レア度別の収集状況">
-      ${['N', 'R', 'SR', 'SSR'].map((rarity) => {
-        const group = items.filter((item) => item.rarity === rarity);
-        const collected = group.filter((item) => owned.has(item.code)).length;
-        return html`<li>${rarityTag(rarity)}<span>${collected} / ${group.length}</span></li>`;
-      })}
-    </ul>`);
 }

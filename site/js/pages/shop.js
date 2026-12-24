@@ -102,7 +102,7 @@ function openItem(it, have, using, redraw) {
     <div class="try">
       <p class="try-label">試着中</p>
       <div class="try-stage">${tryOn(it, 140)}</div>
-      ${cat.startsWith('avatar_') ? html`<p class="muted small">今のあなたの見た目につけたときのイメージです</p>` : ''}
+      ${cat.startsWith('avatar_') ? html`<p class="muted small">あなたがつけたときのイメージ</p>` : ''}
       <h3 class="try-name">${it.name} ${rarityTag(it.rarity)}</h3>
       ${have ? html`
         ${using ? html`<p class="try-now">${icon('star', 14)} いまつけています</p>`

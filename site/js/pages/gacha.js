@@ -65,26 +65,39 @@ export async function render(app) {
           ${short1 ? html`<p class="small center">ポイントは<a href="#/">ホーム</a>で投稿・返信するとたまります。</p>` : ''}
         </section>
 
+        <section class="card gacha-collection">
+          <div class="play-section-heading"><h3>ガチャコレクション</h3><span class="muted small">${got === items.length && items.length ? 'コンプリート！' : `あと${items.length - got}種類`}</span></div>
+          <div class="play-collection-total"><strong>${got} / ${items.length} 種類</strong></div>
+          <progress class="play-progress" value="${got}" max="${items.length || 1}" aria-label="ガチャアイテムの収集状況"></progress>
+          <ul class="play-rarities" aria-label="レア度別の収集状況">
+            ${['N', 'R', 'SR', 'SSR'].map((r) => {
+              const g = items.filter((i) => i.rarity === r);
+              return html`<li>${rarityTag(r)}<span>${g.filter((i) => owned.has(i.code)).length} / ${g.length}</span></li>`;
+            })}
+          </ul>
+        </section>
+
         ${ssr.length ? html`
           <section class="card gacha-pickup">
-            <div class="play-section-heading"><h3>いちばんレアなアイテム ${rarityTag('SSR')}</h3><span class="muted small">${rates.SSR ?? 0}%</span></div>
+            <div class="play-section-heading"><h3>${rarityTag('SSR')} 目玉アイテム</h3><span class="muted small">${rates.SSR ?? 0}%</span></div>
             <div class="gacha-pickup-row">
               ${ssr.map((i) => html`<div class="gacha-pickup-item ${owned.has(i.code) ? 'own' : ''}">${itemPreview(i, me.equipped || {}, 56)}<span>${i.name}</span></div>`)}
             </div>
           </section>` : ''}
 
         <details class="card gacha-lineup">
-          <summary>ラインナップと出る確率 <span class="muted small">コレクション ${got}/${items.length}</span></summary>
+          <summary>ラインナップと出る確率</summary>
           <p class="muted small">同じレア度の中では、どのアイテムも同じ確率で出ます。色がうすいものはまだ持っていません。</p>
           <div class="rates">${order.map((r) => html`<div>${rarityTag(r)} <b>${rates[r] ?? 0}%</b></div>`)}</div>
           ${order.map((r) => html`
             <h3 class="section-title">${rarityTag(r)} ${items.filter((i) => i.rarity === r).length}種類</h3>
-            <div class="shop-grid">
+            <div class="shop-grid gacha-lineup-grid">
               ${items.filter((i) => i.rarity === r).map((i) => html`
                 <div class="shop-item ${owned.has(i.code) ? '' : 'not-owned'}">
                   <div class="shop-prev">${itemPreview(i, me.equipped || {})}</div>
                   <div class="shop-name">${i.name}</div>
-                  <span class="muted small">${CAT_LABEL[i.category] || ''}${i.avatar_gacha_only ? '・ガチャ限定' : ''}${owned.has(i.code) ? '・持っている' : ''}</span>
+                  <span class="muted small">${CAT_LABEL[i.category] || ''}${i.avatar_gacha_only ? '・限定' : ''}</span>
+                  ${owned.has(i.code) ? html`<span class="own-mark">持っている</span>` : ''}
                 </div>`)}
             </div>`)}
         </details>

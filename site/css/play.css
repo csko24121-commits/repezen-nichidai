@@ -149,3 +149,35 @@
   .dress-links { justify-content: center; }
   .play-tile-tag { display: none; }
 }
+
+/* スマホで見やすく：ラインナップは小さいカードで3列 */
+.gacha-lineup-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.gacha-lineup-grid .shop-item { padding: 8px 4px; gap: 4px; }
+.gacha-lineup-grid .shop-prev { height: 60px; }
+.gacha-lineup-grid .shop-prev svg { width: 56px; height: 56px; }
+.gacha-lineup-grid .shop-name { font-size: .76rem; }
+.gacha-lineup-grid .muted.small { font-size: .68rem; line-height: 1.35; }
+.play-section-heading h3 { min-width: 0; }
+@media (max-width: 360px) {
+  .gacha-hero-top { align-items: flex-start; }
+  .gacha-capsules { width: 60px; height: 60px; }
+  .gacha-capsules span { width: 20px; height: 20px; }
+  .gacha-capsules span:nth-child(2) { left: 24px; bottom: 10px; }
+  .gacha-capsules span:nth-child(3) { left: 14px; bottom: 26px; }
+  .gacha-pull-name { font-size: 1rem; }
+  .gacha-pull-note { font-size: .66rem; }
+  .play-me { gap: 12px; }
+  .play-me-points strong { font-size: 1.6rem; }
+  .play-tile { gap: 10px; padding: 14px 12px; }
+  .play-tile-art { width: 46px; height: 46px; border-radius: 14px; }
+  .shop-bar { padding: 8px 10px; }
+  .shop-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dress-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+}
+.own-mark { font-size: .66rem; font-weight: 800; color: #fff; background: var(--leaf); border-radius: 999px; padding: 1px 7px; }
+.gacha-result .shop-name, .gacha-lineup-grid .shop-name { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 360px) {
+  .gacha-result { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gacha-result .shop-name { font-size: .78rem; }
+  .gacha-result .shop-prev svg { width: 54px; height: 54px; }
+}
