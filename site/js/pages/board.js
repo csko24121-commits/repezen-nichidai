@@ -39,7 +39,7 @@ export async function render(app, id) {
     mount(app, html`<div class="card center"><p>この掲示板は見られません（所属している人だけが見られる設定かもしれません）。</p><a class="btn" href="#/">ホームへ</a></div>`);
     return;
   }
-  rememberBoard({ id: board.id, name: board.name });
+  if (!['all', 'faculty', 'department'].includes(board.kind)) rememberBoard({ id: board.id, name: board.name });
 
   const draw = async () => {
     let q = applyStatus(sb.from('threads').select(THREAD_COLS).eq('board_id', boardId), status);
