@@ -162,16 +162,56 @@ async function startFlow(btn, after) {
 // ---------- 「つながる」タブ ----------
 export async function render(app) {
   const me = state.me;
+  const path = location.hash;
+  mount(app, html`
+    <div class="connect-page">
+      <div class="page-head"><h2>つながる</h2></div>
+      <section class="connect-random" aria-labelledby="connect-random-title">
+        <div class="connect-random-art" aria-hidden="true">
+          ${avatarSVG({ avatar_skin: 'skin_animal_rabbit' }, 60)}
+          <span>${icon('chat', 24)}</span>
+          ${avatarSVG({ avatar_skin: 'skin_animal_fox' }, 60)}
+        </div>
+        <div class="connect-random-main">
+          <h3 id="connect-random-title">ランダムチャット</h3>
+          <p>同じ学部や、ほかの学部の日大生と1対1で話せます。</p>
+          <a class="btn connect-random-cta" href="#/chat">${icon('chat', 18)} ランダムチャットへ</a>
+        </div>
+      </section>
+      <section class="connect-cohort" aria-labelledby="connect-cohort-title">
+        <div class="connect-cohort-head">
+          <h3 id="connect-cohort-title">同期とつながる</h3>
+          <button class="btn small ghost" type="button" id="edit-intro">${icon('edit', 14)} 自己紹介カード</button>
+        </div>
+        <div id="connect-cohort-body"><p class="muted small" role="status">同期ルームを読み込み中…</p></div>
+      </section>
+      <p class="muted small">困ったことがあったら、メッセージを長押し（パソコンは右クリック）で通報できます。本名・連絡先・SNSは送らないでね。</p>
+    </div>`);
+  app.querySelector('#edit-intro').onclick = () => introSheet(() => render(app));
+  const body = app.querySelector('#connect-cohort-body');
+  const isCurrent = () => body.isConnected && location.hash === path && state.me?.id === me.id;
+  try {
+    await renderCohort(body, me, isCurrent, () => render(app));
+  } catch (error) {
+    if (!isCurrent()) return;
+    console.warn(error);
+    mount(body, html`<p class="muted small" role="status">同期ルームを読み込めませんでした。</p>`);
+  }
+}
+
+async function renderCohort(body, me, isCurrent, redraw) {
   const rooms = me.department_id && me.entry_year ? await myRooms() : [];
+  if (!isCurrent()) return;
   const cohort = rooms.find((r) => r.kind === 'cohort');
   let people = [];
   if (cohort) {
-    const { data } = await sb.rpc('talk_room_people', { p_room: cohort.id });
+    const { data, error } = await sb.rpc('talk_room_people', { p_room: cohort.id });
+    if (error) throw error;
     people = (data || []).filter((p) => !p.is_me);
   }
+  if (!isCurrent()) return;
   const withCommon = people.filter((p) => p.same_hometown || (p.common_hobbies || []).length || p.same_club);
-  mount(app, html`
-    <div class="page-head"><h2>つながる</h2><button class="btn small ghost" id="edit-intro">${icon('edit', 14)} 自己紹介カード</button></div>
+  mount(body, html`
     ${cohort ? html`
       <div class="douki-rooms big">${roomTile(cohort)}</div>
       <h3 class="section-title">共通点がある同期 <span class="muted small">${withCommon.length}人</span></h3>
@@ -183,17 +223,10 @@ export async function render(app) {
         <div class="douki-hero-text"><b>同じ学科の同期とつながろう</b>
           <p>入学したばかりで知り合いがいなくても大丈夫。同じ学科・同じ学年の「同期ルーム」に入れます。</p></div>
         <button class="btn" id="dk-start">${me.department_id && me.entry_year ? '同期ルームに参加する' : '自己紹介カードを書いて参加'}</button>
-      </section>`}
-    <h3 class="section-title">ほかの日大生とも話す</h3>
-    <a class="card connect-card" href="#/chat">
-      <div class="connect-art">${avatarSVG({ avatar_color: 'col_sky' }, 40)}${avatarSVG({ avatar_color: 'col_sakura' }, 40)}</div>
-      <div><b>ランダムチャット</b><p class="muted small">学部をこえて、知らない日大生と1対1で話せます</p></div>
-    </a>
-    <p class="muted small">困ったことがあったら、メッセージを長押し（パソコンは右クリック）で通報できます。本名・連絡先・SNSは送らないでね。</p>`);
-  app.querySelector('#edit-intro').onclick = () => introSheet(() => render(app));
-  const start = app.querySelector('#dk-start');
-  if (start) start.onclick = (e) => startFlow(e.currentTarget, () => render(app));
-  const all = app.querySelector('#all-people');
+      </section>`}`);
+  const start = body.querySelector('#dk-start');
+  if (start) start.onclick = (e) => startFlow(e.currentTarget, redraw);
+  const all = body.querySelector('#all-people');
   if (all) all.onclick = () => peopleSheet(cohort.id, cohort.name);
 }
 
