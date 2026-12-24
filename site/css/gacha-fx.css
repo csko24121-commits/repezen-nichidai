@@ -1,6 +1,6 @@
 /* =====================================================================
    ガチャ演出（パチンコ風）  ※点滅は1秒に3回より少なくする。動きを減らす設定の人には点滅・揺れなし
-   色の順番：白 < 青 < 緑 < 赤 < 金 < 虹
+   色の順番：白 < 青 < 緑 < 紫 < 赤 < 金 < 虹
    ===================================================================== */
 .gfx {
   --c1: #fff; --c2: #d9d9d9; --glow: rgba(255, 255, 255, .6);
@@ -85,6 +85,7 @@
   box-shadow: 0 0 40px rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; gap: 4vw; overflow: hidden;
 }
 .gfx-cutin.cl-green .gfx-cutin-band { --b1: #0B7A3B; --b2: #6BF09A; }
+.gfx-cutin.cl-purple .gfx-cutin-band { --b1: #4E148F; --b2: #B57BFF; }
 .gfx-cutin.cl-red .gfx-cutin-band { --b1: #A10A24; --b2: #FF5C5C; }
 .gfx-cutin.cl-gold .gfx-cutin-band { --b1: #B77400; --b2: #FFE680; }
 .gfx-cutin.cl-rainbow .gfx-cutin-band { background: linear-gradient(90deg, #ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea); }
@@ -183,3 +184,93 @@
 /* 雷：太く明るく */
 .gfx-bolt polyline { stroke-width: 9px; filter: drop-shadow(0 0 4px #9CCBFF) drop-shadow(0 0 14px #3D8BFD) drop-shadow(0 0 30px #3D8BFD); }
 .gfx-bolt polyline.core { stroke-width: 3px; }
+
+/* =====================================================================
+   追加の演出：保留変化・太陽の手・激熱（真っ赤）・PUSHボタン・全回転
+   ===================================================================== */
+.gfx[data-level="purple"] .gfx-bg { background: radial-gradient(circle at 50% 45%, #3c1266 0%, #14061f 60%, #000 100%); }
+
+/* 保留変化：4つ目のランプが大きく色つきに */
+.gfx-hold span.pop { animation: gfx-holdpop .5s cubic-bezier(.2, 1.6, .4, 1) both; transform-origin: center; }
+.gfx-hold span.hold-blue    { background: #5DB4FF; box-shadow: 0 0 14px #5DB4FF; }
+.gfx-hold span.hold-green   { background: #6BF09A; box-shadow: 0 0 14px #6BF09A; }
+.gfx-hold span.hold-purple  { background: #B57BFF; box-shadow: 0 0 16px #B57BFF; }
+.gfx-hold span.hold-red     { background: #FF3B4E; box-shadow: 0 0 18px #FF3B4E; }
+.gfx-hold span.hold-gold    { background: #FFD54A; box-shadow: 0 0 20px #FFB238; }
+.gfx-hold span.hold-rainbow { background: conic-gradient(#ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea, #ff5c8a); box-shadow: 0 0 22px #fff; }
+.gfx-hold span.pop { width: 26px; height: 26px; margin-top: -5px; }
+@keyframes gfx-holdpop { 0% { transform: scale(.4); } 60% { transform: scale(1.5); } 100% { transform: scale(1); } }
+
+/* 太陽の手：上から落ちてくる */
+.gfx-hand {
+  position: absolute; left: 50%; top: 0; width: min(62vw, 300px); aspect-ratio: 200 / 240;
+  transform: translate(-50%, -110%); pointer-events: none; z-index: 1;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, .6));
+}
+.gfx-hand.drop { animation: gfx-handdrop .45s cubic-bezier(.55, 0, 1, .45) forwards; }
+.gfx-hand.drop.up { animation: gfx-handup .3s ease-in forwards; }
+.gfx-hand.fake { animation: gfx-handfake 1.4s ease-in-out forwards; }
+@keyframes gfx-handdrop { 0% { transform: translate(-50%, -110%); } 100% { transform: translate(-50%, 8vh); } }
+@keyframes gfx-handup { from { transform: translate(-50%, 8vh); } to { transform: translate(-50%, -120%); } }
+@keyframes gfx-handfake {
+  0% { transform: translate(-50%, -110%); } 30% { transform: translate(-50%, -55%); }
+  40%, 60% { transform: translate(-50%, -50%) rotate(-2deg); } 50% { transform: translate(-50%, -52%) rotate(2deg); }
+  100% { transform: translate(-50%, -120%); }
+}
+
+/* 激熱：画面全体が真っ赤（脈打つのは1秒に2回まで） */
+.gfx-red {
+  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; opacity: 0; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #ff1a2e 0%, #c0001a 45%, #4a0008 100%);
+}
+.gfx-red.on { animation: gfx-redin .25s ease-out forwards, gfx-redpulse .52s ease-in-out .25s infinite; }
+.gfx-red-text {
+  font-weight: 900; font-size: clamp(4.5rem, 30vw, 11rem); line-height: 1; letter-spacing: .02em; color: #fff;
+  -webkit-text-stroke: 6px #5a0000; paint-order: stroke fill;
+  text-shadow: 0 0 30px #FFE14D, 0 0 70px #ff0000; transform: scale(.3) rotate(-8deg); opacity: 0;
+}
+.gfx-red.on .gfx-red-text { animation: gfx-redtext .45s cubic-bezier(.2, 1.6, .4, 1) .15s forwards; }
+.gfx.is-red .gfx-stage { filter: saturate(1.4) brightness(.6); }
+@keyframes gfx-redin { from { opacity: 0; } to { opacity: 1; } }
+@keyframes gfx-redpulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.25); } }
+@keyframes gfx-redtext { 0% { opacity: 0; transform: scale(2.4) rotate(-8deg); } 100% { opacity: 1; transform: scale(1) rotate(-8deg); } }
+
+/* PUSHボタン（白 < 赤 < 虹） */
+.gfx-push {
+  position: absolute; left: 0; right: 0; bottom: max(14vh, 90px); z-index: 2; display: none;
+  flex-direction: column; align-items: center; gap: 10px;
+}
+.gfx-push.on { display: flex; animation: gfx-pushin .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.gfx-push-label { font-weight: 900; font-size: 1.3rem; letter-spacing: .08em; -webkit-text-stroke: 2px #000; paint-order: stroke fill; text-shadow: 0 0 12px var(--glow); }
+.gfx-push-btn {
+  width: min(40vw, 170px); aspect-ratio: 1; border-radius: 50%; border: 6px solid #fff; cursor: pointer;
+  font: inherit; font-weight: 900; font-size: clamp(1.5rem, 8vw, 2.3rem); letter-spacing: .06em; color: #333;
+  background: radial-gradient(circle at 35% 30%, #fff, #e8e8e8 55%, #a9a9a9);
+  box-shadow: 0 10px 0 #777, 0 0 40px rgba(255, 255, 255, .8); animation: gfx-pushbeat .5s ease-in-out infinite;
+}
+.gfx-push.pb-red .gfx-push-btn { color: #fff; background: radial-gradient(circle at 35% 30%, #ff9a9a, #ff1a2e 55%, #8a0012); box-shadow: 0 10px 0 #5a0008, 0 0 50px rgba(255, 30, 50, .9); }
+.gfx-push.pb-rainbow .gfx-push-btn { color: #fff; -webkit-text-stroke: 2px #B0006E; background: conic-gradient(#ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea, #ff5c8a); box-shadow: 0 10px 0 #5a2a7a, 0 0 60px #fff; }
+.gfx-push.pressed .gfx-push-btn { animation: none; transform: translateY(8px) scale(.94); box-shadow: 0 2px 0 #555, 0 0 80px #fff; }
+@keyframes gfx-pushin { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes gfx-pushbeat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+
+/* 全回転：玉と光がぐるぐる回る */
+.gfx.spin .gfx-orb { animation: gfx-fullspin .5s linear infinite; }
+.gfx.spin .gfx-rays { animation-duration: 1s; opacity: .7; }
+@keyframes gfx-fullspin { to { transform: rotate(360deg) scale(1.1); } }
+
+/* 動きを減らす設定 */
+.gfx-reduced .gfx-hand.drop { animation: none; transform: translate(-50%, 8vh); }
+.gfx-reduced .gfx-hand.fake { animation: none; }
+.gfx-reduced .gfx-red.on { animation: gfx-redin .25s forwards; }
+.gfx-reduced .gfx-push-btn, .gfx-reduced.spin .gfx-orb { animation: none; }
+/* 文字はどの色の上でも読めるように黒いふち */
+.gfx-step { -webkit-text-stroke: 3px #1a1030; paint-order: stroke fill; text-shadow: 0 0 14px var(--glow), 0 4px 0 rgba(0, 0, 0, .4); }
+/* 保留変化：ランプのまわりに光の輪 */
+.gfx-hold span.pop { width: 30px; height: 30px; margin-top: -7px; position: relative; }
+.gfx-hold span.pop::after {
+  content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid currentColor; color: #fff;
+  animation: gfx-ring .7s ease-out both;
+}
+@keyframes gfx-ring { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+.gfx-reduced .gfx-hold span.pop::after { display: none; }

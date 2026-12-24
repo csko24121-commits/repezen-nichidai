@@ -87,6 +87,11 @@ export async function render(app) {
 
         <details class="card gacha-lineup">
           <summary>ラインナップと出る確率</summary>
+          <div class="gacha-hint">
+            <b>演出のヒント</b>
+            <p>色の順番：<span class="gh gh-blue">青</span>＜<span class="gh gh-green">緑</span>＜<span class="gh gh-purple">紫</span>＜<span class="gh gh-red">赤</span>＜<span class="gh gh-gold">金</span>＜<span class="gh gh-rainbow">虹</span></p>
+            <p>最後が紫・赤ならSR以上、金・虹ならSSR確定。「太陽の手」「激熱」「PUSHボタン」が出たらチャンス！</p>
+          </div>
           <p class="muted small">同じレア度の中では、どのアイテムも同じ確率で出ます。色がうすいものはまだ持っていません。</p>
           <div class="rates">${order.map((r) => html`<div>${rarityTag(r)} <b>${rates[r] ?? 0}%</b></div>`)}</div>
           ${order.map((r) => html`

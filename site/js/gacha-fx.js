@@ -1,12 +1,14 @@
-// ガチャの演出（パチンコ風）：予告 → 雷 → カットイン → 昇格（白→青→緑→赤→金→虹）→ 大当たり表示
+// ガチャの演出（パチンコ風）：保留変化 → 予告 → 雷 → カットイン → 昇格（白→青→緑→紫→赤→金→虹）
+//   → 太陽の手が落ちてくる / 画面が真っ赤（激熱）/ PUSHボタン / 全回転 → 大当たり表示
+// 色の信頼度：紫・赤 = SR以上、金・虹 = SSR確定（色は本当の結果より上には上がらない）
 // 結果はサーバーで決まっている。ここは「見せ方」だけ。いつでもスキップできる。
 import { sunLogo, mount } from './lib.js';
 
 const LEVELS = [
-  { key: 'white', name: '白' }, { key: 'blue', name: '青' }, { key: 'green', name: '緑' },
+  { key: 'white', name: '白' }, { key: 'blue', name: '青' }, { key: 'green', name: '緑' }, { key: 'purple', name: '紫' },
   { key: 'red', name: '赤' }, { key: 'gold', name: '金' }, { key: 'rainbow', name: '虹' },
 ];
-const CUTIN_TEXT = ['チャンス!', 'チャンス!', '好機!!', '激アツ!!', '超激アツ!!!', '確定!!!'];
+const CUTIN_TEXT = ['チャンス!', 'チャンス!', '好機!!', '熱い!!', '激アツ!!', '超激アツ!!!', '確定!!!'];
 const FINAL_TEXT = { N: 'ノーマル', R: 'レア!', SR: 'スーパーレア!!', SSR: 'SSR 確定!!!' };
 
 const rnd = Math.random;
@@ -14,18 +16,31 @@ const chance = (p) => rnd() < p;
 
 // 一番いいレア度から、演出の台本を決める（ガセ＝期待させて外す演出も少し入れる）
 export function makePlan(best) {
-  const final = best === 'SSR' ? (chance(0.4) ? 5 : 4) : best === 'SR' ? 3 : best === 'R' ? (chance(0.5) ? 2 : 1) : 0;
+  // 最後の色：N=白/青、R=青/緑、SR=紫/赤、SSR=金/虹
+  const final = best === 'SSR' ? (chance(0.4) ? 6 : 5) : best === 'SR' ? (chance(0.5) ? 4 : 3)
+    : best === 'R' ? (chance(0.5) ? 2 : 1) : (chance(0.3) ? 1 : 0);
   const p = { final, best, flock: false, thunder: 0, cutins: [], fakeStep: false };
-  p.flock = chance([0.05, 0.15, 0.25, 0.45, 0.75, 0.9][final]);
-  p.thunder = final >= 4 ? 2 : final === 3 ? 1 : chance(final >= 1 ? 0.12 : 0) ? 1 : 0;
-  const nCut = final >= 4 ? 2 : final === 3 ? 1 : chance(final >= 1 ? 0.5 : 0.12) ? 1 : 0;
+  p.flock = chance([0.05, 0.12, 0.2, 0.35, 0.55, 0.8, 0.9][final]);
+  p.thunder = final >= 5 ? 2 : final >= 3 ? 1 : chance(final >= 1 ? 0.1 : 0) ? 1 : 0;
+  const nCut = final >= 5 ? 2 : final >= 3 ? 1 : chance(final >= 1 ? 0.45 : 0.1) ? 1 : 0;
   for (let i = 0; i < nCut; i++) {
     // カットインの色は最終の色以下。最後のカットインほど本当の色に近い
     const top = i === nCut - 1 ? final : Math.max(1, final - 1 - Math.floor(rnd() * 2));
     p.cutins.push(Math.max(1, Math.min(top, final >= 1 ? final : 1)));
   }
+  // 保留変化：4つ目のランプの色が変わる（最終の色以下）
+  p.hold = final >= 1 && chance(0.7) ? Math.max(1, final - (chance(0.5) ? 1 : 0)) : 0;
+  // 太陽の手が落ちてくる（途中で止まるガセもある）
+  p.hand = chance([0, 0.04, 0.06, 0.3, 0.45, 0.7, 0.8][final]) ? 'drop' : chance(final <= 2 ? 0.1 : 0) ? 'fake' : '';
+  // 画面が真っ赤になる「激熱」
+  p.red = chance([0, 0.03, 0.06, 0.35, 0.6, 0.8, 0.85][final]);
+  // PUSHボタン（白 < 赤 < 虹。虹はSSR確定）
+  p.push = final >= 3 && chance(final >= 5 ? 0.9 : 0.6)
+    ? (final === 6 && chance(0.5) ? 'rainbow' : final >= 4 && chance(0.5) ? 'red' : 'white') : '';
+  // 全回転（虹のときだけ）
+  p.spin = final === 6 && chance(0.6);
   // ガセ：最終より上に上がりそうで上がらない
-  p.fakeStep = final < 5 && chance(final === 0 ? 0.25 : 0.4);
+  p.fakeStep = final < 6 && chance(final === 0 ? 0.25 : 0.35);
   return p;
 }
 
@@ -58,6 +73,9 @@ const SFX = {
   cutin: () => { noise(0.35, 0.12, 2400); tone(1046, 0.25, 'sawtooth', 0.05, 0.05); },
   thunder: () => { noise(0.9, 0.35, 500); },
   fake: () => { tone(330, 0.3, 'triangle', 0.06); tone(262, 0.4, 'triangle', 0.06, 0.25); },
+  slam: () => { noise(0.6, 0.45, 220); tone(70, 0.5, 'sine', 0.2); },
+  heart: () => { tone(60, 0.18, 'sine', 0.25); tone(55, 0.22, 'sine', 0.22, 0.22); },
+  push: () => { tone(1568, 0.08, 'square', 0.05); tone(2093, 0.25, 'square', 0.05, 0.08); noise(0.3, 0.2, 3000); },
   win: (lv) => { [523, 659, 784, 1046, 1318].slice(0, 3 + Math.min(lv, 2)).forEach((f, i) => tone(f, 0.22, 'square', 0.06, i * 0.09)); },
 };
 
@@ -66,9 +84,9 @@ function confetti(canvas, level, reduced) {
   if (reduced) return () => {};
   const ctx = canvas.getContext('2d');
   const W = (canvas.width = innerWidth * devicePixelRatio); const H = (canvas.height = innerHeight * devicePixelRatio);
-  const colors = level >= 5 ? ['#FF5C8A', '#FFB238', '#FFE14D', '#3CB371', '#3D8BFD', '#9B7BEA']
-    : level === 4 ? ['#FFD54A', '#FFB238', '#FFF3B0', '#fff'] : level === 3 ? ['#FF4D4D', '#FFB238', '#fff'] : ['#3D8BFD', '#9BD1FF', '#fff'];
-  const n = [40, 60, 90, 140, 220, 300][level];
+  const colors = level >= 6 ? ['#FF5C8A', '#FFB238', '#FFE14D', '#3CB371', '#3D8BFD', '#9B7BEA']
+    : level === 5 ? ['#FFD54A', '#FFB238', '#FFF3B0', '#fff'] : level === 4 ? ['#FF4D4D', '#FFB238', '#fff'] : level === 3 ? ['#B57BFF', '#E3C8FF', '#fff'] : ['#3D8BFD', '#9BD1FF', '#fff'];
+  const n = [40, 60, 80, 110, 150, 220, 300][level];
   const ps = Array.from({ length: n }, () => ({
     x: W / 2, y: H * 0.45, vx: (rnd() - 0.5) * 22 * devicePixelRatio, vy: (rnd() * -18 - 6) * devicePixelRatio,
     r: (4 + rnd() * 6) * devicePixelRatio, c: colors[Math.floor(rnd() * colors.length)], a: rnd() * 6, va: (rnd() - 0.5) * 0.4,
@@ -94,10 +112,27 @@ function boltPath() {
   return pts.map((q) => q.join(',')).join(' ');
 }
 
+
+// 太陽のキャラの「手」（オリジナルの絵）
+const HAND_SVG = `<svg viewBox="0 0 200 240" width="100%" height="100%">
+  <defs><linearGradient id="gfxHandG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFB238"/><stop offset="1" stop-color="#FF7A00"/></linearGradient></defs>
+  <g stroke="#FFD27A" stroke-width="9" stroke-linecap="round"><path d="M100 2v22M48 14l12 18M152 14l-12 18M20 40l20 10M180 40l-20 10"/></g>
+  <rect x="44" y="30" width="112" height="38" rx="14" fill="#FFD27A" stroke="#B34A00" stroke-width="5"/>
+  <path d="M40 66h120v70c0 12-6 20-14 22H54c-8-2-14-10-14-22z" fill="url(#gfxHandG)" stroke="#B34A00" stroke-width="6"/>
+  <g fill="url(#gfxHandG)" stroke="#B34A00" stroke-width="6">
+    <rect x="42" y="130" width="28" height="78" rx="14"/><rect x="72" y="134" width="28" height="98" rx="14"/>
+    <rect x="102" y="134" width="28" height="94" rx="14"/><rect x="132" y="128" width="26" height="72" rx="13"/>
+    <path d="M160 86c26 4 34 26 26 52-4 12-18 12-22 0l-6-22"/>
+  </g>
+  <circle cx="84" cy="96" r="6" fill="#2B2118"/><circle cx="116" cy="96" r="6" fill="#2B2118"/>
+  <path d="M86 112q14 12 28 0" stroke="#2B2118" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="70" cy="110" rx="9" ry="5" fill="#FF5C5C" opacity=".5"/><ellipse cx="130" cy="110" rx="9" ry="5" fill="#FF5C5C" opacity=".5"/>
+</svg>`;
+
 // ---------- 本体 ----------
-export function playGachaFx(best) {
+export function playGachaFx(best, forcedPlan) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const plan = makePlan(best);
+  const plan = forcedPlan || makePlan(best);   // forcedPlan は確認用
   const el = document.createElement('div');
   el.className = `gfx ${reduced ? 'gfx-reduced' : ''}`;
   el.setAttribute('role', 'dialog');
@@ -112,6 +147,9 @@ export function playGachaFx(best) {
       <div class="gfx-orb lv-white"><div class="gfx-orb-shine"></div><div class="gfx-orb-face"></div></div>
       <div class="gfx-step"></div>
     </div>
+    <div class="gfx-red" aria-hidden="true"><div class="gfx-red-text">激熱</div></div>
+    <div class="gfx-hand" aria-hidden="true">${HAND_SVG}</div>
+    <div class="gfx-push"><div class="gfx-push-label">ボタンを押せ!!</div><button class="gfx-push-btn" type="button">PUSH</button></div>
     <div class="gfx-cutin"><div class="gfx-cutin-band"><div class="gfx-cutin-face"></div><div class="gfx-cutin-text"></div></div></div>
     <div class="gfx-final"><div class="gfx-final-sub"></div><div class="gfx-final-text"></div></div>
     <div class="gfx-flash"></div>
@@ -172,26 +210,82 @@ export function playGachaFx(best) {
     await wait(150);
   };
 
+  // 保留変化：4つ目のランプが色つきに変わる
+  const holdChange = async (lv) => {
+    const last = el.querySelectorAll('.gfx-hold span')[3];
+    last.className = `on hold-${LEVELS[lv].key} pop`; SFX.step(lv);
+    $('.gfx-step').textContent = '保留変化!'; $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
+    await wait(900);
+  };
+  // 太陽の手が落ちてくる（fake=途中で止まって戻る）
+  const hand = async (fake) => {
+    const h = $('.gfx-hand');
+    h.className = `gfx-hand ${fake ? 'fake' : 'drop'}`;
+    await wait(fake ? 500 : 420);
+    if (fake) { SFX.fake(); await wait(900); h.className = 'gfx-hand'; return; }
+    flash(true); shake(); SFX.slam(); if (navigator.vibrate) navigator.vibrate([80, 40, 160]);
+    await wait(1100); h.classList.add('up'); await wait(300); h.className = 'gfx-hand';
+  };
+  // 画面全体が真っ赤になる「激熱」
+  const redAlert = async () => {
+    const r = $('.gfx-red'); r.classList.add('on'); el.classList.add('is-red');
+    SFX.heart(); await wait(520); SFX.heart(); shake(); await wait(900);
+    r.classList.remove('on'); el.classList.remove('is-red'); await wait(150);
+  };
+  // PUSHボタン（押すか3秒で自動）
+  const pushButton = (kind) => new Promise((res) => {
+    if (skipped) return res();
+    const box = $('.gfx-push'); const btn = $('.gfx-push-btn');
+    box.className = `gfx-push on pb-${kind}`;
+    let pressed = false;
+    const press = () => {
+      if (pressed) return; pressed = true; clearTimeout(auto); timers.delete(auto);
+      box.classList.add('pressed'); flash(true); shake(); SFX.push();
+      if (navigator.vibrate) navigator.vibrate(kind === 'white' ? 120 : [60, 30, 60, 30, 200]);
+      wait(700).then(() => { box.className = 'gfx-push'; res(); });
+    };
+    btn.onclick = (e) => { e.stopPropagation(); press(); };
+    const auto = setTimeout(press, reduced ? 1500 : 3000); timers.add(auto);
+  });
+  // 全回転
+  const fullSpin = async () => {
+    el.classList.add('spin'); $('.gfx-step').textContent = '全回転!!';
+    $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
+    SFX.win(6); await wait(1600); el.classList.remove('spin');
+  };
+
   const run = async () => {
     el.classList.add('in');
     setLevel(0); orb.classList.remove('bump');
     // 保留ランプが1つずつ点く
     for (const s of el.querySelectorAll('.gfx-hold span')) { s.classList.add('on'); SFX.tick(); await wait(140); }
     await wait(300);
+    if (plan.hold) await holdChange(plan.hold);
     if (plan.flock) await flock();
-    // 昇格：1段ずつ上げる。途中にカットインと雷をはさむ
+    // 昇格：1段ずつ上げる。途中にカットインと雷、最後の手前で大きな演出
     const cuts = plan.cutins.slice();
     let thunders = plan.thunder;
     for (let lv = 1; lv <= plan.final; lv++) {
-      if (lv >= 3 && thunders > 0 && (lv === 3 || lv === plan.final)) { await thunder(lv >= 4); thunders--; }
-      if (cuts.length && (lv === plan.final || (lv >= 2 && chance(0.5)))) await cutin(cuts.shift());
-      $('.gfx-step').textContent = lv >= 5 ? 'PREMIUM!!' : 'STEP UP!';
+      const isLast = lv === plan.final;
+      if (lv >= 3 && thunders > 0 && (lv === 3 || isLast)) { await thunder(lv >= 5); thunders--; }
+      if (isLast) {
+        if (plan.hand === 'drop') await hand(false);
+        if (plan.red) await redAlert();
+        if (plan.push) await pushButton(plan.push);
+      }
+      if (cuts.length && (isLast || (lv >= 2 && chance(0.5)))) await cutin(cuts.shift());
+      $('.gfx-step').textContent = lv >= 6 ? 'PREMIUM!!' : 'STEP UP!';
       $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
-      setLevel(lv); flash(lv >= 4); SFX.step(lv);
-      await wait(lv >= 4 ? 1000 : 750);
+      setLevel(lv); flash(lv >= 5); SFX.step(lv);
+      await wait(lv >= 5 ? 1000 : 750);
     }
+    if (plan.final === 0) {
+      if (plan.hand === 'fake') await hand(true);
+      if (plan.red) await redAlert();
+    } else if (plan.hand === 'fake') await hand(true);
     while (cuts.length) await cutin(cuts.shift());
     if (thunders > 0) await thunder(false);
+    if (plan.spin) await fullSpin();
     if (plan.fakeStep) {
       // ガセ：上がりそう…で止まる
       orb.classList.add('tremble'); $('.gfx-step').textContent = '…!?';
@@ -200,13 +294,13 @@ export function playGachaFx(best) {
     }
     // 大当たり表示
     const lv = plan.final;
-    el.classList.add('finale'); orb.classList.add('burst'); flash(lv >= 3);
+    el.classList.add('finale'); orb.classList.add('burst'); flash(lv >= 4);
     $('.gfx-final').className = `gfx-final on fl-${LEVELS[lv].key}`;
-    $('.gfx-final-sub').textContent = lv >= 5 ? '虹 ＝ SSR確定' : `${LEVELS[lv].name}保留`;
+    $('.gfx-final-sub').textContent = lv >= 6 ? '虹 ＝ SSR確定' : lv === 5 ? '金 ＝ SSR確定' : `${LEVELS[lv].name}保留`;
     $('.gfx-final-text').textContent = FINAL_TEXT[best] || '';
     stopConfetti = confetti($('.gfx-confetti'), lv, reduced);
     SFX.win(lv);
-    await wait(lv >= 4 ? 2200 : lv >= 3 ? 1700 : 1200);
+    await wait(lv >= 5 ? 2200 : lv >= 3 ? 1700 : 1200);
   };
 
   return new Promise((resolve) => {

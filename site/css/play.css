@@ -181,3 +181,9 @@
   .gacha-result .shop-name { font-size: .78rem; }
   .gacha-result .shop-prev svg { width: 54px; height: 54px; }
 }
+.gacha-hint { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #1d1530; color: #fff; font-size: .8rem; }
+.gacha-hint p { margin: 4px 0 0; line-height: 1.6; }
+.gh { display: inline-block; padding: 0 6px; border-radius: 6px; font-weight: 800; color: #fff; }
+.gh-blue { background: #2F7BE8; } .gh-green { background: #14A253; } .gh-purple { background: #7B2FD6; }
+.gh-red { background: #E0102E; } .gh-gold { background: #D99400; }
+.gh-rainbow { background: linear-gradient(90deg, #ff5c8a, #ffb238, #3cb371, #3d8bfd, #9b7bea); }
