@@ -1,9 +1,9 @@
 // ホーム：Twitterのように投稿が並ぶ。
 // 上の小さなタブ（全体・学部・学科）と、右（スマホは右上）の「最近見た掲示板」「授業の掲示板をさがす」で、
 // このページのまま表示する掲示板を切り替える
-import { sb, html, mount, icon, myPostableBoards, allBoard, askSheet, showError, busy, recentBoards, rememberBoard } from '../lib.js';
+import { sb, state, html, mount, icon, myPostableBoards, allBoard, askSheet, showError, busy, toast, recentBoards, rememberBoard } from '../lib.js';
 import { currentTerm } from './timetable.js';
-import { searchCourses, boardIdForCourse } from './courses.js';
+import { searchCourses, boardIdForCourse, createCourse } from './courses.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 
 let current = null;    // いま表示している掲示板 { id, name }。null は「全体」
@@ -63,7 +63,36 @@ export async function render(app) {
     const b = e.target.closest('[data-board]');
     if (b) { e.preventDefault(); select(app, { id: Number(b.dataset.board), name: b.dataset.name }, true); return; }
     const c = e.target.closest('[data-course]');
-    if (c) { e.preventDefault(); openCourse(app, c); }
+    if (c) { e.preventDefault(); openCourse(app, c); return; }
+    const add = e.target.closest('[data-add-course]');
+    if (add) {
+      // 授業の追加フォームを、この場で開く（ページは移動しない）
+      const box = add.closest('[data-home-boards]');
+      const form = box.querySelector('[data-course-form]');
+      form.hidden = !form.hidden;
+      if (!form.hidden) {
+        const q = box.querySelector('[data-course-q]').value.trim();
+        if (q && !form.elements.name.value) form.elements.name.value = q;
+        form.elements.name.focus();
+      }
+    }
+  });
+  root.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-course-form]');
+    if (!form) return;
+    e.preventDefault();
+    busy(form.querySelector('[type=submit]'), async () => {
+      try {
+        const name = form.elements.name.value.trim();
+        const teacher = form.elements.teacher.value.trim();
+        const facultyId = Number(form.elements.faculty.value) || null;
+        const courseId = await createCourse({ name, teacher, faculty_id: facultyId });
+        const id = await boardIdForCourse(courseId);
+        if (!id) throw new Error('この授業の掲示板が見つかりませんでした');
+        toast('授業を追加しました');
+        await select(app, { id, name: name + (teacher ? `（${teacher}）` : '') }, true);
+      } catch (err) { showError(err); }
+    });
   });
   root.addEventListener('input', (e) => {
     if (!e.target.matches('[data-course-q]')) return;
@@ -138,7 +167,16 @@ function drawSide(app) {
       <h3 class="home-x-h">授業の掲示板をさがす</h3>
       <input class="home-x-q" type="search" data-course-q placeholder="授業名・先生" aria-label="授業の掲示板をさがす" maxlength="40" value="${prev}">
       <div class="home-x-list" data-course-results></div>
-      <a class="home-x-more" href="#/courses">見つからないときは授業を追加</a>`);
+      <button type="button" class="home-x-more linklike" data-add-course>見つからないときは授業を追加</button>
+      <form class="home-x-form" data-course-form hidden>
+        <input name="name" maxlength="60" required placeholder="授業名" aria-label="授業名">
+        <input name="teacher" maxlength="30" placeholder="先生（任意）" aria-label="先生（任意）">
+        <select name="faculty" aria-label="開講学部">
+          <option value="">全学共通・不明</option>
+          ${state.faculties.map((f) => html`<option value="${f.id}" ${f.id === state.me?.faculty_id ? 'selected' : ''}>${f.name}</option>`)}
+        </select>
+        <button class="btn small" type="submit">追加して開く</button>
+      </form>`);
     const input = box.querySelector('[data-course-q]');
     if (prev) showCourseResults(input);
   });

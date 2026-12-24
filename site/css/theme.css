@@ -306,3 +306,11 @@ a.home-x-tool { padding: 0; width: 36px; }
   .home-x-only-narrow { display: none; }
   .home-x-side .home-x-head { display: none; }
 }
+
+/* ホーム：授業をその場で追加するフォーム */
+.home-x-more.linklike { padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--sun-deep); font: inherit; font-size: .82rem; font-weight: 700; }
+.home-x-form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.home-x-form[hidden] { display: none; }
+.home-x-form input, .home-x-form select {
+  width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font: inherit; font-size: .84rem;
+}
