@@ -19,10 +19,12 @@
 }
 
 body {
+  min-height: 100dvh;
   background:
     radial-gradient(ellipse 650px 390px at 12% 0%, #f0e7fc, transparent),
     radial-gradient(ellipse 600px 440px at 100% 12%, var(--peach), transparent),
     var(--bg);
+  background-repeat: no-repeat;
 }
 #topbar {
   background: #fffcffef;
@@ -86,7 +88,7 @@ body {
   background: var(--card);
 }
 .home-board-menu summary { color: var(--sun-deep); }
-.home-compose { box-shadow: 0 5px 16px #50337b4d; }
+.home-compose { background: var(--sun); box-shadow: 0 5px 16px #50337b4d; }
 .home-compose:active { box-shadow: 0 3px 10px #50337b4d; }
 .talk-time, .talk-action, .talk-search-input > .icon, .talk-search-summary { color: var(--muted); }
 .talk-action:not(:disabled):hover { background: var(--sun-pale); color: var(--sun-deep); }
