@@ -2,13 +2,16 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { AVATAR_SKINS as BASE_SKINS } from './avatar-skins.js';
-import { EXTRA_COLORS, EXTRA_BGS, EXTRA_FRAMES, EXTRA_OUTFITS, EXTRA_SKINS } from './avatar-extra.js';
+import { EXTRA_BGS, EXTRA_FRAMES, EXTRA_SKINS } from './avatar-extra.js';
 const AVATAR_SKINS = { ...BASE_SKINS, ...EXTRA_SKINS };
 const CHARACTER_SKINS = new Set([
   'character_calico', 'character_shiba', 'character_sparrow', 'character_onigiri',
   'character_red-panda', 'character_capybara', 'character_king-penguin', 'character_pudding',
   'character_shoebill', 'character_fennec', 'character_axolotl', 'character_dumbo-octopus',
   'character_pangolin', 'character_leafy-seadragon', 'character_saiga', 'character_aye-aye',
+  'character_peze-panda', 'character_peze-caramel', 'character_peze-clownfish',
+  'character_peze-knight', 'character_peze-wizard', 'character_peze-centaur',
+  'character_peze-ninetail', 'character_peze-dragon', 'character_peze-phoenix',
 ]);
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -214,13 +217,7 @@ export function openSheet(content, onMount) {
 // ---------------------------------------------------------------------
 // アバター（レペゼン日大の「たま」キャラ）
 // ---------------------------------------------------------------------
-const COLORS = {
-  col_sun: ['#FFB238', '#FF8A00'], col_sky: ['#7CC4FF', '#3D8BFD'], col_leaf: ['#9BDB7A', '#4CAF50'],
-  col_sakura: ['#FFC2D6', '#FF7EA8'], col_lavender: ['#D3BFFF', '#9B7BEA'], col_mint: ['#A8F0DC', '#3CC9A0'],
-  col_gold: ['#FFE07A', '#E0A800'],
-  col_ocean: ['#8FE3F0', '#1E9BC0'], col_peach: ['#FFD3C2', '#FF8C69'], col_galaxy: ['#A08CFF', '#2B1B6B'],
-  ...EXTRA_COLORS,
-};
+const BASE_COLORS = ['#FFB238', '#FF8A00'];
 const own = (obj, key) => typeof key === 'string' && Object.hasOwn(obj, key);
 let svgSeq = 0;
 
@@ -233,7 +230,7 @@ export function avatarSVG(eq = {}, size = 40) {
   const id = 'av' + (++svgSeq);
   const skin = Object.hasOwn(AVATAR_SKINS, eq.avatar_skin) ? AVATAR_SKINS[eq.avatar_skin] : null;
   if (skin?.shape) return raw(`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${skin.shape}</svg>`);
-  const [c1, c2] = skin?.colors || (own(COLORS, eq.avatar_color) ? COLORS[eq.avatar_color] : COLORS.col_sun);
+  const [c1, c2] = skin?.colors || BASE_COLORS;
   let bg = `<rect width="100" height="100" rx="50" fill="#FFF3DC"/>`;
   switch (eq.avatar_bg) {
     case 'bg_sky': bg = `<defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED8FF"/><stop offset="1" stop-color="#E6F5FF"/></linearGradient></defs><rect width="100" height="100" rx="50" fill="url(#${id}b)"/><ellipse cx="24" cy="26" rx="12" ry="5" fill="#fff" opacity=".9"/><ellipse cx="78" cy="20" rx="9" ry="4" fill="#fff" opacity=".9"/>`; break;
@@ -253,23 +250,7 @@ export function avatarSVG(eq = {}, size = 40) {
     <ellipse cx="33" cy="64" rx="4.5" ry="2.6" fill="#FF6B6B" opacity=".35"/><ellipse cx="67" cy="64" rx="4.5" ry="2.6" fill="#FF6B6B" opacity=".35"/>
     <path d="M45 64 Q50 69 55 64" stroke="#2B2118" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
   if (skin) bg = `<circle cx="50" cy="50" r="50" fill="${skin.background}"/>${skin.scenery}`;
-  const galaxy = !skin && eq.avatar_color === 'col_galaxy'
-    ? `<g fill="#fff"><circle cx="34" cy="70" r="1.2"/><circle cx="66" cy="44" r="1"/><circle cx="62" cy="74" r="1.4"/><circle cx="44" cy="40" r=".9"/></g>` : '';
-  let outfit = '';
-  switch (eq.avatar_outfit) {
-    case 'out_ribbon': outfit = `<g transform="translate(64 30)"><path d="M0 0 L-12 -8 L-12 8 Z M0 0 L12 -8 L12 8 Z" fill="#FF5C8A"/><circle r="3.6" fill="#E63E6D"/></g>`; break;
-    case 'out_glasses': outfit = `<g fill="none" stroke="#2B2118" stroke-width="2"><circle cx="40" cy="56" r="7.5"/><circle cx="60" cy="56" r="7.5"/><path d="M47.5 56 H52.5"/></g>`; break;
-    case 'out_headphones': outfit = `<path d="M22 58 Q22 22 50 22 Q78 22 78 58" fill="none" stroke="#3A3F58" stroke-width="5" stroke-linecap="round"/><rect x="15" y="52" width="11" height="17" rx="5" fill="#3D8BFD"/><rect x="74" y="52" width="11" height="17" rx="5" fill="#3D8BFD"/>`; break;
-    case 'out_gradcap': outfit = `<g><path d="M50 14 L82 26 L50 38 L18 26 Z" fill="#2B2118"/><rect x="36" y="29" width="28" height="9" rx="2" fill="#2B2118"/><path d="M78 27 L78 42" stroke="#FFC233" stroke-width="2"/><circle cx="78" cy="43" r="2.6" fill="#FFC233"/></g>`; break;
-    case 'out_crown': outfit = `<g><path d="M32 34 L35 16 L44 27 L50 12 L56 27 L65 16 L68 34 Z" fill="#FFC233" stroke="#E09B00" stroke-width="1.5" stroke-linejoin="round"/><circle cx="50" cy="26" r="2.4" fill="#FF5C8A"/></g>`; break;
-    case 'out_flower': outfit = `<g transform="translate(32 32)"><g fill="#FF7EA8"><circle cx="0" cy="-5" r="4"/><circle cx="5" cy="-1" r="4"/><circle cx="3" cy="5" r="4"/><circle cx="-3" cy="5" r="4"/><circle cx="-5" cy="-1" r="4"/></g><circle r="3" fill="#FFE07A"/></g>`; break;
-    case 'out_cat_ears': outfit = `<g fill="#2B2118"><path d="M27 40 L30 18 L45 30 Z"/><path d="M73 40 L70 18 L55 30 Z"/></g><g fill="#FF9FBF"><path d="M31 33 L32 24 L39 30 Z"/><path d="M69 33 L68 24 L61 30 Z"/></g>`; break;
-    case 'out_sunglasses': outfit = `<g fill="#2B2118"><rect x="31" y="50" width="16" height="11" rx="4"/><rect x="53" y="50" width="16" height="11" rx="4"/><rect x="46" y="53" width="8" height="2.4"/></g><g fill="#fff" opacity=".35"><rect x="34" y="52" width="5" height="2" rx="1"/><rect x="56" y="52" width="5" height="2" rx="1"/></g>`; break;
-    case 'out_halo': outfit = `<ellipse cx="50" cy="18" rx="17" ry="5" fill="none" stroke="#FFD24A" stroke-width="4"/><ellipse cx="50" cy="18" rx="17" ry="5" fill="none" stroke="#FFF3B0" stroke-width="1.5"/>`; break;
-    case 'out_wizard': outfit = `<g><path d="M30 34 L54 4 L70 34 Z" fill="#6A4FC9"/><path d="M24 34 Q50 42 76 34 Q50 28 24 34 Z" fill="#4E36A6"/><path d="M53 16 l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5z" fill="#FFD24A"/></g>`; break;
-    case 'out_horns': outfit = `<g fill="#E8E1D4" stroke="#B8A98F" stroke-width="1.2"><path d="M34 34 Q22 22 26 8 Q32 22 42 30 Z"/><path d="M66 34 Q78 22 74 8 Q68 22 58 30 Z"/></g>`; break;
-  }
-  if (own(EXTRA_OUTFITS, eq.avatar_outfit)) outfit = EXTRA_OUTFITS[eq.avatar_outfit];
+  const outfit = skin?.outfit || '';
   let frame = '';
   switch (eq.avatar_frame) {
     case 'fr_silver': frame = `<circle cx="50" cy="50" r="47" fill="none" stroke="#B8C1CC" stroke-width="5"/>`; break;
@@ -280,10 +261,9 @@ export function avatarSVG(eq = {}, size = 40) {
   }
   if (own(EXTRA_FRAMES, eq.avatar_frame)) frame = EXTRA_FRAMES[eq.avatar_frame].replaceAll('__ID__', id);
   if (skin) {
-    outfit = skin.outfit;
     frame = `<circle cx="50" cy="50" r="47" fill="none" stroke="${skin.frame}" stroke-width="4"/>`;
   }
-  return raw(`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${bg}${body}${galaxy}${outfit}${frame}</svg>`);
+  return raw(`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${bg}${body}${outfit}${frame}</svg>`);
 }
 
 // ---------------------------------------------------------------------

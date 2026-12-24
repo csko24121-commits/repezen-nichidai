@@ -31,8 +31,8 @@ export async function render(app) {
     const eq = me.equipped || {};
     const cat = selected;
     const list = mine.filter((i) => i.category === cat);
-    const canRemove = cat !== 'avatar_color' && cat !== 'avatar_bg';
-    const isDefault = (it) => (cat === 'avatar_color' && !eq[cat] && it.code === 'col_sun') || (cat === 'avatar_bg' && !eq[cat] && it.code === 'bg_cream');
+    const canRemove = cat !== 'avatar_bg';
+    const isDefault = (it) => cat === 'avatar_bg' && !eq[cat] && it.code === 'bg_cream';
     const preview = (it) => {
       if (cat.startsWith('avatar_')) return itemPreview(it, eq, 60);
       if (cat === 'name_style') return html`<span class="preview-name nick ${it.code}">${me.nickname}</span>`;

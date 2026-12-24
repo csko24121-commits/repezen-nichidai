@@ -2,7 +2,7 @@
 import { sb, state, html, mount, icon, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag } from '../lib.js';
 import { playGachaFx, unlockGachaAudio, preloadGachaPoses } from '../gacha-fx.js';
 
-const TIER_LABEL = { N: '身近なキャラ', R: 'ちょっと珍しいキャラ', SR: '個性派の生き物', SSR: '珍しい生き物' };
+const TIER_LABEL = { N: '身近なキャラ', R: 'ちょっと珍しいキャラ', SR: '個性派キャラ', SSR: '珍しい・伝説の生き物' };
 export const GACHA_COST = { 1: 30, 10: 270 };
 let renderVersion = 0;
 let pendingPull;
@@ -46,7 +46,7 @@ export async function render(app) {
             <div class="gacha-mascot" aria-hidden="true"><img class="gacha-pose" src="img/peze-gacha/capsule.webp" alt="" decoding="async"></div>
             <div>
               <b>キャラガチャ</b>
-              <p class="small">身近な動物や食べものから、珍しい生き物まで。手に入れたキャラはアイコンに使えます。かぶりは10pt返却。</p>
+              <p class="small">身近な動物や食べものから、珍しい生き物、着ぐるみのペゼまるまで。手に入れたキャラはアイコンに使えます。かぶりは10pt返却。</p>
             </div>
           </div>
           <div class="gacha-wallet">持っているポイント <b>${icon('star', 18)} ${me.points}pt</b></div>
@@ -80,7 +80,7 @@ export async function render(app) {
 
         ${ssr.length ? html`
           <section class="card gacha-pickup">
-            <div class="play-section-heading"><h3>${rarityTag('SSR')} 珍しい生き物</h3><span class="muted small">${rates.SSR ?? 0}%</span></div>
+            <div class="play-section-heading"><h3>${rarityTag('SSR')} ${TIER_LABEL.SSR}</h3><span class="muted small">${rates.SSR ?? 0}%</span></div>
             <div class="gacha-pickup-row">
               ${ssr.map((i) => html`<div class="gacha-pickup-item ${owned.has(i.code) ? 'own' : ''}">${itemPreview(i, me.equipped || {}, 56)}<span>${i.name}</span></div>`)}
             </div>

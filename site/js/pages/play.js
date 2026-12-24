@@ -20,7 +20,7 @@ export async function render(app) {
       <nav class="play-main" aria-label="あそぶメニュー">
         <a class="play-tile gacha" href="#/gacha">
           <span class="play-tile-art" aria-hidden="true">${icon('gacha', 30)}</span>
-          <span class="play-tile-text"><b>キャラガチャ</b><small>動物や食べもののキャラが当たる</small></span>
+          <span class="play-tile-text"><b>キャラガチャ</b><small>動物や着ぐるみペゼまるが当たる</small></span>
           <span class="play-tile-tag">1回 ${GACHA_COST[1]}pt</span>
         </a>
         <a class="play-tile shop" href="#/shop">

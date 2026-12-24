@@ -3,8 +3,6 @@ import { sb, state, html, mount, avatarSVG, showError, busy, loadMe, toast, icon
 
 export const CATS = [
   ['avatar_skin', 'スキン'],
-  ['avatar_color', 'からだの色'],
-  ['avatar_outfit', 'アクセサリー'],
   ['avatar_bg', '背景'],
   ['avatar_frame', 'フレーム'],
   ['name_style', '名前の飾り'],
