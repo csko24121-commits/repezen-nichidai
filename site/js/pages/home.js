@@ -20,6 +20,12 @@ export function destroy() {
 
 export async function render(app) {
   current = null;
+  // ほかの画面から「この掲示板を見せて」と頼まれていたら、その掲示板を表示する
+  try {
+    const pending = JSON.parse(sessionStorage.getItem('homeBoard') || 'null');
+    sessionStorage.removeItem('homeBoard');
+    if (pending?.id) current = { id: Number(pending.id), name: String(pending.name || '') };
+  } catch { /* 何もしない */ }
   tabs = [{ key: 'all', label: '全体', title: '全体（日大生みんな）', board: null }];
   mount(app, html`
     <div class="home-x">

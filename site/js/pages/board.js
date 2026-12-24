@@ -41,6 +41,13 @@ export async function render(app, id) {
     return;
   }
   if (!['all', 'faculty', 'department'].includes(board.kind)) rememberBoard({ id: board.id, name: board.name });
+  // サークル以外の掲示板は、このページではなくホームのまま切り替えて表示する
+  // （投稿の「＜」・時間割・授業検索などからここに来ても、ホームに移る）
+  if (board.kind !== 'circle') {
+    try { sessionStorage.setItem('homeBoard', JSON.stringify({ id: board.id, name: board.name })); } catch { /* 何もしない */ }
+    location.replace('#/');   // 戻るボタンでこのページに戻ってこないように履歴を置きかえる
+    return;
+  }
 
   const draw = async () => {
     let q = applyStatus(sb.from('threads').select(THREAD_COLS).eq('board_id', boardId), status);
