@@ -137,8 +137,11 @@ async function lobby(app) {
 
   mount(app, html`
     <div class="connect-page">
-      <div class="page-head"><h2>ランダムチャット</h2> ${lobbyCount()}</div>
-      <section class="chat-lobby connect-random" aria-label="マッチング">
+      <section class="connect-random" aria-labelledby="connect-random-title">
+        <div class="connect-random-heading">
+          <h2 id="connect-random-title">ランダムチャット</h2>
+          ${lobbyCount()}
+        </div>
         <div class="connect-random-art" aria-hidden="true">${mascotCut('connect')}</div>
         <div class="connect-random-main">
           <p>日大生と1対1で話せます。話すと1日30ptまでたまります。</p>
@@ -147,7 +150,7 @@ async function lobby(app) {
               ${[['same', '同じ学部'], ['other', 'ほかの学部'], ['any', 'だれでも']].map(([v, l]) => html`<button data-mode="${v}" class="${mode === v ? 'on' : ''}" aria-pressed="${mode === v ? 'true' : 'false'}">${l}</button>`)}
             </div>
           </div>
-          <button class="btn big connect-random-cta" id="start">マッチング開始</button>
+          <button class="btn big connect-random-cta" id="start">${icon('chat', 22)}マッチング開始</button>
         </div>
       </section>
       ${showFriends ? html`

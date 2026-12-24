@@ -273,7 +273,6 @@ a.home-x-tool { padding: 0; width: 36px; }
   gap: 12px;
 }
 .peze-profile { height: 44px; }
-.connect-random-art .mascot-cut { height: clamp(76px, 20vw, 120px); }
 .peze-home-mobile { height: 34px; }
 .home-x-head:empty + .peze-home-mobile { margin-right: auto; }
 .peze-home-desktop { align-self: center; height: 52px; }
