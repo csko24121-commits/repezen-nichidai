@@ -13,6 +13,7 @@ import * as douki from './pages/douki.js';
 import * as talkroom from './pages/talkroom.js';
 import * as chat from './pages/chat.js';
 import * as shop from './pages/shop.js';
+import * as dressup from './pages/dressup.js';
 import * as me from './pages/me.js';
 import * as settings from './pages/settings.js';
 import * as admin from './pages/admin.js';
@@ -35,6 +36,7 @@ const routes = [
   [/^\/connect$/, douki],
   [/^\/douki\/(\d+)$/, talkroom],
   [/^\/shop$/, shop],
+  [/^\/dressup$/, dressup],
   [/^\/me$/, me],
   [/^\/settings(?:\/(profile|privacy|account))?$/, settings],
   [/^\/admin$/, admin],
@@ -69,7 +71,7 @@ function renderChrome(path) {
   mount(tabbar, TABS.map(([href, ic, label]) => {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
       : href === '/' ? ['/', '/questions', '/b', '/t', '/courses'].includes(active)
-      : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking'].includes(active)
+      : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking', '/dressup'].includes(active)
       : href === '/connect' ? ['/connect', '/douki', '/chat'].includes(active)
       : href === '/me' ? ['/me', '/settings'].includes(active)
       : active === href;

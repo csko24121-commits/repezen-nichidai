@@ -1,74 +1,151 @@
-.play-hub {
-  max-width: 42rem;
-  margin-inline: auto;
+/* =====================================================================
+   あそぶ・ガチャ・ショップ・きせかえ
+   ===================================================================== */
+.play-hub, .shop, .dress, .gacha-page { max-width: 44rem; margin-inline: auto; }
+.nick.big { font-size: 1.25rem; font-weight: 800; }
+
+/* ---------- あそぶ ---------- */
+.play-me { display: flex; align-items: center; gap: 16px; background: linear-gradient(135deg, #FFF3E0, #FFFFFF 70%); }
+.play-me-av { position: relative; flex: none; border-radius: 50%; }
+.play-me-edit {
+  position: absolute; right: -2px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--ink); color: #fff; border: 2px solid #fff;
 }
+.play-me-main { min-width: 0; }
+.play-me-main .nick { font-weight: 800; font-size: 1.05rem; }
+.play-me-points { display: flex; align-items: center; gap: 4px; color: var(--sun-deep); margin-top: 2px; }
+.play-me-points strong { font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.play-me-points small { font-weight: 700; }
+.play-me-next { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: .8rem; font-weight: 700; color: #6a5343; }
+.play-me-next.ok { background: var(--leaf); border-color: var(--leaf); color: #fff; }
 
-.play-wallet,
-.play-collection { padding: clamp(16px, 4vw, 24px); }
-
-.play-wallet { background: #fff7ea; }
-
-.play-section-heading,
-.play-collection-total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+.play-main { display: grid; gap: 10px; margin: 0 0 14px; }
+.play-tile {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+  padding: 16px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow);
+  color: var(--ink); border: 2px solid transparent; transition: transform .12s, border-color .12s;
 }
+.play-tile:hover { text-decoration: none; border-color: var(--sun-soft); transform: translateY(-1px); }
+.play-tile-art { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; color: #fff; }
+.play-tile.gacha .play-tile-art { background: linear-gradient(135deg, #FFB238, #FF5E7E); }
+.play-tile.shop .play-tile-art { background: linear-gradient(135deg, #5BC0FF, #3D6BFD); }
+.play-tile.dress .play-tile-art { background: linear-gradient(135deg, #8FE0A8, #2FA46A); }
+.play-tile-text b { display: block; font-size: 1.08rem; }
+.play-tile-text small { color: #6a5343; }
+.play-tile-tag { font-size: .74rem; font-weight: 700; padding: 4px 9px; border-radius: 999px; background: var(--sun-pale); color: var(--sun-deep); white-space: nowrap; }
 
-.play-section-heading h3 { margin: 0; }
-.play-section-heading > .icon { color: #a74613; }
-.play-balance { display: inline-flex; align-items: center; gap: 6px; color: #903b11; }
-.play-balance strong { font-size: 1.55rem; font-variant-numeric: tabular-nums; }
-.play-balance small { margin-left: .15em; font-size: .8rem; }
-.play-points-next { font-weight: 700; }
-.play-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.play-links .btn { min-height: 44px; }
-
-.play-collection-total { margin-top: 12px; font-variant-numeric: tabular-nums; }
+.play-section-heading, .play-collection-total { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.play-section-heading h3 { margin: 0; display: flex; align-items: center; gap: 6px; }
+.play-collection { padding: clamp(16px, 4vw, 22px); }
+.play-collection-total { margin-top: 10px; font-variant-numeric: tabular-nums; }
 .play-collection-total span { color: #6a5343; font-size: .84rem; text-align: right; }
-.play-progress { display: block; width: 100%; height: 12px; margin-top: 6px; accent-color: #ad4d1d; }
+.play-progress { display: block; width: 100%; height: 12px; margin-top: 6px; accent-color: var(--sun); }
+.play-rarities { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.play-rarities li { display: grid; justify-items: center; gap: 3px; padding: 7px 2px; border: 1px solid var(--line); border-radius: 9px; font-size: .82rem; font-variant-numeric: tabular-nums; }
 
-.play-rarities {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin: 14px 0;
-  padding: 0;
-  list-style: none;
-}
-
-.play-rarities li {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  padding: 7px 2px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  font-size: .82rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.play-gacha-link { width: 100%; min-height: 46px; }
-.play-gacha-link small { font-weight: 600; }
-
-.play-destinations {
-  display: grid;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--card);
-}
-
-.play-destinations a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  color: var(--ink);
-}
-
+.play-destinations { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); margin-bottom: 14px; }
+.play-destinations a { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--ink); }
 .play-destinations a + a { border-top: 1px solid var(--line); }
 .play-destinations a:hover { background: var(--sun-pale); text-decoration: none; }
 .play-destinations .icon { flex: none; color: #a74613; }
 .play-destinations small { display: block; color: #6a5343; }
+.play-howto summary { font-weight: 700; cursor: pointer; }
+.play-howto ul { margin: 10px 0 0; padding-left: 1.2em; color: #6a5343; display: grid; gap: 4px; }
+
+/* ---------- ショップ ---------- */
+.shop-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius); background: var(--sun-pale); border: 1px solid var(--line); }
+.shop-bar-me { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.shop-bar-me:hover { text-decoration: none; }
+.shop-bar-me small { display: block; color: #6a5343; font-size: .74rem; }
+.shop-bar-me b { display: flex; align-items: center; gap: 3px; color: var(--sun-deep); font-size: 1.2rem; }
+.shop-hint { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; font-size: .8rem; color: #6a5343; }
+.shop-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.shop-card {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 8px 12px;
+  border-radius: 14px; background: #fff; box-shadow: var(--shadow); border: 2px solid transparent;
+  font: inherit; color: inherit; cursor: pointer; text-align: center; transition: transform .12s, border-color .12s;
+}
+.shop-card:hover { border-color: var(--sun-soft); transform: translateY(-1px); }
+.shop-card.have { background: #F6FBF7; }
+.shop-card-prev { height: 70px; display: flex; align-items: center; justify-content: center; }
+.shop-card-name { font-size: .86rem; font-weight: 700; }
+.shop-card-price { display: inline-flex; align-items: center; gap: 3px; padding: 4px 12px; border-radius: 999px; background: var(--sun); color: #fff; font-weight: 800; font-size: .86rem; }
+.shop-card-price.short { background: #EFE6DA; color: #8C7B6B; }
+.shop-card-price.have { background: var(--leaf); }
+.shop-card-short { font-size: .72rem; color: #8C7B6B; }
+.shop-foot { margin-top: 18px; }
+
+/* 試着シート */
+.try { text-align: center; display: grid; justify-items: center; gap: 8px; padding-bottom: 6px; }
+.try-label { margin: 0; font-size: .76rem; font-weight: 800; letter-spacing: .1em; color: var(--sun-deep); }
+.try-stage { min-height: 150px; width: 100%; display: grid; place-items: center; border-radius: 18px; background: radial-gradient(circle at 50% 40%, #FFF6EA, #FFE9CC); padding: 10px; }
+.try-stage .preview-text { font-size: 1.1rem; }
+.try-name { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; }
+.try-price { margin: 0; display: flex; align-items: center; gap: 4px; font-size: 1.4rem; font-weight: 800; color: var(--sun-deep); }
+.try-now { margin: 0; color: var(--leaf); font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.try .btn.big { width: 100%; max-width: 320px; }
+
+/* ---------- きせかえ ---------- */
+.dress-stage { display: flex; align-items: center; gap: 18px; background: radial-gradient(circle at 15% 50%, #FFE9CC, #FFFFFF 60%); }
+.dress-av { flex: none; }
+.dress-stage-main { min-width: 0; display: grid; gap: 6px; }
+.dress-sample { color: #6a5343; }
+.dress-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.tab-count { margin-left: 5px; font-size: .72rem; opacity: .7; }
+.dress-note { font-size: .8rem; background: #FFF6EA; border: 1px dashed var(--line); border-radius: 10px; padding: 8px 10px; color: #6a5343; }
+.dress-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.dress-item {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px;
+  border-radius: 14px; background: #fff; box-shadow: var(--shadow); border: 2px solid transparent;
+  font: inherit; color: inherit; cursor: pointer; text-align: center;
+}
+.dress-item:hover { border-color: var(--sun-soft); }
+.dress-item.on { border-color: var(--leaf); background: #F3FBF5; cursor: default; }
+.dress-item:disabled { opacity: .6; }
+.dress-prev { height: 64px; display: flex; align-items: center; justify-content: center; }
+.dress-name { font-size: .78rem; font-weight: 700; }
+.dress-check { display: inline-flex; align-items: center; gap: 2px; font-size: .7rem; font-weight: 800; color: var(--leaf); }
+.dress-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin: 20px 0 6px; padding: 14px; border-radius: var(--radius); border: 1px dashed var(--line); font-weight: 700; }
+
+/* ---------- ガチャ ---------- */
+.gacha-hero { background: linear-gradient(160deg, #FFF1DC, #FFFFFF 55%); }
+.gacha-hero-top { display: flex; align-items: center; gap: 14px; }
+.gacha-hero-top b { font-size: 1.15rem; }
+.gacha-hero-top p { margin: 4px 0 0; color: #6a5343; }
+.gacha-capsules { position: relative; flex: none; width: 76px; height: 76px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #FFE3B5); border: 3px solid var(--sun); overflow: hidden; }
+.gacha-capsules span { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(180deg, var(--c) 50%, #fff 50%); border: 2px solid rgba(0, 0, 0, .12); }
+.gacha-capsules span:nth-child(1) { --c: #FF6B8B; left: 8px; bottom: 6px; }
+.gacha-capsules span:nth-child(2) { --c: #4C9BFF; left: 30px; bottom: 14px; }
+.gacha-capsules span:nth-child(3) { --c: #FFC531; left: 18px; bottom: 32px; }
+.gacha-wallet { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 10px; padding: 8px 12px; border-radius: 12px; background: #fff; border: 1px solid var(--line); font-size: .86rem; color: #6a5343; }
+.gacha-wallet b { display: flex; align-items: center; gap: 3px; color: var(--sun-deep); font-size: 1.15rem; }
+.gacha-pulls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gacha-pull {
+  position: relative; display: grid; justify-items: center; gap: 2px; padding: 16px 8px 12px; border: 0; border-radius: 16px;
+  background: var(--sun); color: #fff; font: inherit; cursor: pointer; box-shadow: 0 4px 0 var(--sun-deep);
+}
+.gacha-pull.ten { background: linear-gradient(135deg, #FF7A45, #FF3E7F); box-shadow: 0 4px 0 #C42A62; }
+.gacha-pull:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--sun-deep); }
+.gacha-pull:disabled { background: #EFE6DA; color: #8C7B6B; box-shadow: none; cursor: not-allowed; }
+.gacha-pull-name { font-size: 1.15rem; font-weight: 800; }
+.gacha-pull-cost { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; }
+.gacha-pull-note { font-size: .72rem; font-weight: 700; opacity: .95; }
+.gacha-pull-badge { position: absolute; top: -9px; right: 8px; padding: 2px 8px; border-radius: 999px; background: #FFE14D; color: #6B4A00; font-size: .7rem; font-weight: 800; }
+.gacha-pull:disabled .gacha-pull-badge { opacity: .6; }
+.gacha-pickup-row { display: flex; gap: 10px; overflow-x: auto; padding: 10px 2px 2px; }
+.gacha-pickup-item { flex: none; width: 92px; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; background: linear-gradient(160deg, #FFF8D6, #FFE3F1); font-size: .74rem; font-weight: 700; text-align: center; }
+.gacha-pickup-item:not(.own) svg { filter: saturate(.6); }
+.gacha-lineup summary { font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+
+@media (min-width: 900px) {
+  .play-main { grid-template-columns: repeat(3, 1fr); }
+  .play-tile { grid-template-columns: 1fr; justify-items: start; padding: 20px; }
+  .play-tile-tag { justify-self: start; }
+  .shop-cards { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .shop .tabs-scroll, .dress .tabs-scroll { flex-wrap: wrap; overflow: visible; }
+}
+@media (max-width: 380px) {
+  .dress-stage { flex-direction: column; text-align: center; }
+  .dress-links { justify-content: center; }
+  .play-tile-tag { display: none; }
+}

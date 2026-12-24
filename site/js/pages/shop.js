@@ -1,12 +1,13 @@
-import { sb, state, html, mount, avatarSVG, showError, busy, loadMe, toast, confirmBox, icon, itemPreview, rarityTag, forgetProfile, openSheet } from '../lib.js';
+// ショップ：アイテムを選ぶ → 試着 → 買う（つけかえは「きせかえ」で）
+import { sb, state, html, mount, avatarSVG, showError, busy, loadMe, toast, icon, itemPreview, rarityTag, forgetProfile, openSheet } from '../lib.js';
 
-const CATS = [
+export const CATS = [
   ['avatar_skin', 'スキン'],
   ['avatar_color', 'からだの色'],
   ['avatar_outfit', 'アクセサリー'],
   ['avatar_bg', '背景'],
   ['avatar_frame', 'フレーム'],
-  ['name_style', '名前の装飾'],
+  ['name_style', '名前の飾り'],
   ['text_style', '投稿の文字'],
 ];
 let selectedCategory = 'avatar_skin';
@@ -19,111 +20,124 @@ export function destroy() {
   closePreview = null;
 }
 
+// 自分がつけたときの見た目（大きいプレビュー）
+function tryOn(item, size) {
+  const me = state.me;
+  const eq = me.equipped || {};
+  if (item.category === 'avatar_skin') return itemPreview(item, eq, size);
+  if (item.category.startsWith('avatar_')) return avatarSVG({ ...eq, [item.category]: item.code }, size);
+  if (item.category === 'name_style') return html`<span class="preview-name nick big ${item.code}">${me.nickname}</span>`;
+  return html`<span class="preview-text ${item.code}">こんにちは！よろしくね</span>`;
+}
+
 export async function render(app) {
   const version = ++renderVersion;
-  let drawVersion = 0;
   const draw = async () => {
-    const currentDraw = ++drawVersion;
     const cat = selectedCategory;
     const [itemsRes, ownRes] = await Promise.all([
       sb.from('shop_items').select('*').order('category').order('sort'),
       sb.from('user_items').select('item_code'),
     ]);
-    if (version !== renderVersion || currentDraw !== drawVersion) return;
+    if (version !== renderVersion) return;
     if (itemsRes.error) throw itemsRes.error;
     if (ownRes.error) throw ownRes.error;
     const owned = new Set((ownRes.data || []).map((x) => x.item_code));
     const me = state.me;
     const eq = me.equipped || {};
-    // ガチャ限定のアイテムは、持っているときだけ表示する
-    const items = itemsRes.data.filter((i) => i.category === cat && (!i.gacha_only || owned.has(i.code)));
+    // ショップで買えるもの（ガチャ限定は出さない）
+    const items = itemsRes.data.filter((i) => i.category === cat && !i.gacha_only);
+    const has = (it) => it.price === 0 || owned.has(it.code);
 
-    const preview = (item) => {
-      if (cat.startsWith('avatar_')) return itemPreview(item, eq);
-      if (cat === 'name_style') return html`<span class="preview-name nick ${item.code}">${me.nickname}</span>`;
-      return html`<span class="preview-text ${item.code}">こんにちは！</span>`;
+    const card = (it) => {
+      const have = has(it);
+      const short = Math.max(0, it.price - me.points);
+      const cardPrev = cat.startsWith('avatar_') ? itemPreview(it, eq, 64)
+        : cat === 'name_style' ? html`<span class="preview-name nick ${it.code}">${me.nickname}</span>`
+        : html`<span class="preview-text ${it.code}">こんにちは！</span>`;
+      return html`
+        <button type="button" class="shop-card ${have ? 'have' : ''}" data-open="${it.code}">
+          <span class="shop-card-prev">${cardPrev}</span>
+          <span class="shop-card-name">${it.name} ${rarityTag(it.rarity)}</span>
+          ${have ? html`<span class="shop-card-price have">持っている</span>`
+            : html`<span class="shop-card-price ${short ? 'short' : ''}">${icon('star', 13)} ${it.price}pt</span>
+                   ${short ? html`<span class="shop-card-short">あと${short}pt</span>` : ''}`}
+        </button>`;
     };
 
     mount(app, html`
-      <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ショップ</h2></div>
-      <section class="card shop-me">
-        ${avatarSVG(eq, 72)}
-        <div>
-          <div class="muted small">いまのポイント</div>
-          <div class="big-points">${icon('star', 22)} ${me.points}<small>pt</small></div>
-          <div class="muted small">投稿・返信・いいね・チャットでたまります（1日100ptまで。チャットは1日30ptまで）。ログボ・ミッション・実績のごほうびは別にもらえます</div>
-          <a class="small" href="#/gacha">${icon('gacha', 14)} ガチャ限定のアイテムはこちら</a>
+      <div class="shop">
+        <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ショップ</h2></div>
+        <section class="shop-bar">
+          <a class="shop-bar-me" href="#/dressup">${avatarSVG(eq, 44)}<span><small>いまのポイント</small><b>${icon('star', 16)} ${me.points}pt</b></span></a>
+          <a class="btn small ghost" href="#/dressup">${icon('user', 14)} きせかえ</a>
+        </section>
+        <div class="tabs-scroll" role="tablist">
+          ${CATS.map(([c, label]) => html`<button role="tab" aria-selected="${c === cat}" class="${c === cat ? 'on' : ''}" data-cat="${c}">${label}</button>`)}
         </div>
-      </section>
-      <div class="tabs-scroll">
-        ${CATS.map(([c, label]) => html`<button class="${c === cat ? 'on' : ''}" data-cat="${c}">${label}</button>`)}
-      </div>
-      ${cat.startsWith('avatar_') && cat !== 'avatar_skin' && eq.avatar_skin
-        ? html`<p class="muted small">スキンを外すと、このパーツが表示されます。</p>` : ''}
-      <div class="shop-grid">
-        ${cat !== 'avatar_color' && cat !== 'avatar_bg' ? html`
-          <div class="shop-item ${!eq[cat] ? 'equipped' : ''}">
-            <div class="shop-prev">${cat.startsWith('avatar_') ? avatarSVG({ ...eq, avatar_skin: null, [cat]: null }, 64) : html`<span class="preview-text">なし</span>`}</div>
-            <div class="shop-name">${cat === 'avatar_skin' ? 'スキンなし' : 'なし'}</div>
-            ${eq[cat] ? html`<button class="btn small ghost" data-unequip="1">外す</button>` : html`<span class="badge">使用中</span>`}
-          </div>` : ''}
-        ${items.map((it) => {
-          const have = it.price === 0 || owned.has(it.code);
-          const using = eq[cat] === it.code
-            || (cat === 'avatar_color' && !eq[cat] && it.code === 'col_sun')
-            || (cat === 'avatar_bg' && !eq[cat] && it.code === 'bg_cream');
-          return html`
-            <div class="shop-item ${using ? 'equipped' : ''}">
-              <div class="shop-prev">${preview(it)}</div>
-              <div class="shop-name">${it.name} ${rarityTag(it.rarity)}</div>
-              ${cat === 'avatar_skin' ? html`<button class="btn small ghost" type="button" data-skin-preview="${it.code}" aria-label="${it.name}を試着">試着</button>` : ''}
-              ${using ? html`<span class="badge">使用中</span>`
-                : have ? html`<button class="btn small" data-equip="${it.code}">つける</button>`
-                : html`<button class="btn small buy" data-buy="${it.code}" data-price="${it.price}" data-name="${it.name}" ${me.points < it.price ? 'disabled' : ''}>${icon('star', 14)} ${it.price}pt</button>`}
-            </div>`;
-        })}
+        <p class="shop-hint">${icon('star', 13)} アイテムをタップすると試着できます</p>
+        <div class="shop-cards">${items.map(card)}</div>
+        ${items.length ? '' : html`<p class="muted small center">この種類のアイテムはまだありません。</p>`}
+        <p class="muted small center shop-foot">ガチャでしか手に入らないアイテムもあります。<a href="#/gacha">ガチャを見る</a></p>
       </div>`);
 
     app.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => { selectedCategory = b.dataset.cat; draw().catch(showError); }; });
-    app.querySelectorAll('[data-skin-preview]').forEach((button) => {
-      button.onclick = () => {
-        const item = items.find((entry) => entry.code === button.dataset.skinPreview);
-        if (!item) return;
-        closePreview?.();
-        closePreview = openSheet(html`
-          <div class="center">
-            <h3>${item.name}</h3>
-            <div class="shop-prev" style="height:auto">${itemPreview(item, eq, 128)}</div>
-            <p class="muted small">試着中</p>
-          </div>`);
+    app.querySelectorAll('[data-open]').forEach((b) => {
+      b.onclick = () => {
+        const it = items.find((x) => x.code === b.dataset.open);
+        if (it) openItem(it, has(it), eq[cat] === it.code, draw);
       };
-    });
-    app.querySelectorAll('[data-equip]').forEach((b) => {
-      b.onclick = () => busy(b, async () => {
-        const { error } = await sb.rpc('equip_item', { p_category: cat, p_code: b.dataset.equip });
-        if (error) return showError(error);
-        await loadMe(); forgetProfile(me.id); document.dispatchEvent(new CustomEvent('me-changed')); await draw();
-      });
-    });
-    const un = app.querySelector('[data-unequip]');
-    if (un) un.onclick = () => busy(un, async () => {
-      const { error } = await sb.rpc('equip_item', { p_category: cat, p_code: null });
-      if (error) return showError(error);
-      await loadMe(); forgetProfile(me.id); document.dispatchEvent(new CustomEvent('me-changed')); await draw();
-    });
-    app.querySelectorAll('[data-buy]').forEach((b) => {
-      b.onclick = () => busy(b, async () => {
-        if (!confirmBox(`「${b.dataset.name}」を ${b.dataset.price}pt で買いますか？`)) return;
-        const { error } = await sb.rpc('purchase_item', { p_code: b.dataset.buy });
-        if (error) return showError(error);
-        const equipped = await sb.rpc('equip_item', { p_category: cat, p_code: b.dataset.buy });
-        await loadMe(); forgetProfile(me.id); document.dispatchEvent(new CustomEvent('me-changed'));
-        if (equipped?.error) showError(equipped.error);
-        const hiddenBySkin = cat !== 'avatar_skin' && cat.startsWith('avatar_') && state.me?.equipped?.avatar_skin;
-        toast(equipped.error || hiddenBySkin ? '購入しました！' : '購入して装備しました！');
-        await draw();
-      });
     });
   };
   await draw();
 }
+
+// 試着シート：ここで買う・つける
+function openItem(it, have, using, redraw) {
+  const me = state.me;
+  const cat = it.category;
+  const short = Math.max(0, it.price - me.points);
+  const hiddenBySkin = cat.startsWith('avatar_') && cat !== 'avatar_skin' && me.equipped?.avatar_skin;
+  closePreview?.();
+  closePreview = openSheet(html`
+    <div class="try">
+      <p class="try-label">試着中</p>
+      <div class="try-stage">${tryOn(it, 140)}</div>
+      ${cat.startsWith('avatar_') ? html`<p class="muted small">今のあなたの見た目につけたときのイメージです</p>` : ''}
+      <h3 class="try-name">${it.name} ${rarityTag(it.rarity)}</h3>
+      ${have ? html`
+        ${using ? html`<p class="try-now">${icon('star', 14)} いまつけています</p>`
+          : html`<button class="btn big" id="try-equip">つける</button>`}`
+      : short ? html`
+        <p class="try-price">${icon('star', 18)} ${it.price}pt</p>
+        <button class="btn big" disabled>あと ${short}pt たりません</button>
+        <p class="muted small">ホームで投稿・返信するとポイントがたまります。<a href="#/">ホームへ</a></p>`
+      : html`
+        <p class="try-price">${icon('star', 18)} ${it.price}pt</p>
+        <button class="btn big" id="try-buy">${it.price}ptで買ってつける</button>
+        <p class="muted small">買ったあとのポイント：${me.points - it.price}pt</p>`}
+      ${hiddenBySkin ? html`<p class="muted small">※いまはスキンをつけているので、このパーツは見えません（きせかえでスキンを「なし」にすると見えます）</p>` : ''}
+    </div>`,
+  (body, close) => {
+    body.querySelectorAll('a').forEach((a) => a.addEventListener('click', close));
+    const equip = async () => {
+      const { error } = await sb.rpc('equip_item', { p_category: cat, p_code: it.code });
+      if (error) throw error;
+    };
+    const after = async (msg) => {
+      await loadMe(); forgetProfile(me.id); document.dispatchEvent(new CustomEvent('me-changed'));
+      close(); toast(msg); await redraw();
+    };
+    const eb = body.querySelector('#try-equip');
+    if (eb) eb.onclick = () => busy(eb, async () => {
+      try { await equip(); await after('つけました！'); } catch (e) { showError(e); }
+    });
+    const bb = body.querySelector('#try-buy');
+    if (bb) bb.onclick = () => busy(bb, async () => {
+      const { error } = await sb.rpc('purchase_item', { p_code: it.code });
+      if (error) return showError(error);
+      try { await equip(); await after('買ってつけました！'); }
+      catch (e) { showError(e); await after('買いました！'); }
+    });
+  });
+}
+

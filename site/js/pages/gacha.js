@@ -34,35 +34,61 @@ export async function render(app) {
     const me = state.me;
     const got = items.filter((i) => owned.has(i.code)).length;
 
+    const short1 = Math.max(0, GACHA_COST[1] - me.points);
+    const short10 = Math.max(0, GACHA_COST[10] - me.points);
+    const ssr = items.filter((i) => i.rarity === 'SSR');
     mount(app, html`
-      <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ガチャ</h2></div>
-      <section class="card gacha-machine center">
-        <div class="gacha-art">${icon('gacha', 64)}</div>
-        <p class="muted small">アバターの着せ替えアイテムが出ます。<br>持っているものが出たら 10pt 返ってきます。</p>
-        <div class="big-points">${icon('star', 22)} ${me.points}<small>pt</small></div>
-        <div class="row gacha-buttons">
-          <button class="btn big" data-pull="1" ${me.points < GACHA_COST[1] ? 'disabled' : ''}>1回引く<br><small>${GACHA_COST[1]}pt</small></button>
-          <button class="btn big" data-pull="10" ${me.points < GACHA_COST[10] ? 'disabled' : ''}>10連<br><small>${GACHA_COST[10]}pt・R以上が1つ以上確定</small></button>
-        </div>
-        <p class="muted small">コレクション ${got}/${items.length}種類</p>
-        ${me.points < GACHA_COST[1] ? html`<a href="#/">ホームで会話する（あと${GACHA_COST[1] - me.points}pt）</a>` : ''}
-      </section>
+      <div class="gacha-page">
+        <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ガチャ</h2></div>
+        <section class="card gacha-hero">
+          <div class="gacha-hero-top">
+            <div class="gacha-capsules" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div>
+              <b>着せ替えガチャ</b>
+              <p class="small">アバターのスキン・アクセサリー・背景などが当たります。持っているものが出たら10pt返ってきます。</p>
+            </div>
+          </div>
+          <div class="gacha-wallet">持っているポイント <b>${icon('star', 18)} ${me.points}pt</b></div>
+          <div class="gacha-pulls">
+            <button class="gacha-pull" data-pull="1" ${short1 ? 'disabled' : ''}>
+              <span class="gacha-pull-name">1回引く</span>
+              <span class="gacha-pull-cost">${icon('star', 14)} ${GACHA_COST[1]}pt</span>
+              ${short1 ? html`<span class="gacha-pull-note">あと${short1}pt</span>` : ''}
+            </button>
+            <button class="gacha-pull ten" data-pull="10" ${short10 ? 'disabled' : ''}>
+              <span class="gacha-pull-badge">${GACHA_COST[1] * 10 - GACHA_COST[10]}ptおトク</span>
+              <span class="gacha-pull-name">10回引く</span>
+              <span class="gacha-pull-cost">${icon('star', 14)} ${GACHA_COST[10]}pt</span>
+              <span class="gacha-pull-note">${short10 ? `あと${short10}pt` : 'R以上が1つ以上確定'}</span>
+            </button>
+          </div>
+          ${short1 ? html`<p class="small center">ポイントは<a href="#/">ホーム</a>で投稿・返信するとたまります。</p>` : ''}
+        </section>
 
-      <details class="card">
-        <summary>出る確率とラインナップ</summary>
-        <p class="muted small">レア度ごとの確率です。同じレア度の中では、どのアイテムも同じ確率で出ます。</p>
-        <div class="rates">${order.map((r) => html`<div>${rarityTag(r)} <b>${rates[r] ?? 0}%</b></div>`)}</div>
-        ${order.map((r) => html`
-          <h3 class="section-title">${rarityTag(r)} ${items.filter((i) => i.rarity === r).length}種類</h3>
-          <div class="shop-grid">
-            ${items.filter((i) => i.rarity === r).map((i) => html`
-              <div class="shop-item ${owned.has(i.code) ? '' : 'not-owned'}">
-                <div class="shop-prev">${itemPreview(i, me.equipped || {})}</div>
-                <div class="shop-name">${i.name}</div>
-                <span class="muted small">${CAT_LABEL[i.category] || ''}${owned.has(i.code) ? '・持っている' : ''}</span>
-              </div>`)}
-          </div>`)}
-      </details>`);
+        ${ssr.length ? html`
+          <section class="card gacha-pickup">
+            <div class="play-section-heading"><h3>いちばんレアなアイテム ${rarityTag('SSR')}</h3><span class="muted small">${rates.SSR ?? 0}%</span></div>
+            <div class="gacha-pickup-row">
+              ${ssr.map((i) => html`<div class="gacha-pickup-item ${owned.has(i.code) ? 'own' : ''}">${itemPreview(i, me.equipped || {}, 56)}<span>${i.name}</span></div>`)}
+            </div>
+          </section>` : ''}
+
+        <details class="card gacha-lineup">
+          <summary>ラインナップと出る確率 <span class="muted small">コレクション ${got}/${items.length}</span></summary>
+          <p class="muted small">同じレア度の中では、どのアイテムも同じ確率で出ます。色がうすいものはまだ持っていません。</p>
+          <div class="rates">${order.map((r) => html`<div>${rarityTag(r)} <b>${rates[r] ?? 0}%</b></div>`)}</div>
+          ${order.map((r) => html`
+            <h3 class="section-title">${rarityTag(r)} ${items.filter((i) => i.rarity === r).length}種類</h3>
+            <div class="shop-grid">
+              ${items.filter((i) => i.rarity === r).map((i) => html`
+                <div class="shop-item ${owned.has(i.code) ? '' : 'not-owned'}">
+                  <div class="shop-prev">${itemPreview(i, me.equipped || {})}</div>
+                  <div class="shop-name">${i.name}</div>
+                  <span class="muted small">${CAT_LABEL[i.category] || ''}${owned.has(i.code) ? '・持っている' : ''}</span>
+                </div>`)}
+            </div>`)}
+        </details>
+      </div>`);
 
     const buttons = app.querySelectorAll('[data-pull]');
     const byCode = new Map(items.map((item) => [item.code, item]));
@@ -132,7 +158,7 @@ function showResult(results, best) {
           ${r.dup ? html`<span class="muted small">かぶり +10pt</span>` : html`<span class="new-tag">NEW</span>`}
         </div>`)}
     </div>
-    <p class="muted small center">獲得したアイテムはショップで装備できます。</p>
-    <div class="row" style="justify-content:center"><a class="btn ghost" href="#/shop">ショップへ</a></div>`,
+    <p class="muted small center">当たったアイテムは「きせかえ」でつけられます。</p>
+    <div class="row" style="justify-content:center"><a class="btn" href="#/dressup">きせかえでつける</a></div>`,
   (body, close) => body.querySelectorAll('a').forEach((a) => { a.addEventListener('click', close); }));
 }

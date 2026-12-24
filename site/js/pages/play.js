@@ -1,10 +1,6 @@
-import { sb, state, html, mount, icon, rarityTag } from '../lib.js';
+// あそぶ：ガチャ・ショップ・きせかえ への入り口
+import { sb, state, html, mount, icon, rarityTag, avatarSVG, nameClass } from '../lib.js';
 import { GACHA_COST, AVATAR_GACHA_CATEGORIES } from './gacha.js';
-
-const DESTINATIONS = [
-  ['#/shop', 'gift', 'ショップ', 'スキンや着せ替えをポイントで交換'],
-  ['#/ranking', 'trophy', 'ランキング', '今月獲得したポイントを見る'],
-];
 
 let removeWalletListener;
 
@@ -18,50 +14,68 @@ export async function render(app) {
   mount(app, html`
     <div class="play-hub">
       <div class="page-head"><h2>あそぶ</h2></div>
-      <section class="card play-wallet" aria-labelledby="play-points-title">
-        <div class="play-section-heading">
-          <h3 id="play-points-title">ポイント</h3>
-          <div class="play-balance" data-play-balance></div>
-        </div>
-        <p class="play-points-next" data-play-next></p>
-        <p class="small">投稿や返信、ランダムチャットで貯まります。</p>
-        <div class="play-links">
-          <a class="btn small ghost" href="#/">ホームで会話する</a>
-          <a class="btn small ghost" href="#/chat">ランダムチャット</a>
-        </div>
-      </section>
+
+      <section class="card play-me" data-play-me></section>
+
+      <nav class="play-main" aria-label="あそぶメニュー">
+        <a class="play-tile gacha" href="#/gacha">
+          <span class="play-tile-art" aria-hidden="true">${icon('gacha', 30)}</span>
+          <span class="play-tile-text"><b>ガチャ</b><small>着せ替えアイテムが当たる</small></span>
+          <span class="play-tile-tag">1回 ${GACHA_COST[1]}pt</span>
+        </a>
+        <a class="play-tile shop" href="#/shop">
+          <span class="play-tile-art" aria-hidden="true">${icon('shop', 30)}</span>
+          <span class="play-tile-text"><b>ショップ</b><small>ほしいアイテムを選んで買う</small></span>
+          <span class="play-tile-tag">試着できる</span>
+        </a>
+        <a class="play-tile dress" href="#/dressup">
+          <span class="play-tile-art" aria-hidden="true">${icon('user', 30)}</span>
+          <span class="play-tile-text"><b>きせかえ</b><small>持っているアイテムで見た目を変える</small></span>
+          <span class="play-tile-tag">無料</span>
+        </a>
+      </nav>
 
       <section class="card play-collection" aria-labelledby="play-collection-title">
         <div class="play-section-heading">
           <h3 id="play-collection-title">ガチャコレクション</h3>
-          ${icon('gacha', 24)}
+          <a class="small" href="#/gacha">ラインナップ</a>
         </div>
         <div data-play-catalog><p class="muted small" role="status">集めたアイテムを確認中…</p></div>
-        <a class="btn play-gacha-link" href="#/gacha">ガチャを見る <small>1回 ${GACHA_COST[1]}pt</small></a>
       </section>
 
-      <nav class="play-destinations" aria-label="ゲームのメニュー">
-        ${DESTINATIONS.map(([href, symbol, label, detail]) => html`
-          <a href="${href}">
-            ${icon(symbol, 23)}<span><strong>${label}</strong><small>${detail}</small></span>
-          </a>`)}
+      <nav class="play-destinations" aria-label="そのほか">
+        <a href="#/ranking">${icon('trophy', 22)}<span><strong>ランキング</strong><small>今月たくさんポイントをためた人</small></span></a>
+        <a href="#/settings/profile">${icon('edit', 22)}<span><strong>プロフィールを変える</strong><small>ニックネーム・学部・学科・学年</small></span></a>
       </nav>
+
+      <details class="card play-howto">
+        <summary>ポイントのため方</summary>
+        <ul class="small">
+          <li>投稿・返信・いいね・チャットでたまります（1日100ptまで。チャットは1日30ptまで）</li>
+          <li>ログインボーナス・ミッション・実績のごほうびは別にもらえます</li>
+          <li>ガチャで持っているアイテムが出たら10pt返ってきます</li>
+        </ul>
+      </details>
     </div>`);
 
-  const balance = app.querySelector('[data-play-balance]');
-  const next = app.querySelector('[data-play-next]');
+  const meBox = app.querySelector('[data-play-me]');
   const catalog = app.querySelector('[data-play-catalog]');
-  const drawWallet = () => {
-    if (!balance.isConnected || state.me?.id !== userId) return;
-    const { points } = state.me;
-    const remaining = Math.max(0, GACHA_COST[1] - points);
-    mount(balance, html`${icon('star', 20)} <strong>${points}<small>pt</small></strong>`);
-    next.textContent = remaining ? `ガチャまであと ${remaining}pt` : 'ガチャが引けます';
+  const drawMe = () => {
+    if (!meBox.isConnected || state.me?.id !== userId) return;
+    const me = state.me;
+    const remaining = Math.max(0, GACHA_COST[1] - me.points);
+    mount(meBox, html`
+      <a class="play-me-av" href="#/dressup" aria-label="きせかえを開く">${avatarSVG(me.equipped, 72)}<span class="play-me-edit">${icon('edit', 14)}</span></a>
+      <div class="play-me-main">
+        <div class="nick ${nameClass(me)}">${me.nickname}</div>
+        <div class="play-me-points">${icon('star', 20)} <strong>${me.points}</strong><small>pt</small></div>
+        <div class="play-me-next ${remaining ? '' : 'ok'}">${remaining ? `ガチャまであと ${remaining}pt` : 'ガチャが引けます！'}</div>
+      </div>`);
   };
   destroy();
-  drawWallet();
-  document.addEventListener('me-changed', drawWallet);
-  removeWalletListener = () => document.removeEventListener('me-changed', drawWallet);
+  drawMe();
+  document.addEventListener('me-changed', drawMe);
+  removeWalletListener = () => document.removeEventListener('me-changed', drawMe);
 
   try {
     const [items, mine] = await Promise.all([
@@ -88,7 +102,7 @@ function drawCollection(container, items, mine) {
   mount(container, html`
     <div class="play-collection-total">
       <strong>${count} / ${items.length} 種類</strong>
-      <span>${remaining ? `あと${remaining}種類` : 'コンプリート！'}</span>
+      <span>${remaining ? `あと${remaining}種類でコンプリート` : 'コンプリート！'}</span>
     </div>
     <progress class="play-progress" value="${count}" max="${items.length}" aria-label="ガチャアイテムの収集状況"></progress>
     <ul class="play-rarities" aria-label="レア度別の収集状況">
