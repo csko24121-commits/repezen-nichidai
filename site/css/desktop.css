@@ -88,7 +88,7 @@
   /* 時間割：マスを大きく */
   body[data-page="timetable"] main { max-width: 980px; margin-left: calc(var(--side-w) + max(0px, (100vw - var(--side-w) - 980px) / 2)); }
   .tt {
-    --tt-row: clamp(52px, calc((100svh - var(--top-h) - 170px) / 7), 82px);
+    --tt-row: clamp(42px, calc((100svh - var(--top-h) - 248px) / 7), 82px);
     grid-template-columns: 32px repeat(6, minmax(0, 1fr));
     gap: 5px;
   }
