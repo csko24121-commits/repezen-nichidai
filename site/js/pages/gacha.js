@@ -21,7 +21,7 @@ export async function render(app) {
   const isCurrent = () => version === renderVersion;
   const draw = async () => {
     const [itemsRes, ownRes, rateRes] = await Promise.all([
-      sb.from('shop_items').select('*').eq('gacha_only', true).in('category', AVATAR_GACHA_CATEGORIES).order('sort'),
+      sb.from('shop_items').select('*').or('gacha_only.eq.true,avatar_gacha_only.eq.true').in('category', AVATAR_GACHA_CATEGORIES).order('sort'),
       sb.from('user_items').select('item_code'),
       sb.from('gacha_rarity').select('*'),
     ]);
@@ -84,7 +84,7 @@ export async function render(app) {
                 <div class="shop-item ${owned.has(i.code) ? '' : 'not-owned'}">
                   <div class="shop-prev">${itemPreview(i, me.equipped || {})}</div>
                   <div class="shop-name">${i.name}</div>
-                  <span class="muted small">${CAT_LABEL[i.category] || ''}${owned.has(i.code) ? '・持っている' : ''}</span>
+                  <span class="muted small">${CAT_LABEL[i.category] || ''}${i.avatar_gacha_only ? '・ガチャ限定' : ''}${owned.has(i.code) ? '・持っている' : ''}</span>
                 </div>`)}
             </div>`)}
         </details>

@@ -45,7 +45,7 @@ export async function render(app) {
     const me = state.me;
     const eq = me.equipped || {};
     // ショップで買えるもの（ガチャ限定は出さない）
-    const items = itemsRes.data.filter((i) => i.category === cat && !i.gacha_only);
+    const items = itemsRes.data.filter((i) => i.category === cat && !i.gacha_only && !i.avatar_gacha_only);
     const has = (it) => it.price === 0 || owned.has(it.code);
 
     const card = (it) => {

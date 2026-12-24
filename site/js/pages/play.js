@@ -79,7 +79,7 @@ export async function render(app) {
 
   try {
     const [items, mine] = await Promise.all([
-      sb.from('shop_items').select('code,rarity').eq('gacha_only', true).in('category', AVATAR_GACHA_CATEGORIES),
+      sb.from('shop_items').select('code,rarity').or('gacha_only.eq.true,avatar_gacha_only.eq.true').in('category', AVATAR_GACHA_CATEGORIES),
       sb.from('user_items').select('item_code').eq('user_id', userId),
     ]);
     if (items.error) throw items.error;
