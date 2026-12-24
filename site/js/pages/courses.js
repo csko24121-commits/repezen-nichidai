@@ -36,6 +36,11 @@ async function openCourseBoard(courseId) {
 }
 
 export async function render(app) {
+  // 授業の掲示板さがしは、ホームの右の欄（スマホは「掲示板」ボタン）でできるので、このページは使わない
+  // （ブラウザの「戻る」でここに来ても、ホームに移って検索欄を開く）
+  try { sessionStorage.setItem('homeCourseSearch', '1'); } catch { /* 何もしない */ }
+  location.replace('#/');
+  return;
   mount(app, html`
     <div class="page-head"><a class="back" href="#/">${icon('back')}</a><h2>授業の掲示板</h2></div>
     <div class="search-box">${icon('search', 18)}<input id="q" placeholder="授業名・先生の名前で検索" autocomplete="off"></div>

@@ -111,6 +111,7 @@ export async function render(app) {
 
   drawTabs(app);
   drawSide(app);
+  focusCourseSearch(app);
   await Promise.all([showTimeline(app), loadTabs(app)]);
 }
 
@@ -159,6 +160,17 @@ async function showTimeline(app) {
   const box = document.createElement('div');
   stream.replaceChildren(box);
   await renderTimeline(box, '', current ? { boardId: current.id } : {});
+}
+
+// 「授業の掲示板をさがす」から来たときは、検索欄にカーソルを置く（スマホは掲示板ボタンを開く）
+function focusCourseSearch(app) {
+  let want = false;
+  try { want = sessionStorage.getItem('homeCourseSearch') === '1'; sessionStorage.removeItem('homeCourseSearch'); } catch { /* 何もしない */ }
+  if (!want) return;
+  const side = app.querySelector('.home-x-side');
+  if (side && getComputedStyle(side).display !== 'none') { side.querySelector('[data-course-q]')?.focus(); return; }
+  const menu = app.querySelector('[data-home-menu]');
+  if (menu) { menu.open = true; setTimeout(() => menu.querySelector('[data-course-q]')?.focus(), 50); }
 }
 
 function drawSide(app) {
