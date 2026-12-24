@@ -87,14 +87,8 @@
 
   /* 時間割：マスを大きく */
   body[data-page="timetable"] main { max-width: 980px; margin-left: calc(var(--side-w) + max(0px, (100vw - var(--side-w) - 980px) / 2)); }
-  .tt {
-    --tt-row: clamp(42px, calc((100svh - var(--top-h) - 248px) / 7), 82px);
-    grid-template-columns: 32px repeat(6, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .tt-cell { padding-inline: 8px; }
-  .tt-link { display: inline-flex; position: absolute; inset: 3px 4px auto auto; color: var(--sun-deep); }
-  .tt-room { align-self: center; max-width: 100%; padding-inline: 6px; }
+  .tt { grid-template-columns: 36px repeat(6, 1fr); gap: 6px; }
+  .tt-cell { min-height: 84px; font-size: .9rem; }
   .syl-entry { width: auto; padding-left: 28px; padding-right: 28px; }
 
   /* ボタンが横に長くなりすぎないように */
@@ -115,3 +109,8 @@
 /* 切り替えボタンの文字が2行にならないように */
 .seg-wide button { white-space: nowrap; }
 @media (max-width: 380px) { .seg-wide button { font-size: .8rem; padding-left: 4px; padding-right: 4px; } }
+
+/* 時間割：スマホでは授業名を折り返して全部見えるように */
+@media (max-width: 699px) {
+  .tt-name { overflow-wrap: anywhere; word-break: break-all; font-size: .66rem; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+}
