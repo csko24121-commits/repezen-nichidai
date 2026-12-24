@@ -1,44 +1,47 @@
-import { sb, state, html, mount, icon, avatarSVG, myPostableBoards } from '../lib.js';
+import { sb, html, mount, icon, myPostableBoards } from '../lib.js';
 import { currentTerm } from './timetable.js';
-import { doukiStrip } from './douki.js';
 import { bindTimelineComposer, renderTimeline } from './questions.js';
 
 export { destroy } from './questions.js';
 
 export async function render(app) {
+  // Twitterのように、開いたらすぐ投稿が並ぶ。掲示板・検索は右側（スマホでは右上）に小さく置く
   mount(app, html`
-    <div class="home-timeline">
-      <header class="talk-header home-timeline-header">
-        <div class="home-identity">
-          <a class="home-profile" href="#/me" aria-label="マイページ">${avatarSVG(state.me?.equipped || {}, 38)}</a>
-          <h2>ホーム</h2>
+    <div class="home-x">
+      <div class="home-x-main">
+        <div class="home-x-tools">
+          <a class="home-x-tool" href="#/questions" aria-label="投稿を検索">${icon('search', 18)}</a>
+          <details class="home-x-boards" data-home-menu>
+            <summary class="home-x-tool">掲示板</summary>
+            <div class="home-x-panel"><div data-home-boards></div><a class="chip" href="#/courses">授業の掲示板をさがす</a></div>
+          </details>
         </div>
-        <a class="btn ghost home-search" href="#/questions" aria-label="投稿を検索">${icon('search', 22)}</a>
-      </header>
-      <div id="home-douki"></div>
-      <details class="home-board-menu">
-        <summary>掲示板</summary>
-        <div class="home-board-links">
-          <div data-home-boards></div>
-          <a class="chip" href="#/courses">授業の掲示板をさがす</a>
-        </div>
-      </details>
-      <div id="home-stream"></div>
+        <div id="home-stream"></div>
+      </div>
+      <aside class="home-x-side" aria-label="掲示板と検索">
+        <a class="home-x-search" href="#/questions">${icon('search', 18)}<span>投稿を検索</span></a>
+        <section class="home-x-card">
+          <h3>掲示板</h3>
+          <div class="home-x-list" data-home-side-boards><p class="muted small" role="status">掲示板を読み込み中…</p></div>
+          <a class="home-x-more" href="#/courses">授業の掲示板をさがす</a>
+        </section>
+      </aside>
       <button class="btn home-compose" id="home-compose" type="button" aria-label="投稿する">
         ${icon('plus', 26)}
       </button>
     </div>`);
 
   bindTimelineComposer(app.querySelector('#home-compose'));
-  const boards = app.querySelector('.home-board-menu');
-  const browse = boards.querySelector('[data-home-boards]');
-  boards.ontoggle = () => {
-    if (boards.open && !browse.hasChildNodes()) showBoards(browse);
+  const menu = app.querySelector('[data-home-menu]');
+  const browse = menu.querySelector('[data-home-boards]');
+  menu.ontoggle = () => {
+    if (menu.open && !browse.hasChildNodes()) showBoards(browse);
   };
-  await Promise.all([
-    doukiStrip(app.querySelector('#home-douki')).catch((e) => console.warn(e)),
-    renderTimeline(app.querySelector('#home-stream')),
-  ]);
+  const side = app.querySelector('.home-x-side');
+  const tasks = [renderTimeline(app.querySelector('#home-stream'))];
+  // パソコンの幅のときだけ、右側の一覧を読み込む
+  if (getComputedStyle(side).display !== 'none') tasks.push(showBoards(side.querySelector('[data-home-side-boards]')));
+  await Promise.all(tasks);
 }
 
 async function showBoards(container) {
