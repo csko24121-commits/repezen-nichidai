@@ -9,7 +9,6 @@ import * as thread from './pages/thread.js';
 import * as courses from './pages/courses.js';
 import * as timetable from './pages/timetable.js';
 import * as syllabus from './pages/syllabus.js';
-import * as douki from './pages/douki.js';
 import * as talkroom from './pages/talkroom.js';
 import * as chat from './pages/chat.js';
 import * as shop from './pages/shop.js';
@@ -33,7 +32,7 @@ const routes = [
   [/^\/timetable$/, timetable],
   [/^\/syllabus$/, syllabus],
   [/^\/chat(?:\/(\d+))?$/, chat],
-  [/^\/connect$/, douki],
+  [/^\/connect$/, chat],
   [/^\/douki\/(\d+)$/, talkroom],
   [/^\/shop$/, shop],
   [/^\/dressup$/, dressup],

@@ -26,21 +26,10 @@
   box-shadow: 0 10px 24px #a4591821;
 }
 
-.connect-random-main h3 { margin: 0; font-size: clamp(1.45rem, 6vw, 2.25rem); }
-.connect-random-main p { margin: 6px 0 14px; line-height: 1.55; }
+.connect-random-main { min-width: 0; text-align: start; }
+.connect-random-main p { margin: 0 0 14px; line-height: 1.55; }
 
 .connect-random-art { display: flex; align-items: center; gap: 8px; }
-.connect-random-art span {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  color: #a3421d;
-  border-radius: 50%;
-  background: #fff8e8;
-}
-
 .connect-random .connect-random-cta {
   width: 100%;
   min-height: 48px;
@@ -49,33 +38,10 @@
   box-shadow: 0 2px 0 #732b14;
 }
 
-.connect-cohort-head {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 12px;
-  margin-bottom: 10px;
-}
-
-.connect-cohort-head h3 { margin: 0; }
-.connect-cohort .douki-hero {
-  border: 1px solid var(--line);
-  color: var(--ink);
-  background: var(--card);
-  box-shadow: var(--shadow);
-}
-.connect-cohort .douki-hero .btn {
-  color: var(--ink);
-  border: 1px solid var(--line);
-  box-shadow: none;
-}
-
 @media (min-width: 600px) {
   .connect-random { grid-template-columns: minmax(0, 1fr) auto; }
   .connect-random-art { grid-column: 2; grid-row: 1; }
   .connect-random-main { grid-column: 1; grid-row: 1; }
-  .connect-random .connect-random-cta { width: auto; }
 }
 
 .douki-home { margin: 2px 0 14px; }

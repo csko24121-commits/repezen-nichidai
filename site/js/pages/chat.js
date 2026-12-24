@@ -1,4 +1,4 @@
-import { sb, state, html, mount, icon, avatarSVG, userChip, textClass, getProfiles, forgetProfile, showError, busy, refreshPoints, reportDialog, confirmBox, loadMe, toast, go, timeAgo } from '../lib.js';
+import { sb, state, html, mount, icon, mascotCut, userChip, textClass, getProfiles, forgetProfile, showError, busy, refreshPoints, reportDialog, confirmBox, loadMe, toast, go, timeAgo } from '../lib.js';
 
 let mode = 'any';
 let timers = [];
@@ -129,31 +129,47 @@ async function lobby(app) {
     return;
   }
 
-  const { data: fr } = await sb.from('friendships').select('*');
+  const showFriends = location.hash === '#/chat';
+  const { data: fr } = showFriends ? await sb.from('friendships').select('*') : { data: [] };
   const friendIds = (fr || []).map((f) => (f.user_low === me.id ? f.user_high : f.user_low));
-  const friends = await getProfiles(friendIds);
+  const friends = friendIds.length ? await getProfiles(friendIds) : {};
   if (version !== viewVersion || state.me?.id !== me.id) return;
 
   mount(app, html`
-    <div class="page-head"><h2>ランダムチャット</h2> ${lobbyCount()}</div>
-    <section class="card chat-lobby">
-      <div class="lobby-art">${avatarSVG(me.equipped, 64)}<span class="dots">・・・</span>${avatarSVG({ avatar_color: 'col_sky' }, 64)}</div>
-      <p>掲示板では聞きにくいことや、ちょっとした雑談に。<br>知らない日大生と1対1で話せます（話すと1日30ptまでポイント）。</p>
-      <div class="field"><span>話したい相手</span>
-        <div class="seg wide">
-          ${[['same', '同じ学部'], ['other', 'ほかの学部'], ['any', 'だれでも']].map(([v, l]) => html`<button data-mode="${v}" class="${mode === v ? 'on' : ''}">${l}</button>`)}
+    <div class="connect-page">
+      <div class="page-head"><h2>ランダムチャット</h2> ${lobbyCount()}</div>
+      <section class="chat-lobby connect-random" aria-label="マッチング">
+        <div class="connect-random-art" aria-hidden="true">${mascotCut('connect')}</div>
+        <div class="connect-random-main">
+          <p>日大生と1対1で話せます。話すと1日30ptまでたまります。</p>
+          <div class="field"><span>話したい相手</span>
+            <div class="seg wide">
+              ${[['same', '同じ学部'], ['other', 'ほかの学部'], ['any', 'だれでも']].map(([v, l]) => html`<button data-mode="${v}" class="${mode === v ? 'on' : ''}" aria-pressed="${mode === v ? 'true' : 'false'}">${l}</button>`)}
+            </div>
+          </div>
+          <button class="btn big connect-random-cta" id="start">マッチング開始</button>
         </div>
-      </div>
-      <button class="btn big" id="start">マッチング開始</button>
-    </section>
-    <h3 class="section-title">フレンド</h3>
-    <div class="list">
-      ${friendIds.length ? friendIds.map((id) => html`
-        <div class="friend-row">${userChip(friends[id], { sub: true })}<button class="btn small" data-friend="${id}">話す</button></div>`)
-        : html`<p class="muted small">チャットで「つながる」をお互いに押すとフレンドになれます。</p>`}
+      </section>
+      ${showFriends ? html`
+        <h3 class="section-title">フレンド</h3>
+        <div class="list">
+          ${friendIds.length ? friendIds.map((id) => html`
+            <div class="friend-row">${userChip(friends[id], { sub: true })}<button class="btn small" data-friend="${id}">話す</button></div>`)
+            : html`<p class="muted small">チャットで「つながる」をお互いに押すとフレンドになれます。</p>`}
+        </div>` : ''}
     </div>`);
 
-  app.querySelectorAll('[data-mode]').forEach((b) => { b.onclick = () => { mode = b.dataset.mode; lobby(app); }; });
+  const modeButtons = app.querySelectorAll('[data-mode]');
+  modeButtons.forEach((button) => {
+    button.onclick = () => {
+      mode = button.dataset.mode;
+      modeButtons.forEach((choice) => {
+        const selected = choice === button;
+        choice.classList.toggle('on', selected);
+        choice.setAttribute('aria-pressed', String(selected));
+      });
+    };
+  });
   app.querySelector('#start').onclick = () => waitForMatch(app);
   app.querySelectorAll('[data-friend]').forEach((b) => {
     b.onclick = () => busy(b, async () => {
@@ -220,8 +236,9 @@ async function showSession(app, sid) {
   const me = state.me;
   const { data: s0, error } = await sb.from('chat_sessions').select('*').eq('id', sid).maybeSingle();
   if (error) throw error;
-  if (!s0) { mount(app, html`<div class="card center"><p>このチャットは見つかりません。</p><a class="btn" href="#/chat">戻る</a></div>`); return; }
+  if (!s0) { mount(app, html`<div class="card center"><p>このチャットは見つかりません。</p><a class="btn" href="#/connect">戻る</a></div>`); return; }
   let session = s0;
+  const returnTo = session.kind === 'random' ? '/connect' : '/chat';
   const partnerId = session.user_a === me.id ? session.user_b : session.user_a;
   forgetProfile(partnerId);
   const partner = (await getProfiles([partnerId]))[partnerId];
@@ -231,7 +248,7 @@ async function showSession(app, sid) {
   mount(app, html`
     <div class="chat">
       <div class="chat-head">
-        <a class="back" href="#/chat">${icon('back')}</a>
+        <a class="back" href="#${returnTo}" aria-label="戻る">${icon('back')}</a>
         ${userChip(partner, { sub: true, size: 36 })}
         <div class="chat-tools">
           <button class="icon-btn" id="report" title="通報">${icon('flag', 18)}</button>
@@ -267,9 +284,9 @@ async function showSession(app, sid) {
     if (session.status !== 'active') {
       mount(bottom, html`<div class="chat-ended"><p>チャットは終了しました</p>
         ${session.kind === 'random' ? html`<button class="btn" id="next">次の人をさがす</button>` : ''}
-        <a class="btn ghost" href="#/chat">戻る</a></div>`);
+        <a class="btn ghost" href="#${returnTo}">戻る</a></div>`);
       const next = bottom.querySelector('#next');
-      if (next) next.onclick = () => { autoStart = true; go('/chat'); };
+      if (next) next.onclick = () => { autoStart = true; go('/connect'); };
       return;
     }
     mount(bottom, html`
@@ -338,7 +355,7 @@ async function showSession(app, sid) {
     const { error: e5 } = await sb.rpc('block_partner', { p_session: sid });
     if (e5) return showError(e5);
     toast('ブロックしました');
-    go('/chat');
+    go(returnTo);
   };
 
   const { data: first } = await sb.from('chat_messages').select('*').eq('session_id', sid).order('id', { ascending: false }).limit(200);
