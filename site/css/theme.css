@@ -317,3 +317,11 @@ a.home-x-tool { padding: 0; width: 36px; }
   /* 右の欄が右下の＋ボタンにかぶらないように（低い画面では欄の中をスクロール） */
   .home-x-side { max-height: calc(100vh - var(--top-h) - 110px); overflow-y: auto; }
 }
+
+/* ホームの「最近見た掲示板」：ピン止め */
+.home-x-row { display: flex; align-items: center; gap: 2px; }
+.home-x-row .home-x-item { flex: 1; min-width: 0; }
+.home-x-pin { flex: none; width: 32px; height: 32px; border: 0; background: none; border-radius: 8px; cursor: pointer;
+  font-size: 14px; line-height: 1; opacity: .25; filter: grayscale(1); }
+.home-x-pin:hover, .home-x-pin:focus-visible { opacity: .7; background: rgba(120, 80, 200, .08); }
+.home-x-pin.on { opacity: 1; filter: none; }
