@@ -1,7 +1,7 @@
 // ホーム：Twitterのように投稿が並ぶ。
 // 上の小さなタブ（全体・学部・学科）と、右（スマホは右上）の「最近見た掲示板」「授業の掲示板をさがす」で、
 // このページのまま表示する掲示板を切り替える
-import { sb, state, html, mount, icon, myPostableBoards, allBoard, askSheet, showError, busy, toast, recentBoards, rememberBoard } from '../lib.js';
+import { sb, state, html, mount, icon, myPostableBoards, allBoard, askSheet, showError, busy, toast, recentBoards, rememberBoard, pinnedBoards, togglePin } from '../lib.js';
 import { currentTerm } from './timetable.js';
 import { searchCourses, boardIdForCourse, createCourse } from './courses.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
@@ -66,6 +66,13 @@ export async function render(app) {
   root.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab]');
     if (t) { const tab = tabs.find((x) => x.key === t.dataset.tab); if (tab) select(app, tab.board); return; }
+    const pin = e.target.closest('[data-pin]');
+    if (pin) {
+      const r = togglePin({ id: pin.dataset.pin, name: pin.dataset.name });
+      if (r === null) toast('ピン止めは5つまでです');
+      drawSide(app);
+      return;
+    }
     const b = e.target.closest('[data-board]');
     if (b) { e.preventDefault(); select(app, { id: Number(b.dataset.board), name: b.dataset.name }, true); return; }
     const c = e.target.closest('[data-course]');
@@ -175,8 +182,17 @@ function focusCourseSearch(app) {
 
 function drawSide(app) {
   const hide = new Set(tabIds());
-  const recent = recentBoards().filter((r) => !hide.has(r.id));
-  const item = (b) => html`<button type="button" class="home-x-item ${current?.id === b.id ? 'on' : ''}" data-board="${b.id}" data-name="${b.name}">${b.name}</button>`;
+  const pins = pinnedBoards().filter((r) => !hide.has(r.id));
+  const pinIds = new Set(pins.map((b) => b.id));
+  const recent = [...pins, ...recentBoards().filter((r) => !hide.has(r.id) && !pinIds.has(r.id))];
+  // 掲示板の名前と、ピン止めボタン（📌）を1行に
+  const item = (b) => {
+    const on = pinIds.has(b.id);
+    return html`<div class="home-x-row ${on ? 'pinned' : ''}">
+      <button type="button" class="home-x-item ${current?.id === b.id ? 'on' : ''}" data-board="${b.id}" data-name="${b.name}">${b.name}</button>
+      <button type="button" class="home-x-pin ${on ? 'on' : ''}" data-pin="${b.id}" data-name="${b.name}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${on ? 'ピン止めをはずす' : 'ピン止めする'}" title="${on ? 'ピン止めをはずす' : 'いちばん上にピン止め'}">📌</button>
+    </div>`;
+  };
   app.querySelectorAll('[data-home-boards]').forEach((box) => {
     const prev = box.querySelector('[data-course-q]')?.value || '';
     mount(box, html`
