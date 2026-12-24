@@ -20,7 +20,8 @@ export async function render(app) {
   const owned = new Set((ownRes.data || []).map((x) => x.item_code));
   const catCodes = CATS.map(([c]) => c);
   // 持っているもの（0ptのものは最初から持っている扱い）
-  const mine = itemsRes.data.filter((i) => catCodes.includes(i.category) && (i.price === 0 && !i.gacha_only && !i.avatar_gacha_only || owned.has(i.code)));
+  const items = itemsRes.data.map((item) => item.category === 'character_skin' ? { ...item, category: 'avatar_skin' } : item);
+  const mine = items.filter((i) => catCodes.includes(i.category) && (i.price === 0 && !i.gacha_only && !i.avatar_gacha_only || owned.has(i.code)));
 
   // 最初は、アイテムを持っている種類を開く
   if (!mine.some((i) => i.category === selected)) selected = (CATS.find(([c]) => mine.some((i) => i.category === c)) || CATS[0])[0];

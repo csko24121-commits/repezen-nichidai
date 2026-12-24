@@ -134,7 +134,6 @@
 .gacha-pull:disabled .gacha-pull-badge { opacity: .6; }
 .gacha-pickup-row { display: flex; gap: 10px; overflow-x: auto; padding: 10px 2px 2px; }
 .gacha-pickup-item { flex: none; width: 92px; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; background: linear-gradient(160deg, #FFF8D6, #FFE3F1); font-size: .74rem; font-weight: 700; text-align: center; }
-.gacha-pickup-item:not(.own) svg { filter: saturate(.6); }
 .gacha-lineup summary { font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
 
 @media (min-width: 900px) {
@@ -198,7 +197,6 @@
 .rar-sheet h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
 .rar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
 .rar-item { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: #fff; box-shadow: var(--shadow); text-align: center; }
-.rar-item:not(.own) .rar-prev { filter: grayscale(1) opacity(.45); }
 .rar-prev { height: 60px; display: grid; place-items: center; }
 .rar-name { font-size: .74rem; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
 .rar-cat { font-size: .64rem; color: var(--muted); }

@@ -2,9 +2,7 @@
 import { sb, state, html, mount, icon, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag } from '../lib.js';
 import { playGachaFx, unlockGachaAudio, preloadGachaPoses } from '../gacha-fx.js';
 
-const CAT_LABEL = { avatar_color: 'からだの色', avatar_outfit: 'アクセサリー', avatar_bg: '背景', avatar_frame: 'フレーム',
-  avatar_skin: 'スキン', text_style: '投稿の文字' };
-export const AVATAR_GACHA_CATEGORIES = Object.keys(CAT_LABEL);
+const TIER_LABEL = { N: '身近なキャラ', R: 'ちょっと珍しいキャラ', SR: '個性派の生き物', SSR: '珍しい生き物' };
 export const GACHA_COST = { 1: 30, 10: 270 };
 let renderVersion = 0;
 let pendingPull;
@@ -22,14 +20,15 @@ export async function render(app) {
   const isCurrent = () => version === renderVersion;
   const draw = async () => {
     const [itemsRes, ownRes, rateRes] = await Promise.all([
-      sb.from('shop_items').select('*').or('gacha_only.eq.true,avatar_gacha_only.eq.true').in('category', AVATAR_GACHA_CATEGORIES).order('sort'),
+      sb.from('shop_items').select('*').eq('character_gacha', true).eq('category', 'character_skin').order('sort'),
       sb.from('user_items').select('item_code'),
       sb.from('gacha_rarity').select('*'),
     ]);
     if (!isCurrent()) return;
     if (itemsRes.error) throw itemsRes.error;
-    const items = itemsRes.data.filter((item) => item.category !== 'text_style' || item.avatar_gacha_only);
-    const hasTextRewards = items.some((item) => item.category === 'text_style' && item.avatar_gacha_only);
+    if (ownRes.error) throw ownRes.error;
+    if (rateRes.error) throw rateRes.error;
+    const items = itemsRes.data || [];
     const owned = new Set((ownRes.data || []).map((x) => x.item_code));
     const rates = Object.fromEntries((rateRes.data || []).map((r) => [r.rarity, r.weight]));
     const order = ['SSR', 'SR', 'R', 'N'];
@@ -46,8 +45,8 @@ export async function render(app) {
           <div class="gacha-hero-top">
             <div class="gacha-mascot" aria-hidden="true"><img class="gacha-pose" src="img/peze-gacha/capsule.webp" alt="" decoding="async"></div>
             <div>
-              <b>着せ替えガチャ</b>
-              <p class="small">スキン・アクセサリー・背景${hasTextRewards ? '・投稿の文字' : ''}などが当たります。持っているものが出たら10pt返ってきます。</p>
+              <b>キャラガチャ</b>
+              <p class="small">身近な動物や食べものから、珍しい生き物まで。手に入れたキャラはアイコンに使えます。かぶりは10pt返却。</p>
             </div>
           </div>
           <div class="gacha-wallet">持っているポイント <b>${icon('star', 18)} ${me.points}pt</b></div>
@@ -68,7 +67,7 @@ export async function render(app) {
         </section>
 
         <section class="card gacha-collection">
-          <div class="play-section-heading"><h3>ガチャコレクション</h3><span class="muted small">${got === items.length && items.length ? 'コンプリート！' : `あと${items.length - got}種類`}</span></div>
+          <div class="play-section-heading"><h3>キャラ図鑑</h3><span class="muted small">${got === items.length && items.length ? 'コンプリート！' : `あと${items.length - got}種類`}</span></div>
           <div class="play-collection-total"><strong>${got} / ${items.length} 種類</strong></div>
           <progress class="play-progress" value="${got}" max="${items.length || 1}" aria-label="ガチャアイテムの収集状況"></progress>
           <ul class="play-rarities" aria-label="レア度別の収集状況">
@@ -81,33 +80,32 @@ export async function render(app) {
 
         ${ssr.length ? html`
           <section class="card gacha-pickup">
-            <div class="play-section-heading"><h3>${rarityTag('SSR')} 目玉アイテム</h3><span class="muted small">${rates.SSR ?? 0}%</span></div>
+            <div class="play-section-heading"><h3>${rarityTag('SSR')} 珍しい生き物</h3><span class="muted small">${rates.SSR ?? 0}%</span></div>
             <div class="gacha-pickup-row">
               ${ssr.map((i) => html`<div class="gacha-pickup-item ${owned.has(i.code) ? 'own' : ''}">${itemPreview(i, me.equipped || {}, 56)}<span>${i.name}</span></div>`)}
             </div>
           </section>` : ''}
 
-        <details class="card gacha-lineup">
+        <details class="card gacha-lineup" open>
           <summary>ラインナップと出る確率</summary>
-          <div class="gacha-hint">
-            <b>演出のヒント</b>
+          <details class="gacha-hint">
+            <summary>演出のヒント</summary>
             <p>色の順番：<span class="gh gh-blue">青</span>＜<span class="gh gh-green">緑</span>＜<span class="gh gh-purple">紫</span>＜<span class="gh gh-red">赤</span>＜<span class="gh gh-gold">金</span>＜<span class="gh gh-rainbow">虹</span></p>
             <p>最後が紫・赤ならSR以上、金・虹ならSSR確定。「うさぎが落ちてくる」「激熱」「PUSHボタン」が出たらチャンス！</p>
             <p>上の<b>期待度メーター</b>が上がるほどアツい。「先バレ」の音、疑似連（×3・×4）、カウントダウン、暗転、ステップアップが金まで行ったら大チャンス！画面が急に真っ暗で止まったら…？</p>
             <p>「タップでスタート」「連打」「タップで開けろ」は自分でたたこう（たたかなくても少しで進みます）。</p>
             <p class="muted small">効果音：効果音ラボ／ミヤノーヴァ／SE:hitoshi by <a href="https://www.senses-circuit.com" target="_blank" rel="noopener">Senses Circuit</a></p>
-          </div>
-          <p class="muted small">同じレア度の中では、どのアイテムも同じ確率で出ます。色がうすいものはまだ持っていません。</p>
+          </details>
+          <p class="muted small">同じレア度の中では、どのキャラも同じ確率で出ます。</p>
           <div class="rates">${order.map((r) => html`<div>${rarityTag(r)} <b>${rates[r] ?? 0}%</b></div>`)}</div>
           ${order.map((r) => html`
-            <h3 class="section-title">${rarityTag(r)} ${items.filter((i) => i.rarity === r).length}種類</h3>
+            <h3 class="section-title">${rarityTag(r)} ${TIER_LABEL[r]}</h3>
             <div class="shop-grid gacha-lineup-grid">
               ${items.filter((i) => i.rarity === r).map((i) => html`
-                <div class="shop-item ${owned.has(i.code) ? '' : 'not-owned'}">
+                <div class="shop-item">
                   <div class="shop-prev">${itemPreview(i, me.equipped || {})}</div>
                   <div class="shop-name">${i.name}</div>
-                  <span class="muted small">${CAT_LABEL[i.category] || ''}${i.avatar_gacha_only ? '・限定' : ''}</span>
-                  ${owned.has(i.code) ? html`<span class="own-mark">持っている</span>` : ''}
+                  ${owned.has(i.code) ? html`<span class="own-mark">持っている</span>` : html`<span class="muted small">未入手</span>`}
                 </div>`)}
             </div>`)}
         </details>
@@ -126,9 +124,7 @@ export async function render(app) {
         unlockGachaAudio();
         buttons.forEach((control) => { control.disabled = true; });
         pendingPull = (async () => {
-          const args = { p_count: count, p_avatar_only: true };
-          if (hasTextRewards) args.p_include_text_rewards = true;
-          const { data, error } = await sb.rpc('pull_gacha', args);
+          const { data, error } = await sb.rpc('pull_character_gacha', { p_count: count });
           if (error) throw error;
           const results = data.items.map((result) => ({ ...result, item: byCode.get(result.code) }));
           const best = ['SSR', 'SR', 'R', 'N'].find((r) => results.some((x) => x.rarity === r)) || 'N';
@@ -174,21 +170,20 @@ export async function render(app) {
   if (isCurrent()) await draw();
 }
 
-// レア度ごとの中身（持っていないものはうすく表示）
+// レア度ごとのキャラ
 function rarityList(r, items, owned, rates, eq) {
   const list = items.filter((i) => i.rarity === r);
   const got = list.filter((i) => owned.has(i.code)).length;
   openSheet(html`
     <div class="rar-sheet">
-      <h3>${rarityTag(r)} のアイテム <span class="muted small">${got} / ${list.length}種類</span></h3>
-      <p class="muted small">${r}が出る確率は ${rates[r] ?? 0}%。その中で、どのアイテムも同じ確率で出ます。色がうすいものはまだ持っていません。</p>
+      <h3>${rarityTag(r)} ${TIER_LABEL[r]} <span class="muted small">${got} / ${list.length}種類</span></h3>
+      <p class="muted small">${r}が出る確率は ${rates[r] ?? 0}%。その中で、どのキャラも同じ確率で出ます。</p>
       <div class="rar-grid">
         ${list.map((i) => html`
           <div class="rar-item ${owned.has(i.code) ? 'own' : ''}">
             <div class="rar-prev">${itemPreview(i, eq, 56)}</div>
             <div class="rar-name">${i.name}</div>
-            <div class="rar-cat">${CAT_LABEL[i.category] || ''}</div>
-            ${owned.has(i.code) ? html`<span class="own-mark">持っている</span>` : ''}
+            ${owned.has(i.code) ? html`<span class="own-mark">持っている</span>` : html`<span class="rar-cat">未入手</span>`}
           </div>`)}
       </div>
     </div>`);
@@ -207,9 +202,7 @@ function showResult(results, best) {
           ${r.dup ? html`<span class="muted small">かぶり +10pt</span>` : html`<span class="new-tag">NEW</span>`}
         </div>`)}
     </div>
-    <p class="muted small center">${results.some((r) => r.item?.category === 'text_style')
-      ? '文字は「きせかえ」の「投稿の文字」から装備できます。'
-      : '当たったアイテムは「きせかえ」でつけられます。'}</p>
+    <p class="muted small center">当たったキャラは「きせかえ」の「スキン」からアイコンに設定できます。</p>
     <div class="row" style="justify-content:center"><a class="btn" href="#/dressup">きせかえでつける</a></div>`,
   (body, close) => body.querySelectorAll('a').forEach((a) => { a.addEventListener('click', close); }));
 }

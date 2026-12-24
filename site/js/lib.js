@@ -4,6 +4,12 @@ import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { AVATAR_SKINS as BASE_SKINS } from './avatar-skins.js';
 import { EXTRA_COLORS, EXTRA_BGS, EXTRA_FRAMES, EXTRA_OUTFITS, EXTRA_SKINS } from './avatar-extra.js';
 const AVATAR_SKINS = { ...BASE_SKINS, ...EXTRA_SKINS };
+const CHARACTER_SKINS = new Set([
+  'character_calico', 'character_shiba', 'character_sparrow', 'character_onigiri',
+  'character_red-panda', 'character_capybara', 'character_king-penguin', 'character_pudding',
+  'character_shoebill', 'character_fennec', 'character_axolotl', 'character_dumbo-octopus',
+  'character_pangolin', 'character_leafy-seadragon', 'character_saiga', 'character_aye-aye',
+]);
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -219,6 +225,11 @@ const own = (obj, key) => typeof key === 'string' && Object.hasOwn(obj, key);
 let svgSeq = 0;
 
 export function avatarSVG(eq = {}, size = 40) {
+  if (CHARACTER_SKINS.has(eq?.avatar_skin)) {
+    return html`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+      <image href="img/gacha-characters/${eq.avatar_skin}.png" width="100" height="100"/>
+    </svg>`;
+  }
   const id = 'av' + (++svgSeq);
   const skin = Object.hasOwn(AVATAR_SKINS, eq.avatar_skin) ? AVATAR_SKINS[eq.avatar_skin] : null;
   if (skin?.shape) return raw(`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${skin.shape}</svg>`);
@@ -333,6 +344,7 @@ export function rarityTag(r) { return RARITIES.includes(r) ? html`<span class="r
 // アイテムの見た目（ショップ・ガチャ・持ち物で使う）
 export function itemPreview(item, eq = {}, size = 64) {
   if (!item) return '';
+  if (item.category === 'character_skin') return avatarSVG({ ...eq, avatar_skin: item.code }, size);
   if (item.category === 'text_style') {
     return html`<span class="preview-text ${textClass({ equipped: { text_style: item.code } })}">こんにちは！</span>`;
   }
