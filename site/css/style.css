@@ -674,13 +674,9 @@ a.user-chip:hover .nick { text-decoration: underline; }
 .photo-btn:hover { background: var(--sun-pale); }
 .reply-form .photo-btn { margin: 6px 0; }
 .reply-form .photo-preview { margin-bottom: 8px; }
-/* 写真を小さめに（タイムライン・返信は 320×200 にそろえる／投稿のページは最大 480×420） */
-.post-photo { width: 100%; max-width: 320px; height: 200px; max-height: none; object-fit: cover; }
-.post-photo.big { width: auto; max-width: min(100%, 480px); height: auto; max-height: 420px; object-fit: contain; }
-@media (max-width: 400px) { .post-photo { height: 170px; } }
-/* さらに小さめに */
-.post-photo { max-width: 240px; height: 160px; }
-.talk-thread-reply .post-photo { max-width: 200px; height: 140px; }
-.post-photo.big { max-width: min(100%, 360px); max-height: 320px; height: auto; }
-@media (max-width: 400px) { .post-photo { height: 150px; } .talk-thread-reply .post-photo { height: 130px; } }
-.post-photo.big { max-width: min(100%, 300px); max-height: 280px; }
+/* 写真の大きさ：スマホは横いっぱい（前と同じ）、パソコンだけ小さめにそろえる */
+@media (min-width: 1000px) {
+  .post-photo { width: 100%; max-width: 240px; height: 160px; max-height: none; object-fit: cover; }
+  .talk-thread-reply .post-photo { max-width: 200px; height: 140px; }
+  .post-photo.big { width: auto; max-width: min(100%, 300px); height: auto; max-height: 280px; object-fit: contain; }
+}
