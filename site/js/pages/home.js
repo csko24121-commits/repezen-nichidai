@@ -1,59 +1,125 @@
-import { sb, html, mount, icon, myPostableBoards } from '../lib.js';
+// ホーム：Twitterのように投稿が並ぶ。右（スマホは右上）の掲示板を押すと、このページのまま切り替わる
+import { sb, html, mount, icon, myPostableBoards, allBoard, askSheet, showError, busy, recentBoards, rememberBoard } from '../lib.js';
 import { currentTerm } from './timetable.js';
-import { bindTimelineComposer, renderTimeline } from './questions.js';
+import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 
-export { destroy } from './questions.js';
+let current = null;        // いま表示している掲示板 { id, name }。null は「全体」
+let closeSheet = null;
+let boardList = null;      // 掲示板の一覧（読み込みは1回だけ）
+
+export function destroy() {
+  closeSheet?.();
+  closeSheet = null;
+  destroyTimeline();
+}
 
 export async function render(app) {
-  // Twitterのように、開いたらすぐ投稿が並ぶ。掲示板・検索は右側（スマホでは右上）に小さく置く
+  boardList = null;
   mount(app, html`
     <div class="home-x">
       <div class="home-x-main">
         <div class="home-x-tools">
+          <div class="home-x-head" data-home-head></div>
           <a class="home-x-tool" href="#/questions" aria-label="投稿を検索">${icon('search', 18)}</a>
           <details class="home-x-boards" data-home-menu>
             <summary class="home-x-tool">掲示板</summary>
-            <div class="home-x-panel"><div data-home-boards></div><a class="chip" href="#/courses">授業の掲示板をさがす</a></div>
+            <div class="home-x-panel" data-home-boards></div>
           </details>
         </div>
         <div id="home-stream"></div>
       </div>
       <aside class="home-x-side" aria-label="掲示板と検索">
-        <a class="home-x-search" href="#/questions">${icon('search', 18)}<span>投稿を検索</span></a>
-        <section class="home-x-card">
-          <h3>掲示板</h3>
-          <div class="home-x-list" data-home-side-boards><p class="muted small" role="status">掲示板を読み込み中…</p></div>
-          <a class="home-x-more" href="#/courses">授業の掲示板をさがす</a>
-        </section>
+        <a class="home-x-search" href="#/questions">${icon('search', 16)}<span>投稿を検索</span></a>
+        <div class="home-x-head" data-home-head></div>
+        <section class="home-x-card" data-home-boards></section>
       </aside>
       <button class="btn home-compose" id="home-compose" type="button" aria-label="投稿する">
         ${icon('plus', 26)}
       </button>
     </div>`);
 
-  bindTimelineComposer(app.querySelector('#home-compose'));
+  const compose = app.querySelector('#home-compose');
+  compose.onclick = () => busy(compose, async () => {
+    try {
+      // いま見ている掲示板に投稿する（全体なら全体）
+      const board = current || await allBoard();
+      if (!compose.isConnected) return;
+      destroy();
+      closeSheet = askSheet([board], board.id, undefined, { chooseCategory: false });
+    } catch (error) { showError(error); }
+  });
+
+  app.querySelectorAll('[data-home-boards]').forEach((box) => {
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-board]');
+      if (!b) return;
+      e.preventDefault();
+      select(app, b.dataset.board === 'all' ? null : { id: Number(b.dataset.board), name: b.dataset.name });
+    });
+  });
+  app.querySelectorAll('[data-home-head]').forEach((head) => {
+    head.addEventListener('click', (e) => { if (e.target.closest('[data-board="all"]')) select(app, null); });
+  });
   const menu = app.querySelector('[data-home-menu]');
-  const browse = menu.querySelector('[data-home-boards]');
-  menu.ontoggle = () => {
-    if (menu.open && !browse.hasChildNodes()) showBoards(browse);
-  };
-  const side = app.querySelector('.home-x-side');
-  const tasks = [renderTimeline(app.querySelector('#home-stream'))];
-  // パソコンの幅のときだけ、右側の一覧を読み込む
-  if (getComputedStyle(side).display !== 'none') tasks.push(showBoards(side.querySelector('[data-home-side-boards]')));
-  await Promise.all(tasks);
+  menu.ontoggle = () => { if (menu.open) drawBoards(app); };
+
+  drawHead(app);
+  await Promise.all([showTimeline(app), drawBoards(app)]);
 }
 
-async function showBoards(container) {
-  mount(container, html`<p class="muted small" role="status">掲示板を読み込み中…</p>`);
+async function select(app, board) {
+  current = board;
+  if (board) rememberBoard(board);
+  app.querySelector('[data-home-menu]').open = false;
+  window.scrollTo(0, 0);
+  drawHead(app);
+  drawBoards(app);
+  await showTimeline(app);
+}
+
+function drawHead(app) {
+  app.querySelectorAll('[data-home-head]').forEach((head) => mount(head, current
+    ? html`<button type="button" class="home-x-back" data-board="all">${icon('back', 16)} 全体</button><b class="home-x-title">${current.name}</b>`
+    : ''));
+}
+
+async function showTimeline(app) {
+  const stream = app.querySelector('#home-stream');
+  // 切り替えるたびに新しい入れ物を使う（前の読み込みが後から上書きしないように）
+  const box = document.createElement('div');
+  stream.replaceChildren(box);
+  await renderTimeline(box, '', current ? { boardId: current.id } : {});
+}
+
+async function drawBoards(app) {
+  const boxes = [...app.querySelectorAll('[data-home-boards]')].filter((b) => b.isConnected);
+  if (!boardList) {
+    boxes.forEach((b) => mount(b, html`<p class="muted small" role="status">掲示板を読み込み中…</p>`));
+    boardList = loadBoards();
+  }
+  let boards;
+  try { boards = await boardList; } catch (e) {
+    boards = [];
+    console.warn(e);
+  }
+  const recent = recentBoards().filter((r) => boards.some((b) => b.id === r.id));
+  const item = (b) => html`<button type="button" class="home-x-item ${current?.id === b.id ? 'on' : ''}" data-board="${b.id}" data-name="${b.name}">${b.name}</button>`;
+  boxes.forEach((box) => mount(box, html`
+    ${recent.length ? html`
+      <h3 class="home-x-h">最近見た掲示板</h3>
+      <div class="home-x-list">${recent.map(item)}</div>` : ''}
+    <h3 class="home-x-h">掲示板</h3>
+    <div class="home-x-list">
+      <button type="button" class="home-x-item ${current ? '' : 'on'}" data-board="all">全体（ホーム）</button>
+      ${boards.map(item)}
+    </div>
+    <a class="home-x-more" href="#/courses">授業の掲示板をさがす</a>`));
+}
+
+async function loadBoards() {
   const [general, courses] = await Promise.allSettled([myPostableBoards(), courseBoards()]);
-  if (!container.isConnected) return;
-  // 「全体」はホームのタイムラインそのものなので、一覧には出さない
-  const boards = [...(general.value || []).filter((board) => board.kind !== 'all'), ...(courses.value || [])];
-  mount(container, html`
-    ${boards.map((board) => html`<a class="chip" href="#/b/${board.id}">${board.name}</a>`)}
-    ${general.status === 'rejected' ? html`<p class="muted small" role="status">掲示板を読み込めませんでした。</p>` : ''}
-  `);
+  return [...(general.value || []).filter((board) => board.kind !== 'all'), ...(courses.value || [])]
+    .map((b) => ({ id: b.id, name: b.name }));
 }
 
 async function courseBoards() {

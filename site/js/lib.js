@@ -513,3 +513,16 @@ export async function allBoard() {
   allBoardCache = { id: data.id, name: '全体' };
   return allBoardCache;
 }
+
+// 最近開いた掲示板（このブラウザだけに保存。ホームの「最近見た掲示板」に使う）
+const recentKey = () => 'recentBoards:' + (state.me?.id || '');
+export function recentBoards() {
+  try { const list = JSON.parse(localStorage.getItem(recentKey()) || '[]'); return Array.isArray(list) ? list : []; } catch { return []; }
+}
+export function rememberBoard(board) {
+  if (!board?.id || !board.name) return;
+  try {
+    const list = [{ id: Number(board.id), name: String(board.name) }, ...recentBoards().filter((b) => b.id !== Number(board.id))].slice(0, 5);
+    localStorage.setItem(recentKey(), JSON.stringify(list));
+  } catch { /* 保存できない環境では何もしない */ }
+}

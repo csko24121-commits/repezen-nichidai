@@ -60,13 +60,13 @@ export function bindTimelineComposer(ask, draft) {
   });
 }
 
-export async function renderTimeline(container, query = '') {
+export async function renderTimeline(container, query = '', opts = {}) {
   const userId = state.me.id;
   const path = location.hash;
   const isCurrent = () => container.isConnected && location.hash === path && state.me?.id === userId;
   mount(container, html`<p class="talk-notice" role="status">投稿を読み込み中…</p>`);
   try {
-    await loadTimeline(container, query, userId, isCurrent);
+    await loadTimeline(container, query, userId, isCurrent, opts);
   } catch (error) {
     if (!isCurrent()) return;
     showError(error);
@@ -74,9 +74,12 @@ export async function renderTimeline(container, query = '') {
   }
 }
 
-async function loadTimeline(container, query, userId, isCurrent) {
+async function loadTimeline(container, query, userId, isCurrent, opts = {}) {
   // タイムライン＝「全体」の掲示板。学部・学科・授業・サークルの投稿はそれぞれの掲示板だけに出す
-  const posts = sb.from('threads').select(TIMELINE_COLUMNS).eq('boards.kind', 'all');
+  // opts.boardId があれば、その掲示板の投稿だけ（ホームで掲示板を切り替えたとき）
+  const posts = opts.boardId
+    ? sb.from('threads').select(TIMELINE_COLUMNS).eq('board_id', opts.boardId)
+    : sb.from('threads').select(TIMELINE_COLUMNS).eq('boards.kind', 'all');
   const request = applyTalkSearch(posts, query);
   const { data: threads, error } = await request.order('created_at', { ascending: false })
     .order('id', { ascending: false }).limit(100);

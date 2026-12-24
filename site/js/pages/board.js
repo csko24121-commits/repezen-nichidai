@@ -1,4 +1,4 @@
-import { sb, state, html, mount, icon, getProfiles, showError, THREAD_COLS, threadRow, askSheet, allBoard, go } from '../lib.js';
+import { sb, state, html, mount, icon, getProfiles, showError, THREAD_COLS, threadRow, askSheet, allBoard, go, rememberBoard } from '../lib.js';
 
 const KIND_LABEL = { all: 'みんなの掲示板', faculty: '学部の掲示板', department: '学科の掲示板', course: '授業の掲示板', circle: 'サークルの掲示板' };
 
@@ -39,6 +39,7 @@ export async function render(app, id) {
     mount(app, html`<div class="card center"><p>この掲示板は見られません（所属している人だけが見られる設定かもしれません）。</p><a class="btn" href="#/">ホームへ</a></div>`);
     return;
   }
+  rememberBoard({ id: board.id, name: board.name });
 
   const draw = async () => {
     let q = applyStatus(sb.from('threads').select(THREAD_COLS).eq('board_id', boardId), status);

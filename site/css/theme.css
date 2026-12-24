@@ -211,24 +211,39 @@ a.home-x-tool { padding: 0; width: 36px; }
 .home-x .talk-post .talk-action { min-height: 36px; min-width: 44px; font-size: .78rem; }
 .home-x .talk-notice, .home-x .talk-empty { padding: 10px 14px; }
 
-/* パソコン：右側に「検索」と「掲示板」 */
+/* 掲示板の切り替え・最近見た掲示板 */
+.home-x-tools .home-x-head { margin-right: auto; min-width: 0; }
+.home-x-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.home-x-head:empty { display: none; }
+.home-x-back {
+  display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 0 10px; flex: none;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--sun-deep); font-weight: 700; font-size: .82rem; cursor: pointer;
+}
+.home-x-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-x-h { margin: 6px 0 4px; font-size: .78rem; color: var(--muted); font-weight: 700; }
+.home-x-h:first-child { margin-top: 0; }
+.home-x-list { display: flex; flex-direction: column; }
+.home-x-item {
+  display: block; width: 100%; padding: 8px 8px; border: 0; border-radius: 8px; background: none;
+  text-align: left; color: var(--ink); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.home-x-item:hover { background: var(--sun-pale); }
+.home-x-item.on { background: var(--sun-soft); color: var(--sun-deep); }
+.home-x-more { display: inline-block; margin-top: 6px; font-size: .82rem; font-weight: 700; }
+
+/* パソコン：余白をなくし、投稿：掲示板 ＝ 5：1 */
 @media (min-width: 1000px) {
-  .home-x { display: grid; grid-template-columns: minmax(0, 600px) 300px; gap: 28px; justify-content: center; align-items: start; }
+  body.authed[data-page="home"] main { max-width: none; margin-left: var(--side-w); margin-right: 0; padding: 12px 12px 40px; }
+  .home-x { display: grid; grid-template-columns: minmax(0, 5fr) minmax(170px, 1fr); gap: 12px; align-items: start; }
   .home-x-main { max-width: none; margin: 0; }
   .home-x-tools { display: none; }
-  .home-x-side { display: flex; flex-direction: column; gap: 12px; position: sticky; top: calc(var(--top-h) + 20px); }
+  .home-x-side { display: flex; flex-direction: column; gap: 8px; position: sticky; top: calc(var(--top-h) + 12px); }
+  .home-x-side .home-x-head { flex-wrap: wrap; }
   .home-x-search {
-    display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px;
-    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: .86rem;
   }
   .home-x-search:hover { text-decoration: none; border-color: var(--sun); color: var(--sun-deep); }
-  .home-x-card { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
-  .home-x-card h3 { margin: 0 0 8px; font-size: 1.05rem; }
-  .home-x-list { display: flex; flex-direction: column; }
-  .home-x-list .chip {
-    display: block; margin: 0; padding: 9px 4px; border: 0; border-bottom: 1px solid var(--line);
-    border-radius: 0; background: none; color: var(--ink); font-weight: 600; white-space: normal;
-  }
-  .home-x-list .chip:hover { background: var(--sun-pale); text-decoration: none; }
-  .home-x-more { display: inline-block; margin-top: 10px; font-size: .88rem; font-weight: 700; }
+  .home-x-card { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 }
