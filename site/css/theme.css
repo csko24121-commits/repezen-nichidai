@@ -247,3 +247,39 @@ a.home-x-tool { padding: 0; width: 36px; }
   .home-x-search:hover { text-decoration: none; border-color: var(--sun); color: var(--sun-deep); }
   .home-x-card { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
 }
+
+/* ぺぜまる */
+.mascot-cut {
+  display: block;
+  flex: none;
+  width: auto;
+  height: 54px;
+  object-fit: contain;
+  pointer-events: none;
+}
+#topbar { gap: 8px; }
+#topbar .brand { min-width: 0; gap: 6px; }
+#topbar .brand span { white-space: nowrap; }
+#topbar .brand .mascot-cut {
+  height: clamp(54px, 16vw, 69px);
+  margin-bottom: -12px;
+}
+#topbar .points-chip { flex: none; }
+
+.peze-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.peze-profile { height: 44px; }
+.connect-random-art .mascot-cut { height: clamp(76px, 20vw, 120px); }
+.peze-home-mobile { height: 34px; }
+.home-x-head:empty + .peze-home-mobile { margin-right: auto; }
+.peze-home-desktop { align-self: center; height: 52px; }
+
+@media (max-width: 360px) {
+  #topbar { padding-inline: 8px; }
+  #topbar .brand { font-size: 1rem; }
+  #topbar .points-chip { padding-inline: 6px; }
+}

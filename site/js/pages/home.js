@@ -1,5 +1,5 @@
 // ホーム：Twitterのように投稿が並ぶ。右（スマホは右上）の掲示板を押すと、このページのまま切り替わる
-import { sb, html, mount, icon, myPostableBoards, allBoard, askSheet, showError, busy, recentBoards, rememberBoard } from '../lib.js';
+import { mascotCut, sb, html, mount, icon, myPostableBoards, allBoard, askSheet, showError, busy, recentBoards, rememberBoard } from '../lib.js';
 import { currentTerm } from './timetable.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 
@@ -20,6 +20,7 @@ export async function render(app) {
       <div class="home-x-main">
         <div class="home-x-tools">
           <div class="home-x-head" data-home-head></div>
+          ${mascotCut('home', 'peze-home-mobile')}
           <a class="home-x-tool" href="#/questions" aria-label="投稿を検索">${icon('search', 18)}</a>
           <details class="home-x-boards" data-home-menu>
             <summary class="home-x-tool">掲示板</summary>
@@ -31,6 +32,7 @@ export async function render(app) {
       <aside class="home-x-side" aria-label="掲示板と検索">
         <a class="home-x-search" href="#/questions">${icon('search', 16)}<span>投稿を検索</span></a>
         <div class="home-x-head" data-home-head></div>
+        ${mascotCut('home', 'peze-home-desktop')}
         <section class="home-x-card" data-home-boards></section>
       </aside>
       <button class="btn home-compose" id="home-compose" type="button" aria-label="投稿する">

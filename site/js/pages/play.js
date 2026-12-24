@@ -1,5 +1,5 @@
 // あそぶ：ガチャ・ショップ・きせかえ への入り口
-import { state, html, mount, icon, avatarSVG, nameClass } from '../lib.js';
+import { mascotCut, state, html, mount, icon, avatarSVG, nameClass } from '../lib.js';
 import { GACHA_COST } from './gacha.js';
 
 let removeWalletListener;
@@ -13,7 +13,7 @@ export async function render(app) {
   const userId = state.me.id;
   mount(app, html`
     <div class="play-hub">
-      <div class="page-head"><h2>あそぶ</h2></div>
+      <div class="page-head peze-page-head"><h2>あそぶ</h2>${mascotCut('play')}</div>
 
       <section class="card play-me" data-play-me></section>
 

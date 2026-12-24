@@ -1,4 +1,4 @@
-import { sb, state, html, mount, icon, showError, busy, openSheet, go, toast, confirmBox } from '../lib.js';
+import { mascotCut, sb, state, html, mount, icon, showError, busy, openSheet, go, toast, confirmBox } from '../lib.js';
 import { searchCourses, createCourse, boardIdForCourse } from './courses.js';
 
 const DAYS = ['月', '火', '水', '木', '金', '土'];
@@ -26,7 +26,7 @@ export async function render(app) {
     const at = (d, p) => entries.find((e) => e.day === d && e.period === p);
 
     mount(app, html`
-      <div class="page-head"><h2>時間割</h2></div>
+      <div class="page-head peze-page-head"><h2>時間割</h2>${mascotCut('timetable')}</div>
       <div class="toolbar">
         <select id="year">${[view.year - 1, view.year, view.year + 1].map((y) => html`<option ${y === view.year ? 'selected' : ''}>${y}</option>`)}</select>
         <div class="seg">

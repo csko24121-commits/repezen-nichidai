@@ -1,4 +1,4 @@
-import { sb, state, html, mount, avatarSVG, nameClass, icon, getProfiles, timeAgo, facultyName, departmentName, xpBar, userChip } from '../lib.js';
+import { mascotCut, sb, state, html, mount, avatarSVG, nameClass, icon, getProfiles, timeAgo, facultyName, departmentName, xpBar, userChip } from '../lib.js';
 
 export async function render(app) {
   const me = state.me;
@@ -11,6 +11,7 @@ export async function render(app) {
   mount(app, html`
     <div class="page-head me-toolbar">
       <h2>マイページ</h2>
+      ${mascotCut('profile', 'peze-profile')}
       <a class="btn small ghost" href="#/settings">設定</a>
     </div>
     <section class="card me-head">

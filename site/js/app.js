@@ -1,5 +1,5 @@
 // 画面の切り替え（ルーター）とログインの確認
-import { sb, state, loadMe, loadMasters, html, mount, icon, mascot, showError, go, openSheet, levelFromXp } from './lib.js';
+import { sb, state, loadMe, loadMasters, html, mount, icon, mascotCut, showError, go, openSheet, levelFromXp } from './lib.js';
 import { APP_NAME } from './config.js';
 import * as login from './pages/login.js';
 import * as onboarding from './pages/onboarding.js';
@@ -61,7 +61,7 @@ const app = document.getElementById('app');
 function renderChrome(path) {
   const loggedIn = !!(state.me && state.me.nickname && state.me.terms_agreed_at && !state.me.is_banned);
   mount(document.getElementById('topbar'), html`
-    <a class="brand" href="#/">${mascot(34, 'brand-mascot')}<span>${APP_NAME}</span></a>
+    <a class="brand" href="#/">${mascotCut('header')}<span>${APP_NAME}</span></a>
     ${loggedIn ? html`<a class="points-chip" href="#/play" title="レベルとポイント"><span class="lv">Lv${levelFromXp(state.me.xp)}</span>${icon('star', 16)}<span>${state.me.points}</span>pt</a>` : ''}`);
   document.body.classList.toggle('authed', loggedIn);
   const tabbar = document.getElementById('tabbar');

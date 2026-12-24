@@ -1,5 +1,5 @@
 // つながる：同期ルーム（同じ学科×入学年度）・自己紹介カード
-import { sb, state, html, mount, icon, showError, busy, openSheet, toast, go, avatarSVG, loadMe, confirmBox } from '../lib.js';
+import { mascotCut, sb, state, html, mount, icon, showError, busy, openSheet, toast, go, avatarSVG, loadMe, confirmBox } from '../lib.js';
 
 export const PREFS = ['北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県', '茨城県', '栃木県', '群馬県', '埼玉県', '千葉県',
   '東京都', '神奈川県', '新潟県', '富山県', '石川県', '福井県', '山梨県', '長野県', '岐阜県', '静岡県', '愛知県', '三重県', '滋賀県',
@@ -168,9 +168,7 @@ export async function render(app) {
       <div class="page-head"><h2>つながる</h2></div>
       <section class="connect-random" aria-labelledby="connect-random-title">
         <div class="connect-random-art" aria-hidden="true">
-          ${avatarSVG({ avatar_skin: 'skin_animal_rabbit' }, 60)}
-          <span>${icon('chat', 24)}</span>
-          ${avatarSVG({ avatar_skin: 'skin_animal_fox' }, 60)}
+          ${mascotCut('connect')}
         </div>
         <div class="connect-random-main">
           <h3 id="connect-random-title">ランダムチャット</h3>
@@ -229,4 +227,3 @@ async function renderCohort(body, me, isCurrent, redraw) {
   const all = body.querySelector('#all-people');
   if (all) all.onclick = () => peopleSheet(cohort.id, cohort.name);
 }
-

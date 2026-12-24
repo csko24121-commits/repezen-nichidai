@@ -390,6 +390,10 @@ export function icon(name, size = 20) {
 }
 
 // マスコットのうさぎ（画像は img/ にある固定のファイル。ユーザーの文字は入らない）
+export function mascotCut(pose, cls = '') {
+  return html`<img class="mascot-cut ${cls}" src="img/peze-${pose}.png" alt="" decoding="async">`;
+}
+
 export function mascot(height = 32, cls = '') {
   const src = height > 80 ? 'img/usagi.webp' : 'img/usagi-small.png';
   return raw(`<img class="mascot ${cls}" src="${src}" alt="" height="${height}" style="height:${height}px;width:auto" decoding="async">`);
