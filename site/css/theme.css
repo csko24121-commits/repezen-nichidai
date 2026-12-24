@@ -314,3 +314,7 @@ a.home-x-tool { padding: 0; width: 36px; }
 .home-x-form input, .home-x-form select {
   width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font: inherit; font-size: .84rem;
 }
+@media (min-width: 1000px) {
+  /* 右の欄が右下の＋ボタンにかぶらないように（低い画面では欄の中をスクロール） */
+  .home-x-side { max-height: calc(100vh - var(--top-h) - 110px); overflow-y: auto; }
+}
