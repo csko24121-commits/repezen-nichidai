@@ -274,3 +274,15 @@
 }
 @keyframes gfx-ring { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
 .gfx-reduced .gfx-hold span.pop::after { display: none; }
+/* うさぎのマスコット */
+.gfx-orb-face .gfx-mascot { width: 92% !important; height: auto !important; margin-top: 18%; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .35)); }
+.gfx-orb-face { width: 100%; display: grid; place-items: center; }
+.gfx-cutin-face .gfx-mascot { width: clamp(110px, 34vw, 280px) !important; height: auto !important; }
+.gfx-hand { width: min(86vw, 420px); aspect-ratio: 640 / 331; }
+.gfx-orb.burst .gfx-mascot { opacity: .9; }
+.gfx-cutin-face .gfx-mascot { width: clamp(84px, 24vw, 230px) !important; }
+.gfx-orb-face .gfx-mascot { margin-top: 10%; }
+/* カットインの帯：画面の中央に中身がくるように固定（はみ出し防止） */
+.gfx-cutin-band { position: absolute; left: -20vw; top: 50%; margin-top: calc(min(38vh, 260px) / -2); }
+.gfx-cutin-text { font-size: clamp(1.5rem, 7.6vw, 5.2rem); }
+.gfx-cutin-face .gfx-mascot { width: clamp(100px, 30vw, 260px) !important; }

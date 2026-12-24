@@ -1,8 +1,8 @@
 // ガチャの演出（パチンコ風）：保留変化 → 予告 → 雷 → カットイン → 昇格（白→青→緑→紫→赤→金→虹）
-//   → 太陽の手が落ちてくる / 画面が真っ赤（激熱）/ PUSHボタン / 全回転 → 大当たり表示
+//   → うさぎが落ちてくる / 画面が真っ赤（激熱）/ PUSHボタン / 全回転 → 大当たり表示
 // 色の信頼度：紫・赤 = SR以上、金・虹 = SSR確定（色は本当の結果より上には上がらない）
 // 結果はサーバーで決まっている。ここは「見せ方」だけ。いつでもスキップできる。
-import { sunLogo, mount } from './lib.js';
+import { mascot, mount } from './lib.js';
 
 const LEVELS = [
   { key: 'white', name: '白' }, { key: 'blue', name: '青' }, { key: 'green', name: '緑' }, { key: 'purple', name: '紫' },
@@ -30,7 +30,7 @@ export function makePlan(best) {
   }
   // 保留変化：4つ目のランプの色が変わる（最終の色以下）
   p.hold = final >= 1 && chance(0.7) ? Math.max(1, final - (chance(0.5) ? 1 : 0)) : 0;
-  // 太陽の手が落ちてくる（途中で止まるガセもある）
+  // うさぎが落ちてくる（途中で止まるガセもある）
   p.hand = chance([0, 0.04, 0.06, 0.3, 0.45, 0.7, 0.8][final]) ? 'drop' : chance(final <= 2 ? 0.1 : 0) ? 'fake' : '';
   // 画面が真っ赤になる「激熱」
   p.red = chance([0, 0.03, 0.06, 0.35, 0.6, 0.8, 0.85][final]);
@@ -113,21 +113,8 @@ function boltPath() {
 }
 
 
-// 太陽のキャラの「手」（オリジナルの絵）
-const HAND_SVG = `<svg viewBox="0 0 200 240" width="100%" height="100%">
-  <defs><linearGradient id="gfxHandG" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFB238"/><stop offset="1" stop-color="#FF7A00"/></linearGradient></defs>
-  <g stroke="#FFD27A" stroke-width="9" stroke-linecap="round"><path d="M100 2v22M48 14l12 18M152 14l-12 18M20 40l20 10M180 40l-20 10"/></g>
-  <rect x="44" y="30" width="112" height="38" rx="14" fill="#FFD27A" stroke="#B34A00" stroke-width="5"/>
-  <path d="M40 66h120v70c0 12-6 20-14 22H54c-8-2-14-10-14-22z" fill="url(#gfxHandG)" stroke="#B34A00" stroke-width="6"/>
-  <g fill="url(#gfxHandG)" stroke="#B34A00" stroke-width="6">
-    <rect x="42" y="130" width="28" height="78" rx="14"/><rect x="72" y="134" width="28" height="98" rx="14"/>
-    <rect x="102" y="134" width="28" height="94" rx="14"/><rect x="132" y="128" width="26" height="72" rx="13"/>
-    <path d="M160 86c26 4 34 26 26 52-4 12-18 12-22 0l-6-22"/>
-  </g>
-  <circle cx="84" cy="96" r="6" fill="#2B2118"/><circle cx="116" cy="96" r="6" fill="#2B2118"/>
-  <path d="M86 112q14 12 28 0" stroke="#2B2118" stroke-width="5" fill="none" stroke-linecap="round"/>
-  <ellipse cx="70" cy="110" rx="9" ry="5" fill="#FF5C5C" opacity=".5"/><ellipse cx="130" cy="110" rx="9" ry="5" fill="#FF5C5C" opacity=".5"/>
-</svg>`;
+// 上から落ちてくる「うさぎ」
+const HAND_SVG = '<img src="img/usagi.webp" alt="" width="640" height="331" style="width:100%;height:auto">';
 
 // ---------- 本体 ----------
 export function playGachaFx(best, forcedPlan) {
@@ -158,8 +145,8 @@ export function playGachaFx(best, forcedPlan) {
       <button class="gfx-skip" type="button">スキップ ≫</button>
     </div>`;
   document.body.appendChild(el);
-  mount(el.querySelector('.gfx-orb-face'), sunLogo(64));
-  mount(el.querySelector('.gfx-cutin-face'), sunLogo(120));
+  mount(el.querySelector('.gfx-orb-face'), mascot(96, 'gfx-mascot'));
+  mount(el.querySelector('.gfx-cutin-face'), mascot(140, 'gfx-mascot'));
 
   const $ = (s) => el.querySelector(s);
   const orb = $('.gfx-orb');
@@ -217,7 +204,7 @@ export function playGachaFx(best, forcedPlan) {
     $('.gfx-step').textContent = '保留変化!'; $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
     await wait(900);
   };
-  // 太陽の手が落ちてくる（fake=途中で止まって戻る）
+  // うさぎが落ちてくる（fake=途中で止まって戻る）
   const hand = async (fake) => {
     const h = $('.gfx-hand');
     h.className = `gfx-hand ${fake ? 'fake' : 'drop'}`;

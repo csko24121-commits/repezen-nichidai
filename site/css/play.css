@@ -187,3 +187,5 @@
 .gh-blue { background: #2F7BE8; } .gh-green { background: #14A253; } .gh-purple { background: #7B2FD6; }
 .gh-red { background: #E0102E; } .gh-gold { background: #D99400; }
 .gh-rainbow { background: linear-gradient(90deg, #ff5c8a, #ffb238, #3cb371, #3d8bfd, #9b7bea); }
+.gacha-mascot { flex: none; width: 92px; display: grid; place-items: center; }
+.gacha-mascot .mascot { width: 92px !important; height: auto !important; }

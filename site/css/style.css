@@ -540,3 +540,5 @@ a.user-chip:hover .nick { text-decoration: underline; }
 .syl-note { line-height: 1.5; }
 .syl-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .clash { margin: 6px 0 10px; padding-left: 1.2em; }
+/* ヘッダーのうさぎ */
+.brand .brand-mascot { display: block; height: 34px; width: auto; margin: -4px 0; }

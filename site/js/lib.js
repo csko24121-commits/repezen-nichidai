@@ -382,6 +382,12 @@ export function icon(name, size = 20) {
   return raw(`<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`);
 }
 
+// マスコットのうさぎ（画像は img/ にある固定のファイル。ユーザーの文字は入らない）
+export function mascot(height = 32, cls = '') {
+  const src = height > 80 ? 'img/usagi.webp' : 'img/usagi-small.png';
+  return raw(`<img class="mascot ${cls}" src="${src}" alt="" height="${height}" style="height:${height}px;width:auto" decoding="async">`);
+}
+
 export function sunLogo(size = 28) {
   return raw(`<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#FFB238" stroke-width="7" stroke-linecap="round"><path d="M50 4v10M50 86v10M4 50h10M86 50h10M17 17l7 7M76 76l7 7M17 83l7-7M76 24l7-7"/></g><circle cx="50" cy="50" r="28" fill="#FF8A00"/><circle cx="41" cy="49" r="3.6" fill="#2B2118"/><circle cx="59" cy="49" r="3.6" fill="#2B2118"/><path d="M44 58 Q50 63 56 58" stroke="#2B2118" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`);
 }

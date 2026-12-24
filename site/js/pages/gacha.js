@@ -1,5 +1,5 @@
 // ガチャ（サイト内のポイントだけで引ける。お金はかからない）
-import { sb, state, html, mount, icon, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag } from '../lib.js';
+import { sb, state, html, mount, icon, mascot, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag } from '../lib.js';
 import { playGachaFx } from '../gacha-fx.js';
 
 const CAT_LABEL = { avatar_color: 'からだの色', avatar_outfit: 'アクセサリー', avatar_bg: '背景', avatar_frame: 'フレーム',
@@ -42,7 +42,7 @@ export async function render(app) {
         <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ガチャ</h2></div>
         <section class="card gacha-hero">
           <div class="gacha-hero-top">
-            <div class="gacha-capsules" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="gacha-mascot" aria-hidden="true">${mascot(64)}</div>
             <div>
               <b>着せ替えガチャ</b>
               <p class="small">アバターのスキン・アクセサリー・背景などが当たります。持っているものが出たら10pt返ってきます。</p>
@@ -90,7 +90,7 @@ export async function render(app) {
           <div class="gacha-hint">
             <b>演出のヒント</b>
             <p>色の順番：<span class="gh gh-blue">青</span>＜<span class="gh gh-green">緑</span>＜<span class="gh gh-purple">紫</span>＜<span class="gh gh-red">赤</span>＜<span class="gh gh-gold">金</span>＜<span class="gh gh-rainbow">虹</span></p>
-            <p>最後が紫・赤ならSR以上、金・虹ならSSR確定。「太陽の手」「激熱」「PUSHボタン」が出たらチャンス！</p>
+            <p>最後が紫・赤ならSR以上、金・虹ならSSR確定。「うさぎが落ちてくる」「激熱」「PUSHボタン」が出たらチャンス！</p>
           </div>
           <p class="muted small">同じレア度の中では、どのアイテムも同じ確率で出ます。色がうすいものはまだ持っていません。</p>
           <div class="rates">${order.map((r) => html`<div>${rarityTag(r)} <b>${rates[r] ?? 0}%</b></div>`)}</div>
