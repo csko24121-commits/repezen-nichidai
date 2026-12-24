@@ -3,8 +3,6 @@ import { sb, state, html, mount, avatarSVG, showError, busy, loadMe, toast, icon
 
 export const CATS = [
   ['avatar_skin', 'スキン'],
-  ['avatar_bg', '背景'],
-  ['avatar_frame', 'フレーム'],
   ['name_style', '名前の飾り'],
   ['text_style', '投稿の文字'],
 ];
@@ -94,7 +92,6 @@ function openItem(it, have, using, redraw) {
   const me = state.me;
   const cat = it.category;
   const short = Math.max(0, it.price - me.points);
-  const hiddenBySkin = cat.startsWith('avatar_') && cat !== 'avatar_skin' && me.equipped?.avatar_skin;
   closePreview?.();
   closePreview = openSheet(html`
     <div class="try">
@@ -113,7 +110,6 @@ function openItem(it, have, using, redraw) {
         <p class="try-price">${icon('star', 18)} ${it.price}pt</p>
         <button class="btn big" id="try-buy">${it.price}ptで買ってつける</button>
         <p class="muted small">買ったあとのポイント：${me.points - it.price}pt</p>`}
-      ${hiddenBySkin ? html`<p class="muted small">※いまはスキンをつけているので、このパーツは見えません（きせかえでスキンを「なし」にすると見えます）</p>` : ''}
     </div>`,
   (body, close) => {
     body.querySelectorAll('a').forEach((a) => a.addEventListener('click', close));

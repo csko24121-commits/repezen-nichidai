@@ -2,7 +2,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { AVATAR_SKINS as BASE_SKINS } from './avatar-skins.js';
-import { EXTRA_BGS, EXTRA_FRAMES, EXTRA_SKINS } from './avatar-extra.js';
+import { EXTRA_SKINS } from './avatar-extra.js';
 const AVATAR_SKINS = { ...BASE_SKINS, ...EXTRA_SKINS };
 const CHARACTER_SKINS = new Set([
   'character_calico', 'character_shiba', 'character_sparrow', 'character_onigiri',
@@ -236,16 +236,6 @@ export function avatarSVG(eq = {}, size = 40) {
   if (skin?.shape) return raw(`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${skin.shape}</svg>`);
   const [c1, c2] = skin?.colors || BASE_COLORS;
   let bg = `<rect width="100" height="100" rx="50" fill="#FFF3DC"/>`;
-  switch (eq.avatar_bg) {
-    case 'bg_sky': bg = `<defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED8FF"/><stop offset="1" stop-color="#E6F5FF"/></linearGradient></defs><rect width="100" height="100" rx="50" fill="url(#${id}b)"/><ellipse cx="24" cy="26" rx="12" ry="5" fill="#fff" opacity=".9"/><ellipse cx="78" cy="20" rx="9" ry="4" fill="#fff" opacity=".9"/>`; break;
-    case 'bg_sunset': bg = `<defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A8B"/><stop offset=".6" stop-color="#FFC371"/><stop offset="1" stop-color="#FFE29F"/></linearGradient></defs><rect width="100" height="100" rx="50" fill="url(#${id}b)"/>`; break;
-    case 'bg_night': bg = `<rect width="100" height="100" rx="50" fill="#232A4D"/><g fill="#FFF7C2"><circle cx="18" cy="24" r="1.6"/><circle cx="82" cy="18" r="1.3"/><circle cx="74" cy="34" r="1"/><circle cx="28" cy="80" r="1.2"/><circle cx="86" cy="70" r="1.5"/><circle cx="12" cy="56" r="1"/></g>`; break;
-    case 'bg_sakura': bg = `<rect width="100" height="100" rx="50" fill="#FFE6EE"/><g fill="#FF9FBF" opacity=".85"><ellipse cx="18" cy="22" rx="4" ry="2.4" transform="rotate(-30 18 22)"/><ellipse cx="84" cy="28" rx="4" ry="2.4" transform="rotate(20 84 28)"/><ellipse cx="14" cy="72" rx="3.4" ry="2" transform="rotate(40 14 72)"/><ellipse cx="86" cy="78" rx="4" ry="2.4" transform="rotate(-15 86 78)"/></g>`; break;
-    case 'bg_campus': bg = `<rect width="100" height="100" rx="50" fill="#CDEBFF"/><path d="M8 78h84v10a50 50 0 0 1-84 0z" fill="#9BDB7A"/><g fill="#F4EFE6" stroke="#C9BBA9" stroke-width="1"><rect x="14" y="52" width="22" height="26"/><rect x="62" y="48" width="24" height="30"/><path d="M40 78V40l10-8 10 8v38z"/></g><circle cx="50" cy="44" r="3" fill="#FFB238"/>`; break;
-    case 'bg_ocean': bg = `<defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FD3FF"/><stop offset="1" stop-color="#1E7FC0"/></linearGradient></defs><rect width="100" height="100" rx="50" fill="url(#${id}b)"/><path d="M4 70q12-6 24 0t24 0 24 0 24 0" stroke="#fff" stroke-width="2" fill="none" opacity=".7"/><path d="M8 82q12-6 24 0t24 0 24 0" stroke="#fff" stroke-width="2" fill="none" opacity=".5"/>`; break;
-    case 'bg_aurora': bg = `<defs><linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4CD07D"/><stop offset=".5" stop-color="#3D8BFD"/><stop offset="1" stop-color="#9B7BEA"/></linearGradient></defs><rect width="100" height="100" rx="50" fill="#141A38"/><path d="M0 40q25-22 50-4t50-8v30q-25 10-50-2T0 64z" fill="url(#${id}b)" opacity=".75"/><g fill="#FFF7C2"><circle cx="20" cy="16" r="1.4"/><circle cx="78" cy="14" r="1.2"/><circle cx="86" cy="80" r="1.4"/></g>`; break;
-  }
-  if (own(EXTRA_BGS, eq.avatar_bg)) bg = `<defs><clipPath id="${id}c"><circle cx="50" cy="50" r="50"/></clipPath></defs><g clip-path="url(#${id}c)">${EXTRA_BGS[eq.avatar_bg].replaceAll('__ID__', id)}</g>`;
   const body = `<defs><radialGradient id="${id}g" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient></defs>
     <circle cx="50" cy="56" r="30" fill="url(#${id}g)"/>
     <ellipse cx="39" cy="44" rx="7" ry="4" fill="#fff" opacity=".35"/>
@@ -255,18 +245,7 @@ export function avatarSVG(eq = {}, size = 40) {
     <path d="M45 64 Q50 69 55 64" stroke="#2B2118" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
   if (skin) bg = `<circle cx="50" cy="50" r="50" fill="${skin.background}"/>${skin.scenery}`;
   const outfit = skin?.outfit || '';
-  let frame = '';
-  switch (eq.avatar_frame) {
-    case 'fr_silver': frame = `<circle cx="50" cy="50" r="47" fill="none" stroke="#B8C1CC" stroke-width="5"/>`; break;
-    case 'fr_gold': frame = `<defs><linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE58A"/><stop offset=".5" stop-color="#E0A800"/><stop offset="1" stop-color="#FFF0B3"/></linearGradient></defs><circle cx="50" cy="50" r="47" fill="none" stroke="url(#${id}f)" stroke-width="5.5"/>`; break;
-    case 'fr_rainbow': frame = `<defs><linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5C8A"/><stop offset=".25" stop-color="#FFC233"/><stop offset=".5" stop-color="#4CD07D"/><stop offset=".75" stop-color="#3D8BFD"/><stop offset="1" stop-color="#9B7BEA"/></linearGradient></defs><circle cx="50" cy="50" r="47" fill="none" stroke="url(#${id}f)" stroke-width="6"/>`; break;
-    case 'fr_sakura': frame = `<circle cx="50" cy="50" r="47" fill="none" stroke="#FFB0C8" stroke-width="5"/><g fill="#FF7EA8"><circle cx="50" cy="3.5" r="3.5"/><circle cx="96.5" cy="50" r="3.5"/><circle cx="50" cy="96.5" r="3.5"/><circle cx="3.5" cy="50" r="3.5"/></g>`; break;
-    case 'fr_neon': frame = `<circle cx="50" cy="50" r="47" fill="none" stroke="#3CF0FF" stroke-width="7" opacity=".35"/><circle cx="50" cy="50" r="47" fill="none" stroke="#3CF0FF" stroke-width="3"/><circle cx="50" cy="50" r="47" fill="none" stroke="#fff" stroke-width="1"/>`; break;
-  }
-  if (own(EXTRA_FRAMES, eq.avatar_frame)) frame = EXTRA_FRAMES[eq.avatar_frame].replaceAll('__ID__', id);
-  if (skin) {
-    frame = `<circle cx="50" cy="50" r="47" fill="none" stroke="${skin.frame}" stroke-width="4"/>`;
-  }
+  const frame = skin ? `<circle cx="50" cy="50" r="47" fill="none" stroke="${skin.frame}" stroke-width="4"/>` : '';
   return raw(`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${bg}${body}${outfit}${frame}</svg>`);
 }
 

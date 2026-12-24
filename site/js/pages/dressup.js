@@ -31,8 +31,6 @@ export async function render(app) {
     const eq = me.equipped || {};
     const cat = selected;
     const list = mine.filter((i) => i.category === cat);
-    const canRemove = cat !== 'avatar_bg';
-    const isDefault = (it) => cat === 'avatar_bg' && !eq[cat] && it.code === 'bg_cream';
     const preview = (it) => {
       if (cat.startsWith('avatar_')) return itemPreview(it, eq, 60);
       if (cat === 'name_style') return html`<span class="preview-name nick ${it.code}">${me.nickname}</span>`;
@@ -60,18 +58,14 @@ export async function render(app) {
             return html`<button role="tab" aria-selected="${c === cat}" class="${c === cat ? 'on' : ''}" data-cat="${c}">${label}<span class="tab-count">${n}</span></button>`;
           })}
         </div>
-        ${cat.startsWith('avatar_') && cat !== 'avatar_skin' && eq.avatar_skin
-          ? html`<p class="dress-note">いまはスキンをつけているので、このパーツは見えません。「スキン」で「なし」にすると見えます。</p>` : ''}
-
         <div class="dress-grid">
-          ${canRemove ? html`
             <button type="button" class="dress-item ${!eq[cat] ? 'on' : ''}" data-code="">
               <span class="dress-prev">${cat.startsWith('avatar_') ? avatarSVG({ ...eq, avatar_skin: null, [cat]: null }, 60) : html`<span class="preview-text">ふつう</span>`}</span>
               <span class="dress-name">なし</span>
               ${!eq[cat] ? html`<span class="dress-check">${icon('star', 12)} つけている</span>` : ''}
-            </button>` : ''}
+            </button>
           ${list.map((it) => {
-            const on = eq[cat] === it.code || isDefault(it);
+            const on = eq[cat] === it.code;
             return html`
               <button type="button" class="dress-item ${on ? 'on' : ''}" data-code="${it.code}">
                 <span class="dress-prev">${preview(it)}</span>
