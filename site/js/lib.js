@@ -1,6 +1,7 @@
 // 共通で使う道具（データベース接続・安全な表示・アバターなど）
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { AVATAR_SKINS } from './avatar-skins.js';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -215,7 +216,8 @@ let svgSeq = 0;
 
 export function avatarSVG(eq = {}, size = 40) {
   const id = 'av' + (++svgSeq);
-  const [c1, c2] = COLORS[eq.avatar_color] || COLORS.col_sun;
+  const skin = Object.hasOwn(AVATAR_SKINS, eq.avatar_skin) ? AVATAR_SKINS[eq.avatar_skin] : null;
+  const [c1, c2] = skin?.colors || COLORS[eq.avatar_color] || COLORS.col_sun;
   let bg = `<rect width="100" height="100" rx="50" fill="#FFF3DC"/>`;
   switch (eq.avatar_bg) {
     case 'bg_sky': bg = `<defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED8FF"/><stop offset="1" stop-color="#E6F5FF"/></linearGradient></defs><rect width="100" height="100" rx="50" fill="url(#${id}b)"/><ellipse cx="24" cy="26" rx="12" ry="5" fill="#fff" opacity=".9"/><ellipse cx="78" cy="20" rx="9" ry="4" fill="#fff" opacity=".9"/>`; break;
@@ -233,7 +235,8 @@ export function avatarSVG(eq = {}, size = 40) {
     <circle cx="41.2" cy="54.8" r="1.1" fill="#fff"/><circle cx="61.2" cy="54.8" r="1.1" fill="#fff"/>
     <ellipse cx="33" cy="64" rx="4.5" ry="2.6" fill="#FF6B6B" opacity=".35"/><ellipse cx="67" cy="64" rx="4.5" ry="2.6" fill="#FF6B6B" opacity=".35"/>
     <path d="M45 64 Q50 69 55 64" stroke="#2B2118" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
-  const galaxy = eq.avatar_color === 'col_galaxy'
+  if (skin) bg = `<circle cx="50" cy="50" r="50" fill="${skin.background}"/>${skin.scenery}`;
+  const galaxy = !skin && eq.avatar_color === 'col_galaxy'
     ? `<g fill="#fff"><circle cx="34" cy="70" r="1.2"/><circle cx="66" cy="44" r="1"/><circle cx="62" cy="74" r="1.4"/><circle cx="44" cy="40" r=".9"/></g>` : '';
   let outfit = '';
   switch (eq.avatar_outfit) {
@@ -256,6 +259,10 @@ export function avatarSVG(eq = {}, size = 40) {
     case 'fr_rainbow': frame = `<defs><linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF5C8A"/><stop offset=".25" stop-color="#FFC233"/><stop offset=".5" stop-color="#4CD07D"/><stop offset=".75" stop-color="#3D8BFD"/><stop offset="1" stop-color="#9B7BEA"/></linearGradient></defs><circle cx="50" cy="50" r="47" fill="none" stroke="url(#${id}f)" stroke-width="6"/>`; break;
     case 'fr_sakura': frame = `<circle cx="50" cy="50" r="47" fill="none" stroke="#FFB0C8" stroke-width="5"/><g fill="#FF7EA8"><circle cx="50" cy="3.5" r="3.5"/><circle cx="96.5" cy="50" r="3.5"/><circle cx="50" cy="96.5" r="3.5"/><circle cx="3.5" cy="50" r="3.5"/></g>`; break;
     case 'fr_neon': frame = `<circle cx="50" cy="50" r="47" fill="none" stroke="#3CF0FF" stroke-width="7" opacity=".35"/><circle cx="50" cy="50" r="47" fill="none" stroke="#3CF0FF" stroke-width="3"/><circle cx="50" cy="50" r="47" fill="none" stroke="#fff" stroke-width="1"/>`; break;
+  }
+  if (skin) {
+    outfit = skin.outfit;
+    frame = `<circle cx="50" cy="50" r="47" fill="none" stroke="${skin.frame}" stroke-width="4"/>`;
   }
   return raw(`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${bg}${body}${galaxy}${outfit}${frame}</svg>`);
 }
@@ -318,7 +325,7 @@ export function rarityTag(r) { return RARITIES.includes(r) ? html`<span class="r
 // アイテムの見た目（ショップ・ガチャ・持ち物で使う）
 export function itemPreview(item, eq = {}, size = 64) {
   if (!item) return '';
-  if (item.category?.startsWith('avatar_')) return avatarSVG({ ...eq, [item.category]: item.code }, size);
+  if (item.category?.startsWith('avatar_')) return avatarSVG({ ...eq, avatar_skin: null, [item.category]: item.code }, size);
   if (item.category === 'furniture') return furnitureSVG(item.code, size);
   if (item.category === 'wall' && WALLS.includes(item.code)) return html`<span class="swatch ${item.code}"></span>`;
   if (item.category === 'floor' && FLOORS.includes(item.code)) return html`<span class="swatch ${item.code}"></span>`;
