@@ -286,3 +286,60 @@
 .gfx-cutin-band { position: absolute; left: -20vw; top: 50%; margin-top: calc(min(38vh, 260px) / -2); }
 .gfx-cutin-text { font-size: clamp(1.5rem, 7.6vw, 5.2rem); }
 .gfx-cutin-face .gfx-mascot { width: clamp(100px, 30vw, 260px) !important; }
+
+/* =====================================================================
+   演出を3倍くらい大きく（2026-12）。画面からはみ出さない上限つき
+   ===================================================================== */
+/* 玉 */
+.gfx-orb { width: min(82vw, 56vh, 560px); box-shadow: 0 0 120px 30px var(--glow), inset 0 -30px 60px rgba(0, 0, 0, .35); }
+.gfx-stage { gap: min(5vh, 40px); }
+/* 保留ランプ */
+.gfx-hold { gap: 18px; }
+.gfx-hold span { width: 34px; height: 34px; border-width: 3px; }
+.gfx-hold span.pop { width: 64px; height: 64px; margin-top: -15px; }
+.gfx-hold span.on { box-shadow: 0 0 30px var(--glow); }
+/* STEP UP などの文字 */
+.gfx-step { font-size: clamp(3rem, 15vw, 8rem); -webkit-text-stroke-width: 5px; }
+/* 群予告の星 */
+.gfx-flock span { text-shadow: 0 0 30px #FFB238; }
+/* 雷：太く、3本 */
+.gfx-bolt polyline { stroke-width: 24px; filter: drop-shadow(0 0 10px #9CCBFF) drop-shadow(0 0 40px #3D8BFD) drop-shadow(0 0 80px #3D8BFD); }
+.gfx-bolt polyline.core { stroke-width: 8px; }
+.gfx-bolt polyline.b2, .gfx-bolt polyline.b3 { opacity: .75; }
+.gfx-bolt polyline.b2.core, .gfx-bolt polyline.b3.core { opacity: .9; }
+/* カットイン：帯を画面いっぱいに。うさぎを上、文字を下に大きく */
+.gfx-cutin-band { height: min(72vh, 680px); margin-top: calc(min(72vh, 680px) / -2); flex-direction: column; gap: 1vh; border-top-width: 14px; border-bottom-width: 14px; }
+.gfx-cutin-face .gfx-mascot { width: min(78vw, 40vh, 560px) !important; }
+.gfx-cutin-text { font-size: min(13vw, 11vh, 9rem); -webkit-text-stroke-width: 6px; text-shadow: 8px 8px 0 rgba(0, 0, 0, .45); }
+/* うさぎが落ちてくる：画面いっぱい */
+.gfx-hand { width: min(120vw, 1100px); }
+@keyframes gfx-handdrop { 0% { transform: translate(-50%, -110%); } 100% { transform: translate(-50%, 14vh); } }
+@keyframes gfx-handup { from { transform: translate(-50%, 14vh); } to { transform: translate(-50%, -120%); } }
+/* 激熱 */
+.gfx-red-text { font-size: min(46vw, 40vh, 30rem); -webkit-text-stroke-width: 14px; text-shadow: 0 0 60px #FFE14D, 0 0 160px #ff0000; }
+@keyframes gfx-redtext { 0% { opacity: 0; transform: scale(4) rotate(-8deg); } 100% { opacity: 1; transform: scale(1) rotate(-8deg); } }
+/* PUSHボタン */
+.gfx-push { bottom: max(6vh, 30px); gap: 16px; }
+.gfx-push-label { font-size: clamp(1.8rem, 9vw, 4rem); -webkit-text-stroke-width: 4px; }
+.gfx-push-btn { width: min(76vw, 46vh, 460px); font-size: min(18vw, 11vh, 8rem); border-width: 12px; box-shadow: 0 20px 0 #777, 0 0 120px rgba(255, 255, 255, .9); }
+.gfx-push.pb-red .gfx-push-btn { box-shadow: 0 20px 0 #5a0008, 0 0 140px rgba(255, 30, 50, 1); }
+.gfx-push.pb-rainbow .gfx-push-btn { box-shadow: 0 20px 0 #5a2a7a, 0 0 160px #fff; -webkit-text-stroke-width: 5px; }
+.gfx-push.pressed .gfx-push-btn { transform: translateY(16px) scale(.92); }
+/* 大当たりの文字 */
+.gfx-final { top: 50%; padding: 30px 0 36px; }
+.gfx-final-sub { font-size: clamp(1.3rem, 6vw, 2.6rem); }
+.gfx-final-text { font-size: min(14vw, 12vh, 11rem); -webkit-text-stroke-width: 6px !important; padding: 0 2vw; }
+/* 揺れ：3倍 */
+@keyframes gfx-shake { 0%, 100% { transform: translate(0, 0); } 15% { transform: translate(-26px, 14px) rotate(-1deg); } 30% { transform: translate(22px, -16px) rotate(1deg); } 45% { transform: translate(-18px, -10px); } 60% { transform: translate(16px, 12px); } 80% { transform: translate(-8px, 6px); } }
+.gfx.shake { animation: gfx-shake .7s linear; }
+/* フラッシュ：強く */
+@keyframes gfx-flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+.gfx-flash.on { animation-duration: .45s; }
+/* 光の筋 */
+.gfx-rays { opacity: .3; }
+.gfx.finale .gfx-rays { opacity: .75; }
+/* 動きを減らす設定の人には揺れなし */
+.gfx-reduced.shake { animation: none; }
+.gfx-red-text { font-size: min(40vw, 36vh, 28rem); }
+/* 出番でないときのカットインの帯は見せない */
+.gfx-cutin:not(.on) .gfx-cutin-band { visibility: hidden; }

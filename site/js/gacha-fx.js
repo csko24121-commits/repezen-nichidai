@@ -121,10 +121,10 @@ function confetti(canvas, level, reduced) {
   const W = (canvas.width = innerWidth * devicePixelRatio); const H = (canvas.height = innerHeight * devicePixelRatio);
   const colors = level >= 6 ? ['#FF5C8A', '#FFB238', '#FFE14D', '#3CB371', '#3D8BFD', '#9B7BEA']
     : level === 5 ? ['#FFD54A', '#FFB238', '#FFF3B0', '#fff'] : level === 4 ? ['#FF4D4D', '#FFB238', '#fff'] : level === 3 ? ['#B57BFF', '#E3C8FF', '#fff'] : ['#3D8BFD', '#9BD1FF', '#fff'];
-  const n = [40, 60, 80, 110, 150, 220, 300][level];
+  const n = [120, 180, 240, 330, 450, 660, 900][level];
   const ps = Array.from({ length: n }, () => ({
-    x: W / 2, y: H * 0.45, vx: (rnd() - 0.5) * 22 * devicePixelRatio, vy: (rnd() * -18 - 6) * devicePixelRatio,
-    r: (4 + rnd() * 6) * devicePixelRatio, c: colors[Math.floor(rnd() * colors.length)], a: rnd() * 6, va: (rnd() - 0.5) * 0.4,
+    x: W / 2, y: H * 0.45, vx: (rnd() - 0.5) * 40 * devicePixelRatio, vy: (rnd() * -30 - 8) * devicePixelRatio,
+    r: (8 + rnd() * 12) * devicePixelRatio, c: colors[Math.floor(rnd() * colors.length)], a: rnd() * 6, va: (rnd() - 0.5) * 0.4,
   }));
   let raf; let t = 0;
   const loop = () => {
@@ -163,7 +163,7 @@ export function playGachaFx(best, forcedPlan) {
     <div class="gfx-bg"></div><div class="gfx-rays"></div><div class="gfx-speed"></div>
     <canvas class="gfx-confetti"></canvas>
     <div class="gfx-flock"></div>
-    <svg class="gfx-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/><polyline class="core" points=""/></svg>
+    <svg class="gfx-bolt" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points=""/><polyline class="core" points=""/><polyline class="b2" points=""/><polyline class="b2 core" points=""/><polyline class="b3" points=""/><polyline class="b3 core" points=""/></svg>
     <div class="gfx-stage">
       <div class="gfx-hold"><span></span><span></span><span></span><span></span></div>
       <div class="gfx-orb lv-white"><div class="gfx-orb-shine"></div><div class="gfx-orb-face"></div></div>
@@ -211,14 +211,14 @@ export function playGachaFx(best, forcedPlan) {
 
   const flock = async () => {
     const box = $('.gfx-flock');
-    box.innerHTML = Array.from({ length: 14 }, (_, i) =>
-      `<span style="top:${8 + rnd() * 70}%;animation-delay:${(i * 0.06).toFixed(2)}s;font-size:${18 + rnd() * 26}px">★</span>`).join('');
+    box.innerHTML = Array.from({ length: 36 }, (_, i) =>
+      `<span style="top:${8 + rnd() * 70}%;animation-delay:${(i * 0.025).toFixed(3)}s;font-size:${54 + rnd() * 78}px">★</span>`).join('');
     box.classList.add('on'); SFX.cutin();
     await wait(1100); box.classList.remove('on');
   };
   const thunder = async (strong) => {
-    const svg = $('.gfx-bolt'); const path = boltPath();
-    svg.querySelectorAll('polyline').forEach((p) => p.setAttribute('points', path));
+    const svg = $('.gfx-bolt'); const paths = [boltPath(), boltPath(), boltPath()];
+    svg.querySelectorAll('polyline').forEach((p, i) => p.setAttribute('points', paths[Math.floor(i / 2)]));
     svg.classList.remove('on'); void svg.getBoundingClientRect(); svg.classList.add('on');
     flash(strong); shake(); SFX.thunder();
     await wait(strong ? 900 : 650);
