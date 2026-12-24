@@ -350,9 +350,14 @@ a.home-x-tool { padding: 0; width: 36px; }
 .friend-h:first-child { margin-top: 0; }
 .friend-q { width: 100%; margin-bottom: 10px; }
 
-/* パソコン：ランダムチャットの右にフレンド欄 */
-@media (min-width: 1000px) {
-  .connect-page:has(.connect-friends) { max-width: 76rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 16px; align-items: start; }
+/* 広いパソコン画面：ランダムチャットの右にフレンド欄（せまい画面ではランダムチャットの下） */
+@media (min-width: 1200px) {
+  body.authed main:has(.connect-friends) {
+    max-width: 1180px;
+    margin-left: calc(var(--side-w) + max(0px, (100vw - var(--side-w) - 1180px) / 2));
+  }
+  .connect-page:has(.connect-friends) { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); gap: 16px; align-items: start; }
   .connect-page .connect-random { margin-bottom: 0; }
+  .connect-page:has(.connect-friends) .connect-random-heading h2 { white-space: nowrap; font-size: clamp(1.6rem, 2.5vw, 2.5rem); }
   .connect-friends { margin-top: 0; position: sticky; top: calc(var(--top-h) + 12px); }
 }
