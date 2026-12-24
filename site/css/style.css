@@ -559,3 +559,18 @@ a.user-chip:hover .nick { text-decoration: underline; }
 
 /* タイトルなしの投稿一覧：本文を3行まで */
 .thread-text { font-size: .95rem; line-height: 1.5; color: var(--ink); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+
+/* 投稿を目立たせる */
+.boost-badge { display: inline-flex; align-items: center; gap: 2px; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 800; color: #fff; background: linear-gradient(90deg, #FF7A45, #FF3E7F); box-shadow: 0 2px 8px rgba(255, 62, 127, .35); white-space: nowrap; }
+.talk-post.is-boosted, .thread-row.is-boosted { position: relative; border: 2px solid #FF7A9C; background: linear-gradient(135deg, #FFF3F7, #FFFFFF 60%); box-shadow: 0 6px 20px rgba(255, 62, 127, .15); }
+.talk-post.is-boosted { border-radius: 18px; padding: 12px; margin: 8px 0; }
+.talk-post-head .boost-badge { margin-left: 6px; }
+.post-head .boost-badge { margin: 0 8px; }
+.boost-btn { color: #E5336B; font-weight: 700; }
+.boost-on { font-size: .76rem; font-weight: 800; color: #E5336B; align-self: center; }
+.boost-sheet h3 { margin: 0 0 10px; }
+.boost-preview { border: 2px solid #FF7A9C; border-radius: 14px; padding: 10px 12px; background: linear-gradient(135deg, #FFF3F7, #fff); margin-bottom: 10px; }
+.boost-preview p { margin: 6px 0 0; font-size: .9rem; }
+.boost-rules { margin: 0 0 14px; padding-left: 1.2em; font-size: .86rem; line-height: 1.7; color: #5a4a3e; }
+.boost-sheet .btn.big { width: 100%; }
+.boost-btn .talk-action-label { display: inline !important; }

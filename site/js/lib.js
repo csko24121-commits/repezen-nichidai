@@ -473,14 +473,14 @@ export function statusBadge(t) {
   return '';
 }
 
-export const THREAD_COLS = 'id,title,body,board_id,author_id,reply_count,like_count,created_at,last_activity_at,category,solved_at,boards(name,kind)';
+export const THREAD_COLS = 'id,title,body,board_id,author_id,boosted_until,reply_count,like_count,created_at,last_activity_at,category,solved_at,boards(name,kind)';
 
 export function threadRow(t, author, opts = {}) {
   return html`
-    <a class="thread-row ${t.solved_at ? 'is-solved' : ''}" href="#/t/${t.id}">
+    <a class="thread-row ${t.solved_at ? 'is-solved' : ''} ${t.boosted_until && new Date(t.boosted_until) > new Date() ? 'is-boosted' : ''}" href="#/t/${t.id}">
       ${avatarSVG(author?.equipped, 36)}
       <div class="thread-main">
-        <div class="thread-tags">${statusBadge(t)}<span class="tag cat-${t.category || 'other'}">${catLabel(t.category)}</span>${opts.board && t.boards?.name ? html`<span class="muted small">${t.boards.name}</span>` : ''}</div>
+        <div class="thread-tags">${t.boosted_until && new Date(t.boosted_until) > new Date() ? html`<span class="boost-badge">📣 注目</span>` : ''}${statusBadge(t)}<span class="tag cat-${t.category || 'other'}">${catLabel(t.category)}</span>${opts.board && t.boards?.name ? html`<span class="muted small">${t.boards.name}</span>` : ''}</div>
         <div class="thread-text">${t.body.slice(0, opts.snippet ? 140 : 90)}</div>
         <div class="thread-meta"><span class="nick ${nameClass(author)}">${author?.nickname}</span> · ${timeAgo(t.created_at)}　${icon('reply', 13)} ${t.reply_count}　${icon('heart', 13)} ${t.like_count}</div>
       </div>

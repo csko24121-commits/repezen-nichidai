@@ -5,8 +5,9 @@ import {
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
 import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
+import { withBoostedFirst, isBoosted, boostBadge, boostButton, openBoostSheet } from '../boost.js';
 
-const TIMELINE_COLUMNS = 'id,title,body,author_id,reply_count,like_count,created_at,boards!inner(kind,faculty_id,department_id,circle_id)';
+const TIMELINE_COLUMNS = 'id,title,body,board_id,boosted_until,author_id,reply_count,like_count,created_at,boards!inner(kind,faculty_id,department_id,circle_id)';
 let closeTimelineSheet;
 
 export function destroy() {
@@ -81,9 +82,16 @@ async function loadTimeline(container, query, userId, isCurrent, opts = {}) {
     ? sb.from('threads').select(TIMELINE_COLUMNS).eq('board_id', opts.boardId)
     : sb.from('threads').select(TIMELINE_COLUMNS).eq('boards.kind', 'all');
   const request = applyTalkSearch(posts, query);
-  const { data: threads, error } = await request.order('created_at', { ascending: false })
-    .order('id', { ascending: false }).limit(100);
+  // 目立たせ中の投稿（検索中は出さない）
+  const boostedReq = query ? Promise.resolve({ data: [] }) : (opts.boardId
+    ? sb.from('threads').select(TIMELINE_COLUMNS).eq('board_id', opts.boardId)
+    : sb.from('threads').select(TIMELINE_COLUMNS).eq('boards.kind', 'all')).gt('boosted_until', new Date().toISOString()).limit(10);
+  const [{ data: list, error }, boostedRes] = await Promise.all([
+    request.order('created_at', { ascending: false }).order('id', { ascending: false }).limit(100),
+    boostedReq,
+  ]);
   if (error) throw error;
+  const threads = withBoostedFirst(boostedRes.data, list);
   const [authors, likes] = await Promise.all([
     getProfiles(threads.map((thread) => thread.author_id)),
     threads.length ? sb.from('thread_likes').select('thread_id')
@@ -111,9 +119,10 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
   const threadUrl = '#/t/' + thread.id;
   const replies = html`${icon('reply', 17)} <span class="talk-action-label">リプライ</span> <span data-reply-count>${thread.reply_count}</span>`;
   return html`
-    <article class="talk-post" data-talk-post>
+    <article class="talk-post ${isBoosted(thread) ? 'is-boosted' : ''}" data-talk-post>
       <header class="talk-post-head">
         ${userChip(author, { size: 44 })}
+        ${boostBadge(thread)}
         <time class="talk-time" datetime="${thread.created_at}">${timeAgo(thread.created_at)}</time>
       </header>
       <div class="talk-post-content">
@@ -128,6 +137,7 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
             aria-pressed="${liked}" title="いいね" ${own || likesUnavailable ? 'disabled' : ''}>
             ${icon('heart', 17)} <span class="talk-action-label">いいね</span> <span data-like-count>${thread.like_count}</span>
           </button>
+          ${boostButton(thread)}
         </div>
       </div>
     </article>`;
@@ -144,6 +154,11 @@ async function refreshCount(thread, column, fallback) {
 }
 
 function bindPost(post, thread, userId) {
+  const boost = post.querySelector('[data-boost]');
+  if (boost) boost.onclick = () => openBoostSheet(thread, () => {
+    const box = post.closest('#talk-stream') || post.parentElement?.parentElement;
+    if (box?.isConnected) return renderTimeline(box);
+  });
   const like = post.querySelector('[data-talk-like]');
   like.onclick = () => busy(like, async () => {
     const enabled = like.getAttribute('aria-pressed') !== 'true';

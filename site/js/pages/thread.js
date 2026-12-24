@@ -1,6 +1,7 @@
 import { sb, state, html, raw, mount, icon, userChip, textClass, multiline, getProfiles, timeAgo, showError, busy, refreshPoints, reportDialog, confirmBox, toast, go } from '../lib.js';
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
+import { boostBadge, boostButton, openBoostSheet } from '../boost.js';
 
 export async function render(app, id) {
   const threadId = Number(id);
@@ -45,6 +46,7 @@ export async function render(app, id) {
     const actions = (kind, item, liked) => html`
       <div class="post-actions">
         ${kind === 'thread' && postable ? html`<button class="talk-action" type="button" id="focusReply">${icon('reply', 17)} リプライ ${t.reply_count}</button>` : ''}
+        ${kind === 'thread' ? boostButton(t) : ''}
         <button class="talk-action talk-like ${liked ? 'on' : ''}" type="button" data-like="${kind}:${item.id}"
           aria-pressed="${liked}" ${mine(item.author_id) ? raw('disabled title="自分の投稿にはいいねできません"') : ''}>${icon('heart', 17)} いいね ${item.like_count}</button>
         ${!mine(item.author_id) ? html`<button class="icon-btn" data-report="${kind}:${item.id}" title="通報">${icon('flag', 16)}</button>` : ''}
@@ -57,7 +59,7 @@ export async function render(app, id) {
         <div><div class="muted small">${t.boards?.name}</div></div>
       </div>
       <article class="post card talk-thread-post">
-        <div class="post-head">${userChip(profiles[t.author_id], { sub: true })}<span class="muted small">${timeAgo(t.created_at)}</span></div>
+        <div class="post-head">${userChip(profiles[t.author_id], { sub: true })}${boostBadge(t)}<span class="muted small">${timeAgo(t.created_at)}</span></div>
         <div class="post-body ${textClass(profiles[t.author_id])}">${multiline(t.body)}</div>
         ${actions('thread', t, likedThread)}
       </article>
@@ -119,6 +121,8 @@ export async function render(app, id) {
       await draw();
     });
     const rf = app.querySelector('#rf');
+    const boostBtn = app.querySelector('[data-boost]');
+    if (boostBtn) boostBtn.onclick = () => openBoostSheet(t, () => draw());
     const focusReply = app.querySelector('#focusReply');
     if (focusReply && rf) focusReply.onclick = () => rf.elements.body.focus();
     if (rf) rf.onsubmit = async (e) => {

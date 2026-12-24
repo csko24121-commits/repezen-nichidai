@@ -1,3 +1,4 @@
+import { withBoostedFirst } from '../boost.js';
 import { sb, state, html, mount, icon, getProfiles, showError, THREAD_COLS, threadRow, askSheet, allBoard, go, rememberBoard } from '../lib.js';
 
 const KIND_LABEL = { all: 'みんなの掲示板', faculty: '学部の掲示板', department: '学科の掲示板', course: '授業の掲示板', circle: 'サークルの掲示板' };
@@ -53,8 +54,12 @@ export async function render(app, id) {
     let q = applyStatus(sb.from('threads').select(THREAD_COLS).eq('board_id', boardId), status);
     q = sort === 'new' ? q.order('last_activity_at', { ascending: false })
                        : q.order('like_count', { ascending: false }).order('reply_count', { ascending: false });
-    const { data: threads, error: e2 } = await q.limit(100);
+    const [{ data: list, error: e2 }, boostedRes] = await Promise.all([
+      q.limit(100),
+      sb.from('threads').select(THREAD_COLS).eq('board_id', boardId).gt('boosted_until', new Date().toISOString()).limit(10),
+    ]);
     if (e2) throw e2;
+    const threads = withBoostedFirst(boostedRes.data, list);
     const authors = await getProfiles(threads.map((t) => t.author_id));
     const postable = canPost(board);
 
