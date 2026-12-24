@@ -450,8 +450,10 @@ export function askSheet(boards, selectedId, onDone, { chooseCategory = true, dr
     <h3>投稿する</h3>
     ${chooseCategory ? html`<p class="muted small">雑談でも質問でもOK。質問なら、いちばん助かった返信に「ベスト返信」を選べます。</p>` : ''}
     <form class="stack">
-      <label class="field"><span>どこに書く？</span>
-        <select name="board">${boards.map((b) => html`<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.name}</option>`)}</select></label>
+      ${boards.length === 1
+        ? html`<input type="hidden" name="board" value="${boards[0].id}">`
+        : html`<label class="field"><span>どこに書く？</span>
+        <select name="board">${boards.map((b) => html`<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.name}</option>`)}</select></label>`}
       ${chooseCategory ? html`<label class="field"><span>カテゴリ</span>
         <select name="category">${CATEGORIES.map(([v, l]) => html`<option value="${v}" ${v === 'chat' ? 'selected' : ''}>${l}</option>`)}</select></label>` : ''}
       <label class="field"><span>タイトル</span><input name="title" maxlength="80" required value="${draft.title || ''}" placeholder="例：3限のあとヒマな人いる？／〇〇のテスト持ち込みOK？"></label>
@@ -484,6 +486,17 @@ export async function myPostableBoards() {
   const { data, error } = await sb.from('boards').select('id,kind,name').or(filters.join(','));
   if (error) throw error;
   const order = { all: 0, faculty: 1, department: 2 };
-  const list = data.sort((a, b) => order[a.kind] - order[b.kind]).map((b) => ({ id: b.id, name: b.kind === 'all' ? '全体（日大生みんな）' : b.name }));
+  const list = data.sort((a, b) => order[a.kind] - order[b.kind]).map((b) => ({ id: b.id, kind: b.kind, name: b.kind === 'all' ? '全体（日大生みんな）' : b.name }));
   return list;
+}
+
+// 「全体」の掲示板（ホームのタイムラインそのもの）
+let allBoardCache = null;
+export async function allBoard() {
+  if (allBoardCache) return allBoardCache;
+  const { data, error } = await sb.from('boards').select('id').eq('kind', 'all').limit(1).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error('全体の掲示板が見つかりません');
+  allBoardCache = { id: data.id, name: '全体' };
+  return allBoardCache;
 }
