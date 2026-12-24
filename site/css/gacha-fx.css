@@ -1,3 +1,20 @@
+/* Japanese display fonts from Google Fonts. License notices in fonts/. */
+@font-face {
+  font-family: "Gacha Pixel";
+  src: url("../fonts/gacha-pixel.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gacha Brush";
+  src: url("../fonts/gacha-brush.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Gacha Heavy";
+  src: url("../fonts/gacha-heavy.woff2") format("woff2");
+  font-display: swap;
+}
+
 /* =====================================================================
    ガチャ演出（パチンコ風）  ※点滅は1秒に3回より少なくする。動きを減らす設定の人には点滅・揺れなし
    色の順番：白 < 青 < 緑 < 紫 < 赤 < 金 < 虹
@@ -348,3 +365,80 @@
 /* PUSHボタンや激熱が出ているあいだは、玉を小さく下げる */
 .gfx:has(.gfx-push.on) .gfx-orb, .gfx.is-red .gfx-orb { transform: scale(.6); opacity: .5; transition: transform .25s, opacity .25s; }
 .gfx:has(.gfx-push.on) .gfx-stage { justify-content: flex-start; padding-top: 12vh; }
+
+/* 文字の出方。読み切れるように発光・変形は一度だけ */
+.gfx-step, .gfx-final-sub {
+  font-family: "Gacha Pixel", "Yu Gothic", sans-serif;
+  font-weight: 400;
+}
+.gfx-cutin-text, .gfx-step[data-motion="slash"] {
+  font-family: "Gacha Brush", "Yu Gothic", sans-serif;
+  font-weight: 400;
+}
+.gfx-step[data-motion="impact"], .gfx-final-text, .gfx-red-text, .gfx-push-label, .gfx-push-btn {
+  font-family: "Gacha Heavy", "Yu Gothic", sans-serif;
+  font-weight: 400;
+}
+.gfx-step, .gfx-cutin-text, .gfx-final-text {
+  max-inline-size: 92vw;
+  margin-inline: auto;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.gfx-step {
+  font-size: min(12vw, 9vh, 6rem);
+  line-height: 1.16;
+  -webkit-text-stroke-width: clamp(2px, .65vw, 5px);
+  text-align: center;
+}
+.gfx-cutin-text {
+  font-size: min(12vw, 9vh, 7rem);
+  -webkit-text-stroke-width: clamp(2px, .7vw, 6px);
+}
+.gfx-final-text {
+  font-size: min(13vw, 11vh, 9rem);
+}
+.gfx-step.on { animation: gfx-word-scan .65s ease-out both; }
+.gfx-step.on[data-motion="slash"] { animation: gfx-word-slash .65s cubic-bezier(.2, .75, .22, 1) both; }
+.gfx-step.on[data-motion="impact"] { animation: gfx-word-impact .7s cubic-bezier(.2, .75, .22, 1) both; }
+.gfx-cutin.on .gfx-cutin-text { animation: gfx-word-cut .55s ease-out .12s both; }
+.gfx-final.on.fl-gold .gfx-final-text,
+.gfx-final.on.fl-rainbow .gfx-final-text { animation: gfx-word-glow .85s ease-out both; }
+
+@keyframes gfx-word-scan {
+  0% { opacity: 0; clip-path: inset(0 100% 0 0); }
+  35%, 90% { opacity: 1; clip-path: inset(0); }
+  100% { opacity: 0; clip-path: inset(0); }
+}
+@keyframes gfx-word-slash {
+  0% { opacity: 0; transform: translateX(20%) skewX(-15deg); }
+  34% { opacity: 1; transform: translateX(-2%) skewX(-8deg); }
+  55%, 90% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes gfx-word-impact {
+  0% { opacity: 0; transform: scale(.66); }
+  30% { opacity: 1; transform: scale(1.13); }
+  55%, 90% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+@keyframes gfx-word-cut {
+  0% { opacity: 0; transform: skewY(8deg) translateX(16%); clip-path: inset(0 100% 0 0); }
+  100% { opacity: 1; transform: skewY(8deg); clip-path: inset(0); }
+}
+@keyframes gfx-word-glow {
+  0% { filter: brightness(1); }
+  38% { filter: brightness(1.42); }
+  100% { filter: brightness(1); }
+}
+.gfx.gfx-reduced .gfx-step.on,
+.gfx.gfx-reduced .gfx-step.on[data-motion],
+.gfx.gfx-reduced .gfx-cutin.on .gfx-cutin-text,
+.gfx.gfx-reduced .gfx-final.on,
+.gfx.gfx-reduced .gfx-red.on .gfx-red-text {
+  opacity: 1;
+  animation: none;
+}
+.gfx.gfx-reduced .gfx-final.on { transform: translateY(-50%); }
+.gfx.gfx-reduced .gfx-red.on .gfx-red-text { transform: none; }

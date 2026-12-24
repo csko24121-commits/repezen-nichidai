@@ -8,11 +8,23 @@ const LEVELS = [
   { key: 'white', name: '白' }, { key: 'blue', name: '青' }, { key: 'green', name: '緑' }, { key: 'purple', name: '紫' },
   { key: 'red', name: '赤' }, { key: 'gold', name: '金' }, { key: 'rainbow', name: '虹' },
 ];
-const CUTIN_TEXT = ['チャンス!', 'チャンス!', '好機!!', '熱い!!', '激アツ!!', '超激アツ!!!', '確定!!!'];
+const CUTIN_TEXT = [
+  ['予兆!', '何か来る!?'],
+  ['チャンス!', '予告発生!'],
+  ['好機!!', '流れが来た!'],
+  ['熱い!!', '期待上昇!!'],
+  ['激アツ!!', '熱気全開!!'],
+  ['金色降臨!!', 'SSR 確定!!'],
+  ['虹色到達!!!', 'SSR 確定!!!'],
+];
+const LEVEL_TEXT = ['始動', '色変化!', '連続変化!', '期待上昇!', '熱量上昇!!', '黄金到達!!', '虹色到達!!!'];
+const ALERT_TEXT = ['警戒', '反応'];
+const HOT_TEXT = ['激熱', '覚醒'];
 const FINAL_TEXT = { N: 'ノーマル', R: 'レア!', SR: 'スーパーレア!!', SSR: 'SSR 確定!!!' };
 
 const rnd = Math.random;
 const chance = (p) => rnd() < p;
+const pick = (list) => list[Math.floor(rnd() * list.length)];
 
 // 一番いいレア度から、演出の台本を決める（ガセ＝期待させて外す演出も少し入れる）
 export function makePlan(best) {
@@ -169,7 +181,7 @@ export function playGachaFx(best, forcedPlan) {
       <div class="gfx-orb lv-white"><div class="gfx-orb-shine"></div><div class="gfx-orb-face"></div></div>
       <div class="gfx-step"></div>
     </div>
-    <div class="gfx-red" aria-hidden="true"><div class="gfx-red-text">激熱</div></div>
+    <div class="gfx-red" aria-hidden="true"><div class="gfx-red-text"></div></div>
     <div class="gfx-hand" aria-hidden="true">${HAND_SVG}</div>
     <div class="gfx-push"><div class="gfx-push-label">ボタンを押せ!!</div><button class="gfx-push-btn" type="button">PUSH</button></div>
     <div class="gfx-cutin"><div class="gfx-cutin-band"><div class="gfx-cutin-face"></div><div class="gfx-cutin-text"></div></div></div>
@@ -185,6 +197,7 @@ export function playGachaFx(best, forcedPlan) {
 
   const $ = (s) => el.querySelector(s);
   const orb = $('.gfx-orb');
+  const step = $('.gfx-step');
   let skipped = false; let stopConfetti = () => {};
   const timers = new Set();
   const wait = (ms) => new Promise((res) => {
@@ -199,6 +212,13 @@ export function playGachaFx(best, forcedPlan) {
     setSoundLabel(); SFX.tick();
   };
 
+  const showStep = (text, motion = 'scan') => {
+    step.textContent = text;
+    step.dataset.motion = motion;
+    step.classList.remove('on');
+    void step.offsetWidth;
+    step.classList.add('on');
+  };
   const setLevel = (lv) => {
     orb.className = `gfx-orb lv-${LEVELS[lv].key} bump`;
     el.dataset.level = LEVELS[lv].key;
@@ -226,7 +246,7 @@ export function playGachaFx(best, forcedPlan) {
   const cutin = async (lv) => {
     const c = $('.gfx-cutin');
     c.className = `gfx-cutin cl-${LEVELS[lv].key}`;
-    $('.gfx-cutin-text').textContent = CUTIN_TEXT[lv];
+    $('.gfx-cutin-text').textContent = pick(CUTIN_TEXT[lv]);
     void c.offsetWidth; c.classList.add('on'); SFX.cutin();
     await wait(1300); c.classList.remove('on');
     await wait(150);
@@ -236,7 +256,7 @@ export function playGachaFx(best, forcedPlan) {
   const holdChange = async (lv) => {
     const last = el.querySelectorAll('.gfx-hold span')[3];
     last.className = `on hold-${LEVELS[lv].key} pop`; SFX.hold(lv);
-    $('.gfx-step').textContent = '保留変化!'; $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
+    showStep(pick(['保留変化!', '保留反応!', '予兆発生!']));
     await wait(900);
   };
   // うさぎが落ちてくる（fake=途中で止まって戻る）
@@ -250,7 +270,9 @@ export function playGachaFx(best, forcedPlan) {
   };
   // 画面全体が真っ赤になる「激熱」
   const redAlert = async () => {
-    const r = $('.gfx-red'); r.classList.add('on'); el.classList.add('is-red');
+    const r = $('.gfx-red');
+    $('.gfx-red-text').textContent = pick(plan.final >= 3 ? HOT_TEXT : ALERT_TEXT);
+    r.classList.add('on'); el.classList.add('is-red');
     SFX.siren(); SFX.heart(); await wait(520); SFX.heart(); shake(); await wait(900);
     r.classList.remove('on'); el.classList.remove('is-red'); await wait(150);
   };
@@ -271,14 +293,14 @@ export function playGachaFx(best, forcedPlan) {
   });
   // 全回転
   const fullSpin = async () => {
-    el.classList.add('spin'); $('.gfx-step').textContent = '全回転!!';
-    $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
+    el.classList.add('spin'); showStep('全回転!!', 'impact');
     SFX.spin(); await wait(1600); el.classList.remove('spin');
   };
 
   const run = async () => {
     el.classList.add('in');
     setLevel(0); orb.classList.remove('bump');
+    showStep(LEVEL_TEXT[0]);
     // 保留ランプが1つずつ点く
     for (const s of el.querySelectorAll('.gfx-hold span')) { s.classList.add('on'); SFX.tick(); await wait(140); }
     await wait(300);
@@ -296,8 +318,7 @@ export function playGachaFx(best, forcedPlan) {
         if (plan.push) await pushButton(plan.push);
       }
       if (cuts.length && (isLast || (lv >= 2 && chance(0.5)))) await cutin(cuts.shift());
-      $('.gfx-step').textContent = lv >= 6 ? 'PREMIUM!!' : 'STEP UP!';
-      $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
+      showStep(LEVEL_TEXT[lv], lv >= 5 ? 'impact' : lv >= 3 ? 'slash' : 'scan');
       setLevel(lv); flash(lv >= 5); SFX.step(lv);
       await wait(lv >= 5 ? 1000 : 750);
     }
@@ -310,16 +331,17 @@ export function playGachaFx(best, forcedPlan) {
     if (plan.spin) await fullSpin();
     if (plan.fakeStep) {
       // ガセ：上がりそう…で止まる
-      orb.classList.add('tremble'); $('.gfx-step').textContent = '…!?';
-      $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
+      orb.classList.add('tremble'); showStep('……!?');
       await wait(1100); orb.classList.remove('tremble'); SFX.fake(); await wait(300);
     }
     // 大当たり表示
     const lv = plan.final;
     el.classList.add('finale'); orb.classList.add('burst'); flash(lv >= 4);
-    $('.gfx-final').className = `gfx-final on fl-${LEVELS[lv].key}`;
+    step.classList.remove('on');
+    $('.gfx-final').className = `gfx-final fl-${LEVELS[lv].key}`;
     $('.gfx-final-sub').textContent = lv >= 6 ? '虹 ＝ SSR確定' : lv === 5 ? '金 ＝ SSR確定' : `${LEVELS[lv].name}保留`;
     $('.gfx-final-text').textContent = FINAL_TEXT[best] || '';
+    $('.gfx-final').classList.add('on');
     stopConfetti = confetti($('.gfx-confetti'), lv, reduced);
     SFX.win(lv);
     await wait(lv >= 5 ? 2200 : lv >= 3 ? 1700 : 1200);
