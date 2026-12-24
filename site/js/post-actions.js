@@ -15,9 +15,13 @@ export async function setPostLike(kind, id, enabled, userId) {
   return !!data;
 }
 
-export async function sendThreadReply(threadId, text) {
+// 写真（prepared）があれば先に置いてから返信する。写真だけの返信もOK
+export async function sendThreadReply(threadId, text, prepared = null) {
   const body = text.trim();
-  if (!body) throw new Error('リプライを入力してください。');
-  const { error } = await sb.from('replies').insert({ thread_id: threadId, body });
-  if (error) throw error;
+  if (!body && !prepared) throw new Error('リプライか写真を入れてください。');
+  let image_path = null;
+  const pics = prepared ? await import('./post-images.js') : null;
+  if (prepared) image_path = await pics.uploadPostImage(prepared);
+  const { error } = await sb.from('replies').insert({ thread_id: threadId, body, ...(image_path ? { image_path } : {}) });
+  if (error) { if (image_path) await pics.removePostImage(image_path); throw error; }
 }

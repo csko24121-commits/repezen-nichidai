@@ -5,7 +5,7 @@ import {
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
 import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
-import { postImageUrl } from '../post-images.js';
+import { postImageUrl, photoButton, bindPhoto } from '../post-images.js';
 import { withBoostedFirst, isBoosted, boostBadge, boostButton, openBoostSheet } from '../boost.js';
 
 const TIMELINE_COLUMNS = 'id,title,body,board_id,boosted_until,image_path,author_id,reply_count,like_count,created_at,boards!inner(kind,faculty_id,department_id,circle_id)';
@@ -128,7 +128,7 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
       </header>
       <div class="talk-post-content">
         <a class="talk-post-link" href="${threadUrl}">
-          <p class="talk-post-body"><span class="${textClass(author)}">${multiline(thread.body)}</span></p>
+          ${thread.body ? html`<p class="talk-post-body"><span class="${textClass(author)}">${multiline(thread.body)}</span></p>` : ''}
           ${postImageUrl(thread.image_path) ? html`<img class="post-photo" src="${postImageUrl(thread.image_path)}" alt="投稿の写真" loading="lazy" decoding="async">` : ''}
         </a>
         <div class="talk-actions">
@@ -192,20 +192,22 @@ function bindPost(post, thread, userId) {
 function composeReply(thread, onPosted) {
   return openSheet(html`
     <h3>リプライを書く</h3>
-    <p class="talk-reply-context"><a href="#/t/${thread.id}">「${thread.body.length > 30 ? thread.body.slice(0, 30) + '…' : thread.body}」</a> への返信</p>
+    <p class="talk-reply-context"><a href="#/t/${thread.id}">「${!thread.body ? '📷 写真' : thread.body.length > 30 ? thread.body.slice(0, 30) + '…' : thread.body}」</a> への返信</p>
     <form class="stack">
       <label class="field"><span>リプライ</span>
-        <textarea name="body" rows="4" maxlength="2000" required></textarea>
+        <textarea name="body" rows="4" maxlength="2000" placeholder="写真だけでもOK"></textarea>
       </label>
+      ${photoButton()}
       <button class="btn" type="submit">リプライする</button>
     </form>`, (body, close) => {
     const form = body.querySelector('form');
+    const photo = bindPhoto(form);
     form.elements.body.focus();
     form.onsubmit = (event) => {
       event.preventDefault();
       return busy(form.querySelector('[type=submit]'), async () => {
         try {
-          await sendThreadReply(thread.id, form.elements.body.value);
+          await sendThreadReply(thread.id, form.elements.body.value, photo.get());
         } catch (error) {
           return showError(error);
         }

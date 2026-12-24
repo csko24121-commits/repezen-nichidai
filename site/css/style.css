@@ -668,3 +668,9 @@ a.user-chip:hover .nick { text-decoration: underline; }
 .photo-preview { display: flex; align-items: flex-end; gap: 10px; }
 .photo-preview img { width: 140px; max-height: 140px; object-fit: cover; border-radius: 12px; }
 .photo-preview[hidden] { display: none; }
+
+/* 返信フォームの写真ボタン */
+.photo-btn { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: .84rem; font-weight: 700; color: var(--sun-deep); cursor: pointer; }
+.photo-btn:hover { background: var(--sun-pale); }
+.reply-form .photo-btn { margin: 6px 0; }
+.reply-form .photo-preview { margin-bottom: 8px; }

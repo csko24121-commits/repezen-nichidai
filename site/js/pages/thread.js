@@ -2,7 +2,7 @@ import { sb, state, html, raw, mount, icon, userChip, textClass, multiline, getP
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
 import { boostBadge, boostButton, openBoostSheet } from '../boost.js';
-import { postImageUrl, removePostImage } from '../post-images.js';
+import { postImageUrl, removePostImage, photoButton, bindPhoto } from '../post-images.js';
 
 export async function render(app, id) {
   const threadId = Number(id);
@@ -39,7 +39,8 @@ export async function render(app, id) {
           <article class="reply talk-thread-reply ${isBest ? 'best' : ''}">
             ${isBest ? html`<div class="best-label">${icon('star', 14)} ベスト返信</div>` : ''}
             <div class="post-head">${userChip(profiles[r.author_id])}<span class="muted small">#${num.get(r.id)} · ${timeAgo(r.created_at)}</span></div>
-            <div class="post-body ${textClass(profiles[r.author_id])}">${multiline(r.body)}</div>
+            ${r.body ? html`<div class="post-body ${textClass(profiles[r.author_id])}">${multiline(r.body)}</div>` : ''}
+            ${postImageUrl(r.image_path) ? html`<a href="${postImageUrl(r.image_path)}" target="_blank" rel="noopener"><img class="post-photo" src="${postImageUrl(r.image_path)}" alt="返信の写真" loading="lazy" decoding="async"></a>` : ''}
             ${actions('reply', r, myReplyLikes.has(r.id))}
             ${asker && !solved && t.category !== 'chat' && !mine(r.author_id) ? html`<button class="btn small best-btn" data-best="${r.id}">${icon('star', 14)} ベスト返信にする</button>` : ''}
           </article>`;
@@ -61,7 +62,7 @@ export async function render(app, id) {
       </div>
       <article class="post card talk-thread-post">
         <div class="post-head">${userChip(profiles[t.author_id], { sub: true })}${boostBadge(t)}<span class="muted small">${timeAgo(t.created_at)}</span></div>
-        <div class="post-body ${textClass(profiles[t.author_id])}">${multiline(t.body)}</div>
+        ${t.body ? html`<div class="post-body ${textClass(profiles[t.author_id])}">${multiline(t.body)}</div>` : ''}
         ${postImageUrl(t.image_path) ? html`<a href="${postImageUrl(t.image_path)}" target="_blank" rel="noopener"><img class="post-photo big" src="${postImageUrl(t.image_path)}" alt="投稿の写真" decoding="async"></a>` : ''}
         ${actions('thread', t, likedThread)}
       </article>
@@ -77,7 +78,8 @@ export async function render(app, id) {
       </div>
       ${postable ? html`
         <form class="reply-form card" id="rf">
-          <textarea name="body" rows="3" maxlength="2000" aria-label="リプライ" placeholder="リプライを書く" required></textarea>
+          <textarea name="body" rows="3" maxlength="2000" aria-label="リプライ" placeholder="リプライを書く（写真だけでもOK）"></textarea>
+          ${photoButton()}
           ${!asker && !solved && t.category !== 'chat' ? html`<p class="muted small">ベスト返信に選ばれると +10pt</p>` : ''}
           <button class="btn" type="submit">リプライする</button>
         </form>` : html`<p class="notice">この掲示板には${t.boards?.kind === 'circle' ? 'サークルのメンバー' : '所属している人'}だけが返信できます。</p>`}`);
@@ -103,6 +105,7 @@ export async function render(app, id) {
         const { error: e } = await sb.from(kind === 'thread' ? 'threads' : 'replies').delete().eq('id', Number(rid));
         if (e) return showError(e);
         if (kind === 'thread') await removePostImage(t.image_path);   // 写真も消す
+        else await removePostImage(replies.find((x) => x.id === Number(rid))?.image_path);
         toast('削除しました');
         if (kind === 'thread') go('/b/' + t.board_id); else await draw();
       });
@@ -128,11 +131,12 @@ export async function render(app, id) {
     if (boostBtn) boostBtn.onclick = () => openBoostSheet(t, () => draw());
     const focusReply = app.querySelector('#focusReply');
     if (focusReply && rf) focusReply.onclick = () => rf.elements.body.focus();
+    const rfPhoto = rf ? bindPhoto(rf) : null;
     if (rf) rf.onsubmit = async (e) => {
       e.preventDefault();
-      await busy(rf.querySelector('button'), async () => {
+      await busy(rf.querySelector('button[type=submit]'), async () => {
         try {
-          await sendThreadReply(threadId, rf.elements.body.value);
+          await sendThreadReply(threadId, rf.elements.body.value, rfPhoto.get());
         } catch (error) {
           return showError(error);
         }
