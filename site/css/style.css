@@ -243,6 +243,12 @@ details[open] > summary { margin-bottom: 12px; }
 .create-course { margin-top: 14px; }
 
 /* ---------- 時間割 ---------- */
+.tt-heading-actions { display: flex; align-items: center; gap: 8px; }
+.tt-heading-actions .syl-entry { min-height: 44px; white-space: nowrap; }
+@media (max-width: 480px) {
+  .tt-heading-actions .mascot-cut { height: 36px; }
+  .tt-heading-actions .syl-entry { padding-inline: 10px; }
+}
 .tt { display: grid; grid-template-columns: 22px repeat(6, 1fr); gap: 3px; }
 .tt-day, .tt-period { text-align: center; font-size: .78rem; font-weight: 700; color: var(--muted); align-self: center; }
 .tt-cell {
@@ -534,7 +540,6 @@ a.user-chip:hover .nick { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .result-item { animation: none; } .bonus-day.today { transform: none; } }
 
 /* ---------- 授業をさがす（公式シラバス） ---------- */
-.syl-entry { width: 100%; margin: 4px 0 8px; }
 .syl-filters { display: flex; flex-direction: column; gap: 8px; }
 .syl-filters .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .syl-filters .field select, .syl-filters .field input { width: 100%; }

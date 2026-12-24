@@ -26,14 +26,19 @@ export async function render(app) {
     const at = (d, p) => entries.find((e) => e.day === d && e.period === p);
 
     mount(app, html`
-      <div class="page-head peze-page-head"><h2>時間割</h2>${mascotCut('timetable')}</div>
+      <div class="page-head peze-page-head">
+        <h2>時間割</h2>
+        <div class="tt-heading-actions">
+          ${mascotCut('timetable')}
+          <a class="btn small syl-entry" href="#/syllabus">${icon('plus', 16)} シラバスから追加</a>
+        </div>
+      </div>
       <div class="toolbar">
         <select id="year">${[view.year - 1, view.year, view.year + 1].map((y) => html`<option ${y === view.year ? 'selected' : ''}>${y}</option>`)}</select>
         <div class="seg">
           ${['前期', '後期'].map((t) => html`<button data-term="${t}" class="${t === view.term ? 'on' : ''}">${t}</button>`)}
         </div>
       </div>
-      <a class="btn big syl-entry" href="#/syllabus">${icon('search', 18)} 公式シラバスから授業をさがして追加</a>
       <p class="muted small">マスをタップすると自分で入力・修正もできます。自分しか見られません。</p>
       <div class="tt">
         <div class="tt-corner"></div>

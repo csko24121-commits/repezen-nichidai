@@ -89,11 +89,10 @@
   body[data-page="timetable"] main { max-width: 980px; margin-left: calc(var(--side-w) + max(0px, (100vw - var(--side-w) - 980px) / 2)); }
   .tt { grid-template-columns: 36px repeat(6, 1fr); gap: 6px; }
   .tt-cell { min-height: 84px; font-size: .9rem; }
-  .syl-entry { width: auto; padding-left: 28px; padding-right: 28px; }
 
   /* ボタンが横に長くなりすぎないように */
   .btn.big { max-width: 520px; }
-  .ask-hero .btn.big, .syl-entry { max-width: none; }
+  .ask-hero .btn.big { max-width: none; }
 }
 
 /* 画面の高さが十分あるときだけ、条件の欄をスクロールしても付いてくるようにする（低い画面では下が見切れるため） */
