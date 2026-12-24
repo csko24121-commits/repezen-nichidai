@@ -325,3 +325,34 @@ a.home-x-tool { padding: 0; width: 36px; }
   font-size: 14px; line-height: 1; opacity: .25; filter: grayscale(1); }
 .home-x-pin:hover, .home-x-pin:focus-visible { opacity: .7; background: rgba(120, 80, 200, .08); }
 .home-x-pin.on { opacity: 1; filter: none; }
+
+/* ===== フレンド（プロフィールのポップアップ・つながるページのタブ） ===== */
+.profile-card { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 4px 0 6px; }
+.profile-card-name { font-size: 1.25rem; font-weight: 800; }
+.profile-card-actions { width: 100%; margin-top: 8px; }
+.friend-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.friend-note { margin: 0 0 6px; text-align: center; }
+.profile-friend { margin: 0 0 16px; }
+.profile-friend .friend-actions { justify-content: flex-start; }
+.profile-friend .friend-note { text-align: left; }
+
+.connect-friends { margin-top: 16px; }
+.friend-panel { background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 12px; }
+.friend-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #f6f1fb; border-radius: 12px; padding: 4px; margin-bottom: 12px; }
+.friend-tab { position: relative; border: 0; background: none; border-radius: 9px; padding: 9px 4px; font: inherit; font-size: .85rem; font-weight: 700; color: var(--muted, #776); cursor: pointer; min-height: 40px; }
+.friend-tab.on { background: #fff; color: var(--ink, #2b2118); box-shadow: 0 1px 3px rgba(60, 30, 90, .12); }
+.friend-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: #e0457b; color: #fff; font-size: .7rem; }
+.friend-body .list { display: grid; gap: 8px; }
+.friend-body .friend-row { box-shadow: none; border: 1px solid #efe7f6; padding: 8px 10px; flex-wrap: wrap; }
+.friend-body .friend-row .user-chip { flex: 1; min-width: 0; }
+.friend-row-btns { display: flex; gap: 6px; }
+.friend-h { margin: 12px 0 6px; font-size: .85rem; }
+.friend-h:first-child { margin-top: 0; }
+.friend-q { width: 100%; margin-bottom: 10px; }
+
+/* パソコン：ランダムチャットの右にフレンド欄 */
+@media (min-width: 1000px) {
+  .connect-page:has(.connect-friends) { max-width: 76rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 16px; align-items: start; }
+  .connect-page .connect-random { margin-bottom: 0; }
+  .connect-friends { margin-top: 0; position: sticky; top: calc(var(--top-h) + 12px); }
+}
