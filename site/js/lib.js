@@ -473,7 +473,7 @@ export function statusBadge(t) {
   return '';
 }
 
-export const THREAD_COLS = 'id,title,body,board_id,author_id,boosted_until,reply_count,like_count,created_at,last_activity_at,category,solved_at,boards(name,kind)';
+export const THREAD_COLS = 'id,title,body,board_id,author_id,boosted_until,image_path,reply_count,like_count,created_at,last_activity_at,category,solved_at,boards(name,kind)';
 
 export function threadRow(t, author, opts = {}) {
   return html`
@@ -481,7 +481,7 @@ export function threadRow(t, author, opts = {}) {
       ${avatarSVG(author?.equipped, 36)}
       <div class="thread-main">
         <div class="thread-tags">${t.boosted_until && new Date(t.boosted_until) > new Date() ? html`<span class="boost-badge">📣 注目</span>` : ''}${statusBadge(t)}<span class="tag cat-${t.category || 'other'}">${catLabel(t.category)}</span>${opts.board && t.boards?.name ? html`<span class="muted small">${t.boards.name}</span>` : ''}</div>
-        <div class="thread-text">${t.body.slice(0, opts.snippet ? 140 : 90)}</div>
+        <div class="thread-text">${t.image_path ? '📷 ' : ''}${t.body.slice(0, opts.snippet ? 140 : 90)}</div>
         <div class="thread-meta"><span class="nick ${nameClass(author)}">${author?.nickname}</span> · ${timeAgo(t.created_at)}　${icon('reply', 13)} ${t.reply_count}　${icon('heart', 13)} ${t.like_count}</div>
       </div>
     </a>`;
@@ -500,18 +500,33 @@ export function askSheet(boards, selectedId, onDone, { chooseCategory = true, dr
       ${chooseCategory ? html`<label class="field"><span>カテゴリ</span>
         <select name="category">${CATEGORIES.map(([v, l]) => html`<option value="${v}" ${v === 'chat' ? 'selected' : ''}>${l}</option>`)}</select></label>` : ''}
       <label class="field"><span>本文</span><textarea name="body" rows="6" maxlength="4000" required placeholder="例：3限のあとヒマな人いる？／〇〇のテスト持ち込みOK？">${[draft.title, draft.body].filter(Boolean).join('\n')}</textarea></label>
-      <p class="muted small">本名・学籍番号・連絡先など、個人が特定できる情報は書かないでください。</p>
+      <label class="field photo-field"><span>写真（1枚・なくてもOK）</span><input type="file" name="photo" accept="image/*"></label>
+      <div class="photo-preview" hidden><img alt="選んだ写真"><button type="button" class="btn small ghost" data-photo-clear>写真をはずす</button></div>
+      <p class="muted small">本名・学籍番号・連絡先など、個人が特定できる情報は書かないでください。人の顔が写った写真は、その人の許可をとってから。</p>
       <button class="btn big" type="submit">投稿する</button>
     </form>`, (body, close) => {
     const f = body.querySelector('form');
+    const preview = body.querySelector('.photo-preview');
+    let prepared = null;
+    f.elements.photo.onchange = async () => {
+      const file = f.elements.photo.files[0];
+      prepared = null; preview.hidden = true;
+      if (!file) return;
+      try { prepared = await (await import('./post-images.js')).prepareImage(file); } catch (err) { f.elements.photo.value = ''; return showError(err); }
+      preview.querySelector('img').src = URL.createObjectURL(prepared.blob); preview.hidden = false;
+    };
+    body.querySelector('[data-photo-clear]').onclick = () => { prepared = null; f.elements.photo.value = ''; preview.hidden = true; };
     f.onsubmit = async (e) => {
       e.preventDefault();
-      await busy(f.querySelector('button'), async () => {
+      await busy(f.querySelector('button[type=submit]'), async () => {
+        const pics = prepared ? await import('./post-images.js') : null;
+        let image_path = null;
+        if (prepared) { try { image_path = await pics.uploadPostImage(prepared); } catch (err) { return showError(err); } }
         const { data, error } = await sb.from('threads').insert({
           board_id: Number(f.elements.board.value), category: f.elements.category?.value || 'chat',
-          body: f.elements.body.value,
+          body: f.elements.body.value, ...(image_path ? { image_path } : {}),
         }).select('id').single();
-        if (error) return showError(error);
+        if (error) { if (image_path) await pics.removePostImage(image_path); return showError(error); }
         close();
         await refreshPoints();
         onDone ? onDone(data.id) : go('/t/' + data.id);

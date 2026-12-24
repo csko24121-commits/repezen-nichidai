@@ -2,6 +2,7 @@ import { sb, state, html, raw, mount, icon, userChip, textClass, multiline, getP
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
 import { boostBadge, boostButton, openBoostSheet } from '../boost.js';
+import { postImageUrl, removePostImage } from '../post-images.js';
 
 export async function render(app, id) {
   const threadId = Number(id);
@@ -61,6 +62,7 @@ export async function render(app, id) {
       <article class="post card talk-thread-post">
         <div class="post-head">${userChip(profiles[t.author_id], { sub: true })}${boostBadge(t)}<span class="muted small">${timeAgo(t.created_at)}</span></div>
         <div class="post-body ${textClass(profiles[t.author_id])}">${multiline(t.body)}</div>
+        ${postImageUrl(t.image_path) ? html`<a href="${postImageUrl(t.image_path)}" target="_blank" rel="noopener"><img class="post-photo big" src="${postImageUrl(t.image_path)}" alt="投稿の写真" decoding="async"></a>` : ''}
         ${actions('thread', t, likedThread)}
       </article>
       ${asker && !solved && t.category !== 'chat' ? html`
@@ -100,6 +102,7 @@ export async function render(app, id) {
         if (!confirmBox(kind === 'thread' ? 'この投稿を削除しますか？（返信もすべて消えます）' : 'この返信を削除しますか？')) return;
         const { error: e } = await sb.from(kind === 'thread' ? 'threads' : 'replies').delete().eq('id', Number(rid));
         if (e) return showError(e);
+        if (kind === 'thread') await removePostImage(t.image_path);   // 写真も消す
         toast('削除しました');
         if (kind === 'thread') go('/b/' + t.board_id); else await draw();
       });

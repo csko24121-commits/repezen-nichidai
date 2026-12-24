@@ -1,3 +1,4 @@
+import { removePostImage } from '../post-images.js';
 import { forgetNotices, prepareImage, uploadNoticeImage, removeNoticeImage, noticeImageUrl } from '../notices.js';
 import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline } from '../lib.js';
 
@@ -76,8 +77,10 @@ async function reports(pane) {
     b.onclick = () => busy(b, async () => {
       const [type, id, rid] = b.dataset.delete.split(':');
       if (!confirmBox('この投稿を削除しますか？')) return;
+      const img = type === 'thread' ? (await sb.from('threads').select('image_path').eq('id', Number(id)).maybeSingle()).data?.image_path : null;
       const { error: e } = await sb.from(TABLE[type]).delete().eq('id', Number(id));
       if (e) return showError(e);
+      if (img) await removePostImage(img);   // 写真も消す
       try { await resolve(Number(rid)); } catch (err) { showError(err); }
       toast('削除しました'); reports(pane);
     });

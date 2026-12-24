@@ -5,9 +5,10 @@ import {
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
 import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
+import { postImageUrl } from '../post-images.js';
 import { withBoostedFirst, isBoosted, boostBadge, boostButton, openBoostSheet } from '../boost.js';
 
-const TIMELINE_COLUMNS = 'id,title,body,board_id,boosted_until,author_id,reply_count,like_count,created_at,boards!inner(kind,faculty_id,department_id,circle_id)';
+const TIMELINE_COLUMNS = 'id,title,body,board_id,boosted_until,image_path,author_id,reply_count,like_count,created_at,boards!inner(kind,faculty_id,department_id,circle_id)';
 let closeTimelineSheet;
 
 export function destroy() {
@@ -128,6 +129,7 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
       <div class="talk-post-content">
         <a class="talk-post-link" href="${threadUrl}">
           <p class="talk-post-body"><span class="${textClass(author)}">${multiline(thread.body)}</span></p>
+          ${postImageUrl(thread.image_path) ? html`<img class="post-photo" src="${postImageUrl(thread.image_path)}" alt="投稿の写真" loading="lazy" decoding="async">` : ''}
         </a>
         <div class="talk-actions">
           ${canReply
