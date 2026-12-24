@@ -1,4 +1,4 @@
-// つながる：同期ルーム（同じ学科×入学年度）・少人数グループ・自己紹介カード
+// つながる：同期ルーム（同じ学科×入学年度）・自己紹介カード
 import { sb, state, html, mount, icon, showError, busy, openSheet, toast, go, avatarSVG, loadMe, confirmBox } from '../lib.js';
 
 export const PREFS = ['北海道', '青森県', '岩手県', '宮城県', '秋田県', '山形県', '福島県', '茨城県', '栃木県', '群馬県', '埼玉県', '千葉県',
@@ -30,7 +30,7 @@ export function introSheet(onDone) {
   const picked = new Set(me.hobbies || []);
   openSheet(html`
     <h3>自己紹介カード</h3>
-    <p class="muted small">同期とつながるためのカードです。書いたことは、あなたが入った同期ルーム・グループのメンバーに見えます。本名・連絡先・SNSのIDは書かないでね。</p>
+    <p class="muted small">同期とつながるためのカードです。書いたことは、あなたが入った同期ルームのメンバーに見えます。本名・連絡先・SNSのIDは書かないでね。</p>
     <form class="stack" id="intro">
       <label class="field"><span>入学年度 <b class="req">必須</b></span>
         <select name="entry_year" required>
@@ -114,13 +114,12 @@ export async function doukiStrip(box) {
   try { rooms = ready ? await myRooms() : []; } catch (e) { console.warn(e); }
   if (!box.isConnected) return;
   const cohort = rooms.find((r) => r.kind === 'cohort');
-  const group = rooms.find((r) => r.kind === 'group');
   if (!cohort) {
     mount(box, html`
       <section class="douki-hero">
         <div class="douki-hero-text">
           <b>同じ学科の同期とつながろう</b>
-          <p>入学年度と自己紹介カードを登録すると、同じ学科・同じ学年の「同期ルーム」と、6人までの少人数グループに入れます。</p>
+          <p>入学年度と自己紹介カードを登録すると、同じ学科・同じ学年の「同期ルーム」に入れます。気になる人がいたら、カードの共通点から話しかけてみよう。</p>
         </div>
         <button class="btn" id="dk-start">${ready ? '同期ルームに参加する' : '自己紹介カードを書く'}</button>
       </section>`);
@@ -130,17 +129,17 @@ export async function doukiStrip(box) {
   mount(box, html`
     <section class="douki-home">
       <div class="douki-home-head"><b>${icon('chat', 16)} 同期</b><a class="small" href="#/connect">もっと見る</a></div>
-      <div class="douki-rooms">${[group, cohort].filter(Boolean).map(roomTile)}</div>
+      <div class="douki-rooms">${roomTile(cohort)}</div>
     </section>`);
 }
 
 function roomTile(r) {
   return html`
     <a class="douki-room ${r.kind}" href="#/douki/${r.id}">
-      <span class="douki-room-icon">${r.kind === 'group' ? '👥' : '🏫'}</span>
+      <span class="douki-room-icon">🏫</span>
       <span class="douki-room-main">
-        <b>${r.kind === 'group' ? `${r.name}（少人数）` : '同期ルーム'}${r.unread ? html`<span class="unread">${r.unread}</span>` : ''}</b>
-        <span class="muted small">${r.last_body ? `${r.last_sender}：${r.last_body}` : r.kind === 'group' ? 'まずはあいさつしてみよう！' : r.name}</span>
+        <b>同期ルーム${r.unread ? html`<span class="unread">${r.unread}</span>` : ''}</b>
+        <span class="muted small">${r.last_body ? `${r.last_sender}：${r.last_body}` : r.name}</span>
       </span>
       <span class="douki-room-count">${r.member_count}人</span>
     </a>`;
@@ -154,8 +153,8 @@ async function startFlow(btn, after) {
   await busy(btn, async () => {
     try {
       const r = await joinDouki();
-      toast('同期ルームとグループに参加しました！');
-      go(`/douki/${r.group_id}`);
+      toast('同期ルームに参加しました！');
+      go(`/douki/${r.cohort_id}`);
     } catch (e) { showError(e); after?.(); }
   });
 }
@@ -174,7 +173,7 @@ export async function render(app) {
   mount(app, html`
     <div class="page-head"><h2>つながる</h2><button class="btn small ghost" id="edit-intro">${icon('edit', 14)} 自己紹介カード</button></div>
     ${cohort ? html`
-      <div class="douki-rooms big">${rooms.map(roomTile)}</div>
+      <div class="douki-rooms big">${roomTile(cohort)}</div>
       <h3 class="section-title">共通点がある同期 <span class="muted small">${withCommon.length}人</span></h3>
       ${withCommon.length ? html`<div class="intro-grid">${withCommon.slice(0, 12).map((p) => introCard(p, { compact: true }))}</div>`
         : html`<p class="muted small">まだ見つかりません。自己紹介カードの「好きなこと」を増やすと見つかりやすくなります。</p>`}
@@ -182,7 +181,7 @@ export async function render(app) {
     : html`
       <section class="douki-hero">
         <div class="douki-hero-text"><b>同じ学科の同期とつながろう</b>
-          <p>入学したばかりで知り合いがいなくても大丈夫。同じ学科・同じ学年の「同期ルーム」と、6人までの少人数グループに自動で入れます。</p></div>
+          <p>入学したばかりで知り合いがいなくても大丈夫。同じ学科・同じ学年の「同期ルーム」に入れます。</p></div>
         <button class="btn" id="dk-start">${me.department_id && me.entry_year ? '同期ルームに参加する' : '自己紹介カードを書いて参加'}</button>
       </section>`}
     <h3 class="section-title">ほかの日大生とも話す</h3>

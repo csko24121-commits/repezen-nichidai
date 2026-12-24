@@ -1,4 +1,4 @@
-// 同期ルーム・少人数グループのトーク画面（LINEのグループのような画面）
+// 同期ルームのトーク画面（LINEのグループのような画面）
 import { sb, state, html, mount, icon, showError, busy, openSheet, toast, go, avatarSVG, reportDialog, confirmBox, refreshPoints } from '../lib.js';
 import { peopleSheet } from './douki.js';
 
@@ -25,13 +25,13 @@ export async function render(app, idStr) {
   const byId = Object.fromEntries((people || []).map((p) => [p.user_id, p]));
   const { data: blocks } = await sb.from('blocks').select('blocked_id');
   const blocked = new Set((blocks || []).map((b) => b.blocked_id));
-  const title = room.kind === 'group' ? `${room.name}（少人数グループ）` : '同期ルーム';
+  const title = '同期ルーム';
 
   mount(app, html`
     <div class="chat talkroom">
       <div class="chat-head">
         <a class="back" href="#/connect">${icon('back')}</a>
-        <div class="talkroom-title"><b>${title}</b><span class="muted small">${room.kind === 'group' ? room.name + '・' : ''}${room.member_count}人${room.kind === 'cohort' ? '・' + room.name : ''}</span></div>
+        <div class="talkroom-title"><b>${title}</b><span class="muted small">${room.member_count}人・${room.name}</span></div>
         <div class="chat-tools">
           <button class="icon-btn" id="members" title="メンバー">${icon('users', 20)}</button>
           <button class="icon-btn" id="leave" title="退出">${icon('trash', 18)}</button>
@@ -80,7 +80,7 @@ export async function render(app, idStr) {
   if (e2) throw e2;
   if (!msgs.length) {
     mount(log, html`<div class="talk-empty">
-      <p><b>${room.kind === 'group' ? 'ここは最大6人の少人数グループです' : '同じ学科・同じ学年の同期が集まる部屋です'}</b></p>
+      <p><b>同じ学科・同じ学年の同期が集まる部屋です</b></p>
       <p class="muted small">まずはあいさつしてみよう。例：「はじめまして！${me.hometown ? me.hometown + '出身の' : ''}${me.nickname}です。よろしく！」</p>
       <button class="btn small ghost" id="hello">あいさつを入れる</button></div>`);
     log.querySelector('#hello').onclick = () => {
@@ -145,8 +145,7 @@ export async function render(app, idStr) {
 
   app.querySelector('#members').onclick = () => peopleSheet(roomId, `${title}のメンバー`);
   app.querySelector('#leave').onclick = (e) => {
-    const msg = room.kind === 'cohort' ? '同期ルームから退出しますか？（中の少人数グループからも抜けます。あとでまた参加できます）'
-      : 'このグループから退出しますか？（同期ルームには残ります）';
+    const msg = '同期ルームから退出しますか？（あとでまた参加できます）';
     if (!confirmBox(msg)) return;
     busy(e.currentTarget, async () => {
       const { error: e5 } = await sb.rpc('leave_talk_room', { p_room: roomId });
