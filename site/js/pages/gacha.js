@@ -1,6 +1,6 @@
 // ガチャ（サイト内のポイントだけで引ける。お金はかからない）
-import { sb, state, html, mount, icon, mascot, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag } from '../lib.js';
-import { playGachaFx, unlockGachaAudio } from '../gacha-fx.js';
+import { sb, state, html, mount, icon, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag } from '../lib.js';
+import { playGachaFx, unlockGachaAudio, preloadGachaPoses } from '../gacha-fx.js';
 
 const CAT_LABEL = { avatar_color: 'からだの色', avatar_outfit: 'アクセサリー', avatar_bg: '背景', avatar_frame: 'フレーム',
   avatar_skin: 'スキン', text_style: '投稿の文字' };
@@ -17,6 +17,7 @@ export function destroy() {
 }
 
 export async function render(app) {
+  preloadGachaPoses();
   const version = ++renderVersion;
   const isCurrent = () => version === renderVersion;
   const draw = async () => {
@@ -43,7 +44,7 @@ export async function render(app) {
         <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ガチャ</h2></div>
         <section class="card gacha-hero">
           <div class="gacha-hero-top">
-            <div class="gacha-mascot" aria-hidden="true">${mascot(64)}</div>
+            <div class="gacha-mascot" aria-hidden="true"><img class="gacha-pose" src="img/peze-gacha/capsule.webp" alt="" decoding="async"></div>
             <div>
               <b>着せ替えガチャ</b>
               <p class="small">スキン・アクセサリー・背景${hasTextRewards ? '・投稿の文字' : ''}などが当たります。持っているものが出たら10pt返ってきます。</p>

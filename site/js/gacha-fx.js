@@ -2,7 +2,7 @@
 //   → うさぎが落ちてくる / 画面が真っ赤（激熱）/ PUSHボタン / 全回転 → 大当たり表示
 // 色の信頼度：紫・赤 = SR以上、金・虹 = SSR確定（色は本当の結果より上には上がらない）
 // 結果はサーバーで決まっている。ここは「見せ方」だけ。いつでもスキップできる。
-import { mascot, mount } from './lib.js';
+import { mount, raw } from './lib.js';
 
 const LEVELS = [
   { key: 'white', name: '白' }, { key: 'blue', name: '青' }, { key: 'green', name: '緑' }, { key: 'purple', name: '紫' },
@@ -82,6 +82,11 @@ export function makePlan(best) {
   }
   return p;
 }
+// ペゼまるのポーズ画像（img/peze-gacha/ の固定ファイル。ユーザーの文字は入らない）
+const POSES = ['peace', 'lean', 'coffee', 'capsule', 'umbrella', 'relax'];
+const pose = (name, cls = 'gfx-mascot') => raw(`<img class="${cls} pose-${name}" src="img/peze-gacha/${name}.webp" alt="" decoding="async">`);
+// 先に読み込んでおく（演出中にパッと出るように）
+export function preloadGachaPoses() { for (const n of POSES) { const i = new Image(); i.src = `img/peze-gacha/${n}.webp`; } }
 // 期待度メーター（本当の結果より上には行かない。「確定」はSSRだけ）
 const HEAT_LABEL = ['しずか…', 'チャンス', '熱い!', '激アツ!!', '超激アツ!!!', '確定!!!!'];
 const HEAT_KEY = ['cold', 'blue', 'green', 'red', 'fire', 'rainbow'];
@@ -306,16 +311,16 @@ export function playGachaFx(best, forcedPlan) {
     <div class="gfx-hand" aria-hidden="true">${HAND_SVG}</div>
     <div class="gfx-push"><div class="gfx-push-label">ボタンを押せ!!</div><button class="gfx-push-btn" type="button">PUSH</button></div>
     <div class="gfx-cutin"><div class="gfx-cutin-band"><div class="gfx-cutin-face"></div><div class="gfx-cutin-text"></div></div></div>
-    <div class="gfx-final"><div class="gfx-final-sub"></div><div class="gfx-final-text"></div></div>
+    <div class="gfx-final"><div class="gfx-final-pose"></div><div class="gfx-final-sub"></div><div class="gfx-final-text"></div></div>
     <div class="gfx-flash"></div>
     <div class="gfx-ui">
       <button class="gfx-sound" type="button"></button>
       <button class="gfx-skip" type="button">スキップ ≫</button>
     </div>`;
   document.body.appendChild(el);
-  mount(el.querySelector('.gfx-orb-face'), mascot(96, 'gfx-mascot'));
-  mount(el.querySelector('.gfx-cutin-face'), mascot(140, 'gfx-mascot'));
-  mount(el.querySelector('.gfx-stepup-face'), mascot(120, 'gfx-mascot'));
+  mount(el.querySelector('.gfx-orb-face'), pose('lean'));
+  mount(el.querySelector('.gfx-cutin-face'), pose('peace'));
+  mount(el.querySelector('.gfx-stepup-face'), pose('peace'));
 
   const $ = (s) => el.querySelector(s);
   const orb = $('.gfx-orb');
@@ -420,6 +425,7 @@ export function playGachaFx(best, forcedPlan) {
     box.classList.add('on');
     for (let i = 1; i <= last; i++) {
       box.dataset.col = cols[i]; $('.gfx-stepup-label').textContent = `STEP ${i}`;
+      mount($('.gfx-stepup-face'), pose(['', 'relax', 'umbrella', 'coffee', 'peace', 'capsule'][i]));
       box.classList.remove('pop'); void box.offsetWidth; box.classList.add('pop'); SFX.stepup(i);
       await wait(i === last ? 850 : 520);
     }
@@ -489,6 +495,7 @@ export function playGachaFx(best, forcedPlan) {
     const c = $('.gfx-cutin');
     c.className = `gfx-cutin cl-${LEVELS[lv].key}`;
     $('.gfx-cutin-text').textContent = pick(CUTIN_TEXT[lv]);
+    mount($('.gfx-cutin-face'), pose(pick(['peace', 'capsule', 'coffee', 'umbrella', 'relax'])));
     void c.offsetWidth; c.classList.add('on'); SFX.cutin(); setHeat([0, 1, 1, 2, 3, 4, 5][lv]);
     await wait(1300); c.classList.remove('on');
     await wait(150);
@@ -600,6 +607,8 @@ export function playGachaFx(best, forcedPlan) {
     $('.gfx-final').className = `gfx-final fl-${LEVELS[lv].key}`;
     $('.gfx-final-sub').textContent = lv >= 6 ? '虹 ＝ SSR確定' : lv === 5 ? '金 ＝ SSR確定' : `${LEVELS[lv].name}保留`;
     $('.gfx-final-text').textContent = FINAL_TEXT[best] || '';
+    // 結果に合わせたポーズ（SSR＝ピース、SR＝カプセル、R＝コーヒー、N＝寝そべり）
+    mount($('.gfx-final-pose'), pose({ SSR: 'peace', SR: 'capsule', R: 'coffee', N: 'relax' }[best] || 'peace'));
     $('.gfx-final').classList.add('on');
     stopConfetti = confetti($('.gfx-confetti'), lv, reduced);
     SFX.win(lv);

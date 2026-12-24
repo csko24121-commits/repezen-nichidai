@@ -202,3 +202,8 @@
 .rar-prev { height: 60px; display: grid; place-items: center; }
 .rar-name { font-size: .74rem; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
 .rar-cat { font-size: .64rem; color: var(--muted); }
+/* ガチャ画面のペゼまる（カプセルを持つポーズ） */
+.gacha-mascot { width: 104px; }
+.gacha-pose { width: 104px; height: auto; filter: drop-shadow(0 6px 10px rgba(60, 20, 90, .25)); animation: gacha-pose-bob 2.6s ease-in-out infinite; }
+@keyframes gacha-pose-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .gacha-pose { animation: none; } }

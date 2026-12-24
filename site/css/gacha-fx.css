@@ -565,3 +565,13 @@
 /* タップのボタンが出ている間は、下の文字をボタンの上へ逃がす */
 .gfx.tapping .gfx-step { translate: 0 -9vh; }
 @media (max-height: 700px) { .gfx.tapping .gfx-step { visibility: hidden; } }
+
+/* ペゼまるのポーズ画像（2026-12） */
+.gfx-orb-face .pose-lean { width: 86% !important; margin-top: 8% !important; }
+.gfx-stepup-face .gfx-mascot { width: auto !important; height: min(26vh, 200px) !important; max-width: 56vw; object-fit: contain; }
+.gfx-cutin-face .gfx-mascot { object-fit: contain; max-height: 34vh; }
+.gfx-final-pose { position: absolute; left: 0; right: 0; bottom: calc(100% - 10px); display: grid; place-items: center; }
+.gfx-final-pose:empty { display: none; }
+.gfx-final-pose .gfx-mascot { height: min(24vh, 200px); width: auto; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .45)); }
+.gfx-final.on .gfx-final-pose .gfx-mascot { animation: gfx-posejump .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes gfx-posejump { 0% { opacity: 0; transform: translateY(40px) scale(.6); } 100% { opacity: 1; transform: none; } }
