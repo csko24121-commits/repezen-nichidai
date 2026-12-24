@@ -58,7 +58,6 @@ export async function render(app, id) {
       </div>
       <article class="post card talk-thread-post">
         <div class="post-head">${userChip(profiles[t.author_id], { sub: true })}<span class="muted small">${timeAgo(t.created_at)}</span></div>
-        <h2 class="post-title">${t.title}</h2>
         <div class="post-body ${textClass(profiles[t.author_id])}">${multiline(t.body)}</div>
         ${actions('thread', t, likedThread)}
       </article>

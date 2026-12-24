@@ -454,8 +454,7 @@ export function threadRow(t, author, opts = {}) {
       ${avatarSVG(author?.equipped, 36)}
       <div class="thread-main">
         <div class="thread-tags">${statusBadge(t)}<span class="tag cat-${t.category || 'other'}">${catLabel(t.category)}</span>${opts.board && t.boards?.name ? html`<span class="muted small">${t.boards.name}</span>` : ''}</div>
-        <div class="thread-title">${t.title}</div>
-        ${opts.snippet ? html`<div class="thread-snippet">${t.body.slice(0, 80)}</div>` : ''}
+        <div class="thread-text">${t.body.slice(0, opts.snippet ? 140 : 90)}</div>
         <div class="thread-meta"><span class="nick ${nameClass(author)}">${author?.nickname}</span> · ${timeAgo(t.created_at)}　${icon('reply', 13)} ${t.reply_count}　${icon('heart', 13)} ${t.like_count}</div>
       </div>
     </a>`;
@@ -473,8 +472,7 @@ export function askSheet(boards, selectedId, onDone, { chooseCategory = true, dr
         <select name="board">${boards.map((b) => html`<option value="${b.id}" ${b.id === selectedId ? 'selected' : ''}>${b.name}</option>`)}</select></label>`}
       ${chooseCategory ? html`<label class="field"><span>カテゴリ</span>
         <select name="category">${CATEGORIES.map(([v, l]) => html`<option value="${v}" ${v === 'chat' ? 'selected' : ''}>${l}</option>`)}</select></label>` : ''}
-      <label class="field"><span>タイトル</span><input name="title" maxlength="80" required value="${draft.title || ''}" placeholder="例：3限のあとヒマな人いる？／〇〇のテスト持ち込みOK？"></label>
-      <label class="field"><span>本文</span><textarea name="body" rows="5" maxlength="4000" required placeholder="なんでも書いてね">${draft.body || ''}</textarea></label>
+      <label class="field"><span>本文</span><textarea name="body" rows="6" maxlength="4000" required placeholder="例：3限のあとヒマな人いる？／〇〇のテスト持ち込みOK？">${[draft.title, draft.body].filter(Boolean).join('\n')}</textarea></label>
       <p class="muted small">本名・学籍番号・連絡先など、個人が特定できる情報は書かないでください。</p>
       <button class="btn big" type="submit">投稿する</button>
     </form>`, (body, close) => {
@@ -484,7 +482,7 @@ export function askSheet(boards, selectedId, onDone, { chooseCategory = true, dr
       await busy(f.querySelector('button'), async () => {
         const { data, error } = await sb.from('threads').insert({
           board_id: Number(f.elements.board.value), category: f.elements.category?.value || 'chat',
-          title: f.elements.title.value, body: f.elements.body.value,
+          body: f.elements.body.value,
         }).select('id').single();
         if (error) return showError(error);
         close();

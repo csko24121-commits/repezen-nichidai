@@ -111,14 +111,13 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
   const threadUrl = '#/t/' + thread.id;
   const replies = html`${icon('reply', 17)} <span class="talk-action-label">リプライ</span> <span data-reply-count>${thread.reply_count}</span>`;
   return html`
-    <article class="talk-post" data-talk-post aria-labelledby="talk-title-${thread.id}">
+    <article class="talk-post" data-talk-post>
       <header class="talk-post-head">
         ${userChip(author, { size: 44 })}
         <time class="talk-time" datetime="${thread.created_at}">${timeAgo(thread.created_at)}</time>
       </header>
       <div class="talk-post-content">
         <a class="talk-post-link" href="${threadUrl}">
-          <h3 id="talk-title-${thread.id}">${thread.title}</h3>
           <p class="talk-post-body">${multiline(thread.body)}</p>
         </a>
         <div class="talk-actions">
@@ -176,7 +175,7 @@ function bindPost(post, thread, userId) {
 function composeReply(thread, onPosted) {
   return openSheet(html`
     <h3>リプライを書く</h3>
-    <p class="talk-reply-context"><a href="#/t/${thread.id}">${thread.title}</a> への返信</p>
+    <p class="talk-reply-context"><a href="#/t/${thread.id}">「${thread.body.length > 30 ? thread.body.slice(0, 30) + '…' : thread.body}」</a> への返信</p>
     <form class="stack">
       <label class="field"><span>リプライ</span>
         <textarea name="body" rows="4" maxlength="2000" required></textarea>

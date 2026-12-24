@@ -542,3 +542,6 @@ a.user-chip:hover .nick { text-decoration: underline; }
 .clash { margin: 6px 0 10px; padding-left: 1.2em; }
 /* ヘッダーのうさぎ */
 .brand .brand-mascot { display: block; height: 34px; width: auto; margin: -4px 0; }
+
+/* タイトルなしの投稿一覧：本文を3行まで */
+.thread-text { font-size: .95rem; line-height: 1.5; color: var(--ink); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }

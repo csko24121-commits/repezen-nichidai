@@ -343,3 +343,8 @@
 .gfx-red-text { font-size: min(40vw, 36vh, 28rem); }
 /* 出番でないときのカットインの帯は見せない */
 .gfx-cutin:not(.on) .gfx-cutin-band { visibility: hidden; }
+/* 玉は大きすぎると演出が見えないので、ほどほどに（ほかの演出は大きいまま） */
+.gfx-orb { width: min(52vw, 32vh, 300px); box-shadow: 0 0 70px 16px var(--glow), inset 0 -16px 36px rgba(0, 0, 0, .35); }
+/* PUSHボタンや激熱が出ているあいだは、玉を小さく下げる */
+.gfx:has(.gfx-push.on) .gfx-orb, .gfx.is-red .gfx-orb { transform: scale(.6); opacity: .5; transition: transform .25s, opacity .25s; }
+.gfx:has(.gfx-push.on) .gfx-stage { justify-content: flex-start; padding-top: 12vh; }
