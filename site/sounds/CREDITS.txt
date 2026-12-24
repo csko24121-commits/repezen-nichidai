@@ -1,0 +1,7 @@
+ガチャ演出の効果音（ダウンロードして、このサイトの中に置いて使っています。素材そのものの再配布は禁止）
+
+senbare_pokyun.mp3 … 「ポキューン」 ミヤノーヴァ着信音 https://ringtones.miyanova.com （クレジット不要・直リンク禁止）
+senbare_low.mp3 / freeze.mp3 / freeze_long.mp3 … SE:hitoshi by Senses Circuit https://www.senses-circuit.com
+   （無料で使う条件＝クレジット名とサイト名の表示＋リンク。ガチャ画面の「演出のヒント」に表示しています）
+それ以外（drumroll, fanfare, cheer, heartbeat, taiko, baan, kiran1/2, shakin, levelup, title, shock, scene,
+   chirin, quiz, gusa, donpafu, hirameku, tenten, tap, bishi, nyu, pyun）… 効果音ラボ https://soundeffect-lab.info （クレジット不要）

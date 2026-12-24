@@ -442,3 +442,126 @@
 }
 .gfx.gfx-reduced .gfx-final.on { transform: translateY(-50%); }
 .gfx.gfx-reduced .gfx-red.on .gfx-red-text { transform: none; }
+
+/* =====================================================================
+   追加の演出（2026-12）：期待度メーター・タップ・先バレ・フリーズ・入賞時フラッシュ・
+   背景（月）・ステップアップ・疑似連・カウントダウン・暗転タイトル
+   ===================================================================== */
+/* 期待度メーター（上のまんなか） */
+.gfx-heat {
+  position: absolute; left: 50%; top: max(64px, calc(env(safe-area-inset-top) + 58px)); transform: translateX(-50%); z-index: 3;
+  width: min(86vw, 420px); padding: 8px 14px 10px; border-radius: 16px; background: rgba(0, 0, 0, .55); border: 2px solid rgba(255, 255, 255, .25);
+  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 4px 10px; align-items: center; color: #fff;
+}
+.gfx-heat-label { grid-row: span 2; font-size: .72rem; font-weight: 800; letter-spacing: .08em; opacity: .85; writing-mode: horizontal-tb; }
+.gfx-heat-bar { height: 12px; border-radius: 999px; background: rgba(255, 255, 255, .18); overflow: hidden; }
+.gfx-heat-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: #8a8f99; transition: width .6s cubic-bezier(.2, 1.4, .4, 1), background .3s; }
+.gfx-heat-text { font-weight: 900; font-size: clamp(1.1rem, 5.4vw, 1.6rem); line-height: 1.1; -webkit-text-stroke: 1px rgba(0, 0, 0, .5); }
+.gfx-heat[data-heat="blue"] .gfx-heat-bar i { background: #3D8BFD; } .gfx-heat[data-heat="blue"] .gfx-heat-text { color: #9CCBFF; }
+.gfx-heat[data-heat="green"] .gfx-heat-bar i { background: #2FCB6A; } .gfx-heat[data-heat="green"] .gfx-heat-text { color: #8DF5B2; }
+.gfx-heat[data-heat="red"] .gfx-heat-bar i { background: linear-gradient(90deg, #FF7A45, #FF1A3C); } .gfx-heat[data-heat="red"] .gfx-heat-text { color: #FF6B7D; }
+.gfx-heat[data-heat="fire"] { border-color: #FF3B5C; box-shadow: 0 0 30px rgba(255, 40, 60, .7); }
+.gfx-heat[data-heat="fire"] .gfx-heat-bar i { background: linear-gradient(90deg, #FFB238, #FF1A3C, #B3006E); } .gfx-heat[data-heat="fire"] .gfx-heat-text { color: #FFD24A; }
+.gfx-heat[data-heat="rainbow"] { border-color: #fff; box-shadow: 0 0 40px rgba(255, 255, 255, .9); }
+.gfx-heat[data-heat="rainbow"] .gfx-heat-bar i { background: linear-gradient(90deg, #ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea); }
+.gfx-heat[data-heat="rainbow"] .gfx-heat-text { background: linear-gradient(90deg, #ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; }
+.gfx-heat.up { animation: gfx-heatup .6s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes gfx-heatup { 0% { transform: translateX(-50%) scale(1); } 40% { transform: translateX(-50%) scale(1.12); } 100% { transform: translateX(-50%) scale(1); } }
+.gfx.finale .gfx-heat, .gfx.freeze .gfx-heat { opacity: 0; }
+
+/* 自分でさわる：スタート・連打・開ける */
+.gfx-tap { position: absolute; left: 0; right: 0; bottom: max(8vh, 56px); z-index: 4; display: grid; justify-items: center; gap: 10px; }
+.gfx-tap[hidden] { display: none; }
+.gfx-tap-btn {
+  min-width: min(78vw, 360px); padding: 20px 28px; border-radius: 999px; border: 5px solid #fff; cursor: pointer;
+  font: inherit; font-weight: 900; font-size: clamp(1.4rem, 7vw, 2.4rem); color: #fff; letter-spacing: .04em;
+  background: linear-gradient(135deg, #FF7A45, #FF3E7F); box-shadow: 0 10px 0 #A3214F, 0 0 50px rgba(255, 62, 127, .7);
+  animation: gfx-pushbeat .55s ease-in-out infinite; touch-action: manipulation;
+}
+.gfx-tap-btn:active { transform: translateY(6px) scale(.96); box-shadow: 0 4px 0 #A3214F, 0 0 60px #fff; }
+.tap-start .gfx-tap-btn { background: linear-gradient(135deg, #7B5BD8, #3D6BFD); box-shadow: 0 10px 0 #2A2A80, 0 0 50px rgba(120, 140, 255, .7); }
+.tap-open .gfx-tap-btn { background: linear-gradient(135deg, #FFD24A, #FF8A00); color: #5a2e00; box-shadow: 0 10px 0 #9A5200, 0 0 60px rgba(255, 210, 74, .9); }
+.gfx-tap-gauge { width: min(70vw, 320px); height: 14px; border-radius: 999px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+.tap-start .gfx-tap-gauge { display: none; }
+.gfx-tap-gauge i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #FFE14D, #FF3B5C); transition: width .12s; }
+.gfx-tap-hint { font-weight: 800; font-size: 1rem; text-shadow: 0 2px 6px rgba(0, 0, 0, .6); }
+/* 3回たたいて玉にヒビ */
+.gfx-orb.crack1 { filter: brightness(1.15); animation: gfx-tremble .08s linear 4; }
+.gfx-orb.crack2 { filter: brightness(1.35) saturate(1.3); animation: gfx-tremble .06s linear infinite; }
+.gfx-orb.crack1::after, .gfx-orb.crack2::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 46%, #fff 47%, #fff 49%, transparent 50%), linear-gradient(35deg, transparent 56%, rgba(255, 255, 255, .9) 57%, transparent 59%);
+}
+.gfx-orb.crack2::after { background: linear-gradient(115deg, transparent 46%, #fff 47%, #fff 49%, transparent 50%), linear-gradient(35deg, transparent 56%, #fff 57%, transparent 59%), linear-gradient(160deg, transparent 30%, #fff 31%, transparent 33%), linear-gradient(70deg, transparent 66%, #fff 67%, transparent 69%); }
+
+/* 先バレ：画面のふちがピカッと光る */
+.gfx.senbare .gfx-bg { filter: brightness(1.6) saturate(1.4); }
+.gfx.sb-low .gfx-bg { background: radial-gradient(circle at 50% 45%, #4a0014 0%, #120006 60%, #000 100%) !important; }
+
+/* フリーズ（プチュン）：急に真っ暗で止まる */
+.gfx.freeze > *:not(.gfx-ui) { visibility: hidden; }
+.gfx.freeze { background: #000; animation: none !important; }
+/* プレミア：色が反転する */
+.gfx.premium .gfx-bg, .gfx.premium .gfx-stage, .gfx.premium .gfx-rays { filter: invert(1) hue-rotate(180deg); }
+
+/* 入賞時フラッシュ：画面のふちが光る（白 < 赤 < 風） */
+.gfx-frame { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; border-radius: 0; }
+.gfx-frame.on { animation: gfx-frameflash .9s ease-out; }
+.gfx-frame.fr-white { box-shadow: inset 0 0 0 10px #fff, inset 0 0 80px 30px rgba(255, 255, 255, .8); }
+.gfx-frame.fr-red { box-shadow: inset 0 0 0 12px #FF1A3C, inset 0 0 100px 40px rgba(255, 26, 60, .85); }
+.gfx-frame.fr-wind { box-shadow: inset 0 0 0 14px #FFD24A, inset 0 0 120px 50px rgba(255, 120, 0, .9); animation-duration: 1.3s; }
+@keyframes gfx-frameflash { 0% { opacity: 0; } 12% { opacity: 1; } 35% { opacity: .45; } 55% { opacity: 1; } 100% { opacity: 0; } }
+.gfx-wind { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; overflow: hidden; }
+.gfx-wind.on { opacity: 1; }
+.gfx-wind i { position: absolute; left: -40%; height: 4px; width: 60%; border-radius: 999px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .9), transparent); }
+.gfx-wind.on i { animation: gfx-windline .5s linear infinite; }
+.gfx-wind i:nth-child(1) { top: 12%; animation-delay: 0s; } .gfx-wind i:nth-child(2) { top: 24%; animation-delay: .12s; }
+.gfx-wind i:nth-child(3) { top: 36%; animation-delay: .06s; } .gfx-wind i:nth-child(4) { top: 48%; animation-delay: .2s; }
+.gfx-wind i:nth-child(5) { top: 60%; animation-delay: .1s; } .gfx-wind i:nth-child(6) { top: 72%; animation-delay: .26s; }
+.gfx-wind i:nth-child(7) { top: 84%; animation-delay: .04s; } .gfx-wind i:nth-child(8) { top: 92%; animation-delay: .18s; }
+@keyframes gfx-windline { from { transform: translateX(0); } to { transform: translateX(240%); } }
+
+/* 背景：夜空と月 */
+.gfx-moon { position: absolute; inset: 0; opacity: 0; background-color: #05081a; transition: opacity .8s; pointer-events: none;
+  background: radial-gradient(circle at 78% 22%, #FFF8D6 0 7vmin, rgba(255, 248, 214, .35) 7.2vmin 12vmin, transparent 12.5vmin), radial-gradient(ellipse at 50% 120%, #1b2a5a, #05081a 70%); }
+.gfx.moon .gfx-moon { opacity: 1; }
+.gfx.moon .gfx-rays { opacity: .5; }
+
+/* ステップアップ予告（わくの色：白 青 緑 赤 金） */
+.gfx-stepup { position: absolute; inset: 0; z-index: 2; display: none; place-items: center; pointer-events: none; }
+.gfx-stepup.on { display: grid; }
+.gfx-stepup-box { --c: #fff; width: min(70vw, 340px); padding: 16px 16px 12px; border-radius: 22px; border: 8px solid var(--c); background: rgba(0, 0, 0, .7);
+  box-shadow: 0 0 40px var(--c); display: grid; justify-items: center; gap: 6px; }
+.gfx-stepup.pop .gfx-stepup-box { animation: gfx-pushin .35s cubic-bezier(.2, 1.6, .4, 1) both; }
+.gfx-stepup-face .gfx-mascot { width: min(48vw, 220px) !important; height: auto !important; }
+.gfx-stepup-label { font-weight: 900; font-size: clamp(1.6rem, 8vw, 3rem); color: var(--c); -webkit-text-stroke: 2px #000; paint-order: stroke fill; }
+.gfx-stepup[data-col="blue"] .gfx-stepup-box { --c: #4C9BFF; } .gfx-stepup[data-col="green"] .gfx-stepup-box { --c: #3CDB7A; }
+.gfx-stepup[data-col="red"] .gfx-stepup-box { --c: #FF2E4D; } .gfx-stepup[data-col="gold"] .gfx-stepup-box { --c: #FFD24A; }
+
+/* 疑似連（×2 ×3 ×4） */
+.gfx-giji { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; opacity: 0;
+  font-weight: 900; font-size: min(42vw, 34vh, 16rem); color: #fff; -webkit-text-stroke: 8px #1a1030; paint-order: stroke fill; }
+.gfx-giji.on { animation: gfx-giji .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+.gfx-giji.n3 { color: #FFD24A; } .gfx-giji.n4 { color: #FF4F6D; text-shadow: 0 0 40px #FF1A3C; }
+@keyframes gfx-giji { 0% { opacity: 0; transform: scale(3) rotate(-10deg); } 40% { opacity: 1; transform: scale(1) rotate(-6deg); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(.9) rotate(-6deg); } }
+
+/* カウントダウン */
+.gfx-count { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; opacity: 0;
+  font-weight: 900; font-size: min(55vw, 42vh, 20rem); color: #fff; -webkit-text-stroke: 8px #1a1030; paint-order: stroke fill; }
+.gfx-count.on { animation: gfx-count .43s ease-out both; }
+.gfx-count.zero { color: #FF3B5C; text-shadow: 0 0 60px #FF1A3C; animation: gfx-giji .85s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes gfx-count { 0% { opacity: 0; transform: scale(1.8); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: .9; transform: scale(.9); } }
+
+/* 暗転 → タイトル */
+.gfx-black { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.gfx-black.on { opacity: 1; }
+.gfx-black-title { font-weight: 900; font-size: min(8vw, 4.2rem); white-space: nowrap; color: #fff; letter-spacing: .08em; text-align: center; padding: 0 4vw;
+  opacity: 0; text-shadow: 0 0 30px rgba(255, 255, 255, .7); }
+.gfx-black.title .gfx-black-title { animation: gfx-title 1.3s ease-out both; }
+@keyframes gfx-title { 0% { opacity: 0; letter-spacing: .4em; filter: blur(8px); } 40% { opacity: 1; letter-spacing: .08em; filter: blur(0); } 100% { opacity: 1; } }
+
+/* 動きを減らす設定 */
+.gfx-reduced .gfx-tap-btn, .gfx-reduced .gfx-wind.on i, .gfx-reduced .gfx-orb.crack2 { animation: none; }
+/* タップのボタンが出ている間は、下の文字をボタンの上へ逃がす */
+.gfx.tapping .gfx-step { translate: 0 -9vh; }
+@media (max-height: 700px) { .gfx.tapping .gfx-step { visibility: hidden; } }
