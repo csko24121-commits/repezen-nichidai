@@ -1,6 +1,6 @@
 import {
   sb, state, html, mount, icon, getProfiles, showError,
-  userChip, multiline, timeAgo, askSheet, myPostableBoards, go, busy, openSheet, refreshPoints, toast,
+  userChip, multiline, timeAgo, askSheet, allBoard, go, busy, openSheet, refreshPoints, toast,
 } from '../lib.js';
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
@@ -49,11 +49,11 @@ export async function render(app) {
 export function bindTimelineComposer(ask, draft) {
   ask.onclick = () => busy(ask, async () => {
     try {
-      const boards = await myPostableBoards();
+      // タイムラインからの投稿は、いつも「全体」に入る
+      const board = await allBoard();
       if (!ask.isConnected) return;
-      if (!boards.length) return showError(new Error('投稿できる掲示板がありません。'));
       destroy();
-      closeTimelineSheet = askSheet(boards, boards[0].id, undefined, { chooseCategory: false, draft });
+      closeTimelineSheet = askSheet([board], board.id, undefined, { chooseCategory: false, draft });
     } catch (error) {
       showError(error);
     }
@@ -75,7 +75,8 @@ export async function renderTimeline(container, query = '') {
 }
 
 async function loadTimeline(container, query, userId, isCurrent) {
-  const posts = sb.from('threads').select(TIMELINE_COLUMNS).neq('boards.kind', 'circle');
+  // タイムライン＝「全体」の掲示板。学部・学科・授業・サークルの投稿はそれぞれの掲示板だけに出す
+  const posts = sb.from('threads').select(TIMELINE_COLUMNS).eq('boards.kind', 'all');
   const request = applyTalkSearch(posts, query);
   const { data: threads, error } = await request.order('created_at', { ascending: false })
     .order('id', { ascending: false }).limit(100);

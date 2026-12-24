@@ -1,4 +1,4 @@
-import { sb, state, html, mount, icon, getProfiles, showError, THREAD_COLS, threadRow, askSheet } from '../lib.js';
+import { sb, state, html, mount, icon, getProfiles, showError, THREAD_COLS, threadRow, askSheet, allBoard, go } from '../lib.js';
 
 const KIND_LABEL = { all: 'みんなの掲示板', faculty: '学部の掲示板', department: '学科の掲示板', course: '授業の掲示板', circle: 'サークルの掲示板' };
 
@@ -30,6 +30,8 @@ export function statusSeg(current) {
 }
 
 export async function render(app, id) {
+  const all = await allBoard().catch(() => null);
+  if (all && all.id === Number(id)) { go('/'); return; }   // 「全体」はホームのタイムラインに統合
   const boardId = Number(id);
   const { data: board, error } = await sb.from('boards').select('*').eq('id', boardId).maybeSingle();
   if (error) throw error;

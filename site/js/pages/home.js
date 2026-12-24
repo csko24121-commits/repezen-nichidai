@@ -42,7 +42,8 @@ async function showBoards(container) {
   mount(container, html`<p class="muted small" role="status">掲示板を読み込み中…</p>`);
   const [general, courses] = await Promise.allSettled([myPostableBoards(), courseBoards()]);
   if (!container.isConnected) return;
-  const boards = [...(general.value || []), ...(courses.value || [])];
+  // 「全体」はホームのタイムラインそのものなので、一覧には出さない
+  const boards = [...(general.value || []).filter((board) => board.kind !== 'all'), ...(courses.value || [])];
   mount(container, html`
     ${boards.map((board) => html`<a class="chip" href="#/b/${board.id}">${board.name}</a>`)}
     ${general.status === 'rejected' ? html`<p class="muted small" role="status">掲示板を読み込めませんでした。</p>` : ''}
