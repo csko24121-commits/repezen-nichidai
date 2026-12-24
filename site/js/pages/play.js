@@ -1,9 +1,8 @@
 import { sb, state, html, mount, icon, rarityTag } from '../lib.js';
-import { GACHA_COST } from './gacha.js';
+import { GACHA_COST, AVATAR_GACHA_CATEGORIES } from './gacha.js';
 
 const DESTINATIONS = [
-  ['#/room', 'room', 'マイルーム', '家具を飾って、部屋をトークで紹介'],
-  ['#/shop', 'gift', 'ショップ', '好きなアイテムをポイントで交換'],
+  ['#/shop', 'gift', 'ショップ', 'スキンや着せ替えをポイントで交換'],
   ['#/ranking', 'trophy', 'ランキング', '今月獲得したポイントを見る'],
 ];
 
@@ -66,7 +65,7 @@ export async function render(app) {
 
   try {
     const [items, mine] = await Promise.all([
-      sb.from('shop_items').select('code,rarity').eq('gacha_only', true),
+      sb.from('shop_items').select('code,rarity').eq('gacha_only', true).in('category', AVATAR_GACHA_CATEGORIES),
       sb.from('user_items').select('item_code').eq('user_id', userId),
     ]);
     if (items.error) throw items.error;

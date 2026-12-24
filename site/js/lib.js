@@ -217,6 +217,7 @@ let svgSeq = 0;
 export function avatarSVG(eq = {}, size = 40) {
   const id = 'av' + (++svgSeq);
   const skin = Object.hasOwn(AVATAR_SKINS, eq.avatar_skin) ? AVATAR_SKINS[eq.avatar_skin] : null;
+  if (skin?.shape) return raw(`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">${skin.shape}</svg>`);
   const [c1, c2] = skin?.colors || COLORS[eq.avatar_color] || COLORS.col_sun;
   let bg = `<rect width="100" height="100" rx="50" fill="#FFF3DC"/>`;
   switch (eq.avatar_bg) {

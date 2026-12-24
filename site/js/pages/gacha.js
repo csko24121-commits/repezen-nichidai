@@ -3,7 +3,8 @@ import { sb, state, html, mount, icon, showError, refreshPoints, openSheet, conf
 import { playGachaFx } from '../gacha-fx.js';
 
 const CAT_LABEL = { avatar_color: 'からだの色', avatar_outfit: 'アクセサリー', avatar_bg: '背景', avatar_frame: 'フレーム',
-  furniture: '家具', wall: '壁紙', floor: '床' };
+  avatar_skin: 'スキン' };
+export const AVATAR_GACHA_CATEGORIES = Object.keys(CAT_LABEL);
 export const GACHA_COST = { 1: 30, 10: 270 };
 let renderVersion = 0;
 let pendingPull;
@@ -20,7 +21,7 @@ export async function render(app) {
   const isCurrent = () => version === renderVersion;
   const draw = async () => {
     const [itemsRes, ownRes, rateRes] = await Promise.all([
-      sb.from('shop_items').select('*').eq('gacha_only', true).order('sort'),
+      sb.from('shop_items').select('*').eq('gacha_only', true).in('category', AVATAR_GACHA_CATEGORIES).order('sort'),
       sb.from('user_items').select('item_code'),
       sb.from('gacha_rarity').select('*'),
     ]);
@@ -37,7 +38,7 @@ export async function render(app) {
       <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ガチャ</h2></div>
       <section class="card gacha-machine center">
         <div class="gacha-art">${icon('gacha', 64)}</div>
-        <p class="muted small">アバターのアイテムや、マイルームの家具・壁紙・床が出ます。<br>持っているものが出たら 10pt 返ってきます。</p>
+        <p class="muted small">アバターの着せ替えアイテムが出ます。<br>持っているものが出たら 10pt 返ってきます。</p>
         <div class="big-points">${icon('star', 22)} ${me.points}<small>pt</small></div>
         <div class="row gacha-buttons">
           <button class="btn big" data-pull="1" ${me.points < GACHA_COST[1] ? 'disabled' : ''}>1回引く<br><small>${GACHA_COST[1]}pt</small></button>
@@ -72,7 +73,7 @@ export async function render(app) {
         if (!confirmBox(`${GACHA_COST[count]}pt を使ってガチャを${count}回引きますか？`)) return;
         buttons.forEach((control) => { control.disabled = true; });
         pendingPull = (async () => {
-          const { data, error } = await sb.rpc('pull_gacha', { p_count: count });
+          const { data, error } = await sb.rpc('pull_gacha', { p_count: count, p_avatar_only: true });
           if (error) throw error;
           const results = data.items.map((result) => ({ ...result, item: byCode.get(result.code) }));
           const best = ['SSR', 'SR', 'R', 'N'].find((r) => results.some((x) => x.rarity === r)) || 'N';
@@ -131,7 +132,7 @@ function showResult(results, best) {
           ${r.dup ? html`<span class="muted small">かぶり +10pt</span>` : html`<span class="new-tag">NEW</span>`}
         </div>`)}
     </div>
-    <p class="muted small center">アバターのアイテムはショップで「つける」、家具・壁紙・床はマイルームで使えます。</p>
-    <div class="row" style="justify-content:center"><a class="btn ghost" href="#/room">マイルームへ</a><a class="btn ghost" href="#/shop">ショップへ</a></div>`,
+    <p class="muted small center">獲得したアイテムはショップで装備できます。</p>
+    <div class="row" style="justify-content:center"><a class="btn ghost" href="#/shop">ショップへ</a></div>`,
   (body, close) => body.querySelectorAll('a').forEach((a) => { a.addEventListener('click', close); }));
 }
