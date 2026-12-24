@@ -135,15 +135,15 @@ async function loginBonus() {
     const { data, error } = await sb.rpc('claim_login_bonus');
     if (error) throw error;
     if (!data?.claimed) return;
-    const days = Array.from({ length: 7 }, (_, i) => i + 1);
-    const pos = ((data.streak - 1) % 7) + 1;
+    const pct = Math.round(((Math.min(data.points, 30) - 10) / 20) * 100);   // 10pt → 30pt（上限）
     openSheet(html`
       <div class="center bonus">
         <div class="bonus-title">ログインボーナス</div>
         <div class="bonus-streak"><b>${data.streak}</b>日連続ログイン！</div>
-        <div class="bonus-days">${days.map((d) => html`<span class="bonus-day ${d < pos ? 'done' : ''} ${d === pos ? 'today' : ''} ${d === 7 ? 'big' : ''}">${d === 7 ? '★' : d}</span>`)}</div>
         <div class="big-points">+${data.points}<small>pt</small></div>
-        <p class="muted small">明日もログインすると +${data.next}pt。7日ごとにボーナスがあります。</p>
+        <div class="bonus-meter" aria-label="ログインボーナスの上がりぐあい"><span style="width:${pct}%"></span></div>
+        <div class="bonus-meter-labels"><span>10pt</span><span>${data.points >= 30 ? 'MAX！' : '30pt（MAX）'}</span></div>
+        <p class="muted small">${data.points >= 30 ? '最大の30ptです。毎日ログインすると、このまま30ptもらえます。' : html`明日もログインすると +${data.next}pt。連続でログインすると、30ptまで上がります。`}</p>
         <button class="btn big" id="bonusOk">受け取る</button>
       </div>`, (body, close) => { body.querySelector('#bonusOk').onclick = close; });
     await loadMe();

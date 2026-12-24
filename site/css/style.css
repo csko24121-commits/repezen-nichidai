@@ -651,3 +651,8 @@ a.user-chip:hover .nick { text-decoration: underline; }
 @media (min-width: 1000px) {
   .side-notice-thumb { display: block; width: 100%; height: 72px; object-fit: cover; border-radius: 9px; margin-bottom: 4px; }
 }
+
+/* ログインボーナスの上がりぐあい（10pt→30pt） */
+.bonus-meter { height: 12px; margin: 10px auto 4px; max-width: 280px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.bonus-meter span { display: block; height: 100%; min-width: 12px; border-radius: 999px; background: linear-gradient(90deg, var(--sun), var(--sun-deep)); }
+.bonus-meter-labels { display: flex; justify-content: space-between; max-width: 280px; margin: 0 auto 6px; font-size: .74rem; font-weight: 700; color: var(--muted); }
