@@ -174,7 +174,40 @@ def chs(year):
     return meta, out
 
 
-SOURCES = {'cst': cst, 'chs': chs, 'eco': eco}
+# ---------------------------------------------------------------- 法学部（一覧に曜日・時限が載っていない）
+LAW_SEARCH = 'https://syllabus.law.nihon-u.ac.jp/law/SDT_SSC.aspx?n=4'
+LAW_DEPTS = {'法律': '法律学科', '政経': '政治経済学科', '新聞': '新聞学科', '経営法': '経営法学科', '公共政策': '公共政策学科'}
+LAW_NIGHT = '法律学科（第二部）'
+
+
+def law(year):
+    meta, rows = read(ROOT / f'data/syllabus/{year}/repezen_law_{year}.txt')
+    out = []
+    for r in rows:
+        sid, name, teacher, part, term_raw, credits, area = (r + [''] * 7)[:7]
+        day, night = '①' in part, '②' in part  # ①=第一部（昼） ②=第二部（夜）
+        labels = area.split()
+        majors = [x for x in labels if x in LAW_DEPTS]
+        # 受講できる学科。第二部は法律学科だけなので、②の授業は法律学科（第二部）を対象にする
+        elig = [LAW_DEPTS[x] for x in (majors or LAW_DEPTS)] if day else []
+        if night:
+            elig.append(LAW_NIGHT)
+        if not majors and day == night:
+            elig = []  # 学部全体
+        one = len(majors) == 1 and (day or majors == ['法律'])  # 1学科だけの科目＝その学科の専門
+        t = nfkc(term_raw)
+        note = {(True, False): '第一部の授業', (False, True): '第二部の授業', (True, True): '第一部・第二部の授業'}.get((day, night))
+        out.append(dict(
+            source='law', year=year, source_key=sid, faculty='法学部', dept=elig[0] if one else None,
+            scope='major' if one else 'common', code=None, name=nfkc(name)[:120], teachers=person(teacher),
+            term=t if t in ('前期', '後期', '通年') else 'その他', term_label=t, kind='regular',
+            grade_min=None, grade_max=None, category='・'.join(labels) or None, room=None, credits=nfkc(credits) or None,
+            note=note, syllabus_url=f'https://syllabus.law.nihon-u.ac.jp/law/SDT_SVV.aspx?id={sid}&n=4',
+            source_url=LAW_SEARCH, slots=[], elig=elig))
+    return meta, out
+
+
+SOURCES = {'cst': cst, 'chs': chs, 'eco': eco, 'law': law}
 COLS = ['source', 'year', 'source_key', 'faculty', 'dept', 'scope', 'code', 'name', 'teachers', 'term', 'term_label',
         'kind', 'grade_min', 'grade_max', 'category', 'room', 'credits', 'note', 'syllabus_url', 'source_url']
 
