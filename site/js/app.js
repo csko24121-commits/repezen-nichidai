@@ -2,6 +2,7 @@
 import { fillSideNotices, fillBell } from './notices.js';
 import { sb, state, loadMe, loadMasters, html, mount, icon, mascotCut, showError, go, openSheet, levelFromXp } from './lib.js';
 import { APP_NAME } from './config.js';
+import { openProfileCard } from './friends.js';
 import * as login from './pages/login.js';
 import * as onboarding from './pages/onboarding.js';
 import * as home from './pages/home.js';
@@ -176,6 +177,14 @@ async function start() {
     }, 0);
   });
   window.addEventListener('hashchange', route);
+  // 投稿などの名前・アイコンを押したら、ページを移動せずにプロフィールを出す（フレンド依頼もここから）
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a.user-chip[href^="#/u/"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
+    if (a.closest('.sheet')) return;   // ポップアップの中ではふつうに移動
+    e.preventDefault();
+    openProfileCard(a.getAttribute('href').slice(4));
+  });
   document.addEventListener('me-changed', () => renderChrome(location.hash.replace(/^#/, '') || '/'));
   route();
 }
