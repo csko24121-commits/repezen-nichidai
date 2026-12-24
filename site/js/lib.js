@@ -548,6 +548,26 @@ const recentKey = () => 'recentBoards:' + (state.me?.id || '');
 export function recentBoards() {
   try { const list = JSON.parse(localStorage.getItem(recentKey()) || '[]'); return Array.isArray(list) ? list : []; } catch { return []; }
 }
+// ピン止めした掲示板（履歴のいちばん上に出る。最大5つ、このブラウザに保存）
+const pinKey = () => 'pinnedBoards:' + (state.me?.id || '');
+export function pinnedBoards() {
+  try { const list = JSON.parse(localStorage.getItem(pinKey()) || '[]'); return Array.isArray(list) ? list : []; } catch { return []; }
+}
+// ピン止め⇔解除を切りかえる。ピン止めできたら true、上限で止めたら null、解除したら false
+export function togglePin(board) {
+  if (!board?.id || !board.name) return false;
+  const id = Number(board.id);
+  const list = pinnedBoards();
+  try {
+    if (list.some((b) => b.id === id)) {
+      localStorage.setItem(pinKey(), JSON.stringify(list.filter((b) => b.id !== id)));
+      return false;
+    }
+    if (list.length >= 5) return null;
+    localStorage.setItem(pinKey(), JSON.stringify([...list, { id, name: String(board.name) }]));
+    return true;
+  } catch { return false; }
+}
 export function rememberBoard(board) {
   if (!board?.id || !board.name) return;
   try {
