@@ -24,7 +24,7 @@ export async function render(app) {
     <section class="card">
       ${xpBar(me.xp)}
       <div class="row wrap">
-        <a class="btn small" href="#/u/${me.id}">${icon('user', 14)} 自分のプロフィール・ルーム</a>
+        <a class="btn small" href="#/u/${me.id}">${icon('user', 14)} 自分のプロフィール</a>
         <a class="btn small ghost" href="#/settings/profile">${icon('edit', 14)} プロフィールを編集</a>
       </div>
     </section>

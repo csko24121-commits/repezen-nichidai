@@ -1,6 +1,6 @@
-// プロフィール（マイルーム・伝言板）。見に来ると足あとが残る
+// プロフィールと伝言板。見に来ると足あとが残る
 import { sb, state, html, mount, icon, avatarSVG, nameClass, xpBar, levelOf, titleFor, getProfiles, forgetProfile,
-  roomView, showError, busy, refreshPoints, reportDialog, confirmBox, toast, timeAgo, userChip, multiline } from '../lib.js';
+  showError, busy, reportDialog, confirmBox, toast, timeAgo, userChip, multiline } from '../lib.js';
 
 export async function render(app, uid) {
   const me = state.me;
@@ -26,39 +26,10 @@ export async function render(app, uid) {
     </section>
     ${isMe ? html`<p class="notice">これはあなたのプロフィールです。ほかの人にはこう見えます。</p>` : ''}
 
-    <h3 class="section-title">${icon('room', 16)} ${isMe ? 'マイルーム' : p.nickname + 'さんのルーム'}</h3>
-    <div id="room"></div>
-
     <h3 class="section-title">${icon('note', 16)} 伝言板</h3>
     <div id="notes"></div>`);
 
-  await Promise.all([
-    drawRoom(app.querySelector('#room'), uid, isMe),
-    drawNotes(app.querySelector('#notes'), uid, isMe),
-  ]);
-}
-
-async function drawRoom(el, uid, isMe) {
-  const { data, error } = await sb.rpc('get_room', { p_owner: uid });
-  if (error) throw error;
-  mount(el, html`
-    <div class="card room-card">
-      ${roomView(data?.room || {})}
-      <div class="room-actions">
-        <span class="muted small">${icon('heart', 14)} ${data?.like_count ?? 0}</span>
-        ${isMe ? html`<a class="btn small" href="#/room">${icon('edit', 14)} ルームを編集</a>`
-          : data?.liked_today ? html`<span class="badge">今日はいいね済み</span>`
-          : html`<button class="btn small" id="likeRoom">${icon('heart', 14)} いいね</button>`}
-      </div>
-    </div>`);
-  const b = el.querySelector('#likeRoom');
-  if (b) b.onclick = () => busy(b, async () => {
-    const { error: e } = await sb.rpc('like_room', { p_owner: uid });
-    if (e) return showError(e);
-    toast('ルームにいいねしました');
-    await refreshPoints();
-    await drawRoom(el, uid, isMe);
-  });
+  await drawNotes(app.querySelector('#notes'), uid, isMe);
 }
 
 async function drawNotes(el, uid, isMe) {

@@ -12,7 +12,7 @@ export async function render(app) {
       <ul class="hero-points">
         <li>日大生だけの<b>なんでもトーク</b>。雑談も、授業・テストの質問も</li>
         <li>学部・学科・授業・サークルごとの掲示板</li>
-        <li>ポイント・ガチャ・マイルームでアバターを着せかえ</li>
+        <li>ポイントでスキンや着せ替えアイテムを集める</li>
         <li>時間割の管理、知らない日大生と1対1でつながる機能も</li>
       </ul>
       ${err ? html`<div class="alert">ログインできませんでした。<b>@${ALLOWED_DOMAIN}</b> のアカウント（NUメール）でログインしてください。</div>` : ''}

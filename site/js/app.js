@@ -22,7 +22,6 @@ import * as play from './pages/play.js';
 import * as gacha from './pages/gacha.js';
 import * as ranking from './pages/ranking.js';
 import * as profile from './pages/profile.js';
-import * as room from './pages/room.js';
 
 const routes = [
   [/^\/?$/, home],
@@ -44,7 +43,6 @@ const routes = [
   [/^\/gacha$/, gacha],
   [/^\/ranking$/, ranking],
   [/^\/u\/([0-9a-f-]{36})$/, profile],
-  [/^\/room$/, room],
 ];
 
 const TABS = [
@@ -71,7 +69,7 @@ function renderChrome(path) {
   mount(tabbar, TABS.map(([href, ic, label]) => {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
       : href === '/' ? ['/', '/questions', '/b', '/t', '/courses'].includes(active)
-      : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking', '/room'].includes(active)
+      : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking'].includes(active)
       : href === '/connect' ? ['/connect', '/douki', '/chat'].includes(active)
       : href === '/me' ? ['/me', '/settings'].includes(active)
       : active === href;

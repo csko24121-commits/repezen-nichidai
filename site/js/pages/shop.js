@@ -8,11 +8,7 @@ const CATS = [
   ['avatar_frame', 'フレーム'],
   ['name_style', '名前の装飾'],
   ['text_style', '投稿の文字'],
-  ['furniture', '家具'],
-  ['wall', '壁紙'],
-  ['floor', '床'],
 ];
-const ROOM_CATS = ['furniture', 'wall', 'floor'];
 let selectedCategory = 'avatar_skin';
 let closePreview;
 let renderVersion = 0;
@@ -43,7 +39,7 @@ export async function render(app) {
     const items = itemsRes.data.filter((i) => i.category === cat && (!i.gacha_only || owned.has(i.code)));
 
     const preview = (item) => {
-      if (cat.startsWith('avatar_') || ROOM_CATS.includes(cat)) return itemPreview(item, eq);
+      if (cat.startsWith('avatar_')) return itemPreview(item, eq);
       if (cat === 'name_style') return html`<span class="preview-name nick ${item.code}">${me.nickname}</span>`;
       return html`<span class="preview-text ${item.code}">こんにちは！</span>`;
     };
@@ -65,7 +61,7 @@ export async function render(app) {
       ${cat.startsWith('avatar_') && cat !== 'avatar_skin' && eq.avatar_skin
         ? html`<p class="muted small">スキンを外すと、このパーツが表示されます。</p>` : ''}
       <div class="shop-grid">
-        ${cat !== 'avatar_color' && cat !== 'avatar_bg' && !ROOM_CATS.includes(cat) ? html`
+        ${cat !== 'avatar_color' && cat !== 'avatar_bg' ? html`
           <div class="shop-item ${!eq[cat] ? 'equipped' : ''}">
             <div class="shop-prev">${cat.startsWith('avatar_') ? avatarSVG({ ...eq, avatar_skin: null, [cat]: null }, 64) : html`<span class="preview-text">なし</span>`}</div>
             <div class="shop-name">${cat === 'avatar_skin' ? 'スキンなし' : 'なし'}</div>
@@ -76,15 +72,6 @@ export async function render(app) {
           const using = eq[cat] === it.code
             || (cat === 'avatar_color' && !eq[cat] && it.code === 'col_sun')
             || (cat === 'avatar_bg' && !eq[cat] && it.code === 'bg_cream');
-          if (ROOM_CATS.includes(cat)) {
-            return html`
-            <div class="shop-item">
-              <div class="shop-prev">${preview(it)}</div>
-              <div class="shop-name">${it.name} ${rarityTag(it.rarity)}</div>
-              ${have ? html`<a class="small" href="#/room">${it.price === 0 && !it.gacha_only ? '無料・' : '持っている・'}マイルームで使う</a>`
-                : html`<button class="btn small buy" data-buy="${it.code}" data-price="${it.price}" data-name="${it.name}" ${me.points < it.price ? 'disabled' : ''}>${icon('star', 14)} ${it.price}pt</button>`}
-            </div>`;
-          }
           return html`
             <div class="shop-item ${using ? 'equipped' : ''}">
               <div class="shop-prev">${preview(it)}</div>
@@ -129,13 +116,11 @@ export async function render(app) {
         if (!confirmBox(`「${b.dataset.name}」を ${b.dataset.price}pt で買いますか？`)) return;
         const { error } = await sb.rpc('purchase_item', { p_code: b.dataset.buy });
         if (error) return showError(error);
-        const roomItem = ROOM_CATS.includes(cat);
-        const equipped = roomItem ? null : await sb.rpc('equip_item', { p_category: cat, p_code: b.dataset.buy });
+        const equipped = await sb.rpc('equip_item', { p_category: cat, p_code: b.dataset.buy });
         await loadMe(); forgetProfile(me.id); document.dispatchEvent(new CustomEvent('me-changed'));
         if (equipped?.error) showError(equipped.error);
-        toast(roomItem ? '購入しました！マイルームで置けます'
-          : equipped?.error || (cat !== 'avatar_skin' && cat.startsWith('avatar_') && state.me?.equipped?.avatar_skin)
-            ? '購入しました！' : '購入して装備しました！');
+        const hiddenBySkin = cat !== 'avatar_skin' && cat.startsWith('avatar_') && state.me?.equipped?.avatar_skin;
+        toast(equipped.error || hiddenBySkin ? '購入しました！' : '購入して装備しました！');
         await draw();
       });
     });
