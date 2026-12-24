@@ -12,8 +12,9 @@ export function canPost(board) {
   return false;
 }
 
-let sort = 'new';
-let status = 'all';
+// 絞り込み・並び替えの切り替えは外した（いつも「すべて・新着順」）
+const sort = 'new';
+const status = 'all';
 
 // 一覧の絞り込み（掲示板ページと「トーク」ページで共通）
 export function applyStatus(q, s) {
@@ -57,20 +58,11 @@ export async function render(app, id) {
       </div>
       ${postable ? html`<button class="btn big ask-btn-inline" id="newThread">${icon('plus', 18)} この掲示板に投稿する</button>`
                  : html`<p class="notice">この掲示板は見るだけです（書き込めるのは${board.kind === 'circle' ? 'サークルのメンバー' : '所属している人'}だけ）。</p>`}
-      <div class="toolbar">
-        ${statusSeg(status)}
-        <div class="seg">
-          <button class="${sort === 'new' ? 'on' : ''}" data-sort="new">新着</button>
-          <button class="${sort === 'hot' ? 'on' : ''}" data-sort="hot">人気</button>
-        </div>
-      </div>
       <div class="list">
         ${threads.length ? threads.map((t) => threadRow(t, authors[t.author_id], { snippet: true }))
-                         : html`<p class="muted center">${status === 'all' ? 'まだ投稿がありません。最初のひとことを書いてみよう！' : '当てはまる投稿はありません。'}</p>`}
+                         : html`<p class="muted center">まだ投稿がありません。最初のひとことを書いてみよう！</p>`}
       </div>`);
 
-    app.querySelectorAll('[data-sort]').forEach((b) => { b.onclick = () => { sort = b.dataset.sort; draw().catch(showError); }; });
-    app.querySelectorAll('[data-status]').forEach((b) => { b.onclick = () => { status = b.dataset.status; draw().catch(showError); }; });
     const nb = app.querySelector('#newThread');
     if (nb) nb.onclick = () => askSheet([{ id: board.id, name: board.kind === 'all' ? '全体（日大生みんな）' : board.name }], board.id);
   };
