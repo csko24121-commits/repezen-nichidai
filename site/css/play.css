@@ -189,3 +189,16 @@
 .gh-rainbow { background: linear-gradient(90deg, #ff5c8a, #ffb238, #3cb371, #3d8bfd, #9b7bea); }
 .gacha-mascot { flex: none; width: 92px; display: grid; place-items: center; }
 .gacha-mascot .mascot { width: 92px !important; height: auto !important; }
+
+/* レア度の中身を見る */
+.play-rarities li { padding: 0; border: 0; }
+.rar-open { width: 100%; display: grid; justify-items: center; gap: 3px; padding: 8px 2px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: .82rem; color: inherit; cursor: pointer; font-variant-numeric: tabular-nums; }
+.rar-open:hover { border-color: var(--sun-soft); background: var(--sun-pale); }
+.rar-open small { font-size: .64rem; color: var(--sun-deep); font-weight: 700; }
+.rar-sheet h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; }
+.rar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
+.rar-item { display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: #fff; box-shadow: var(--shadow); text-align: center; }
+.rar-item:not(.own) .rar-prev { filter: grayscale(1) opacity(.45); }
+.rar-prev { height: 60px; display: grid; place-items: center; }
+.rar-name { font-size: .74rem; font-weight: 700; word-break: keep-all; overflow-wrap: anywhere; }
+.rar-cat { font-size: .64rem; color: var(--muted); }

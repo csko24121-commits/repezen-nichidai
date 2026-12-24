@@ -1,6 +1,6 @@
 // ガチャ（サイト内のポイントだけで引ける。お金はかからない）
 import { sb, state, html, mount, icon, mascot, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag } from '../lib.js';
-import { playGachaFx } from '../gacha-fx.js';
+import { playGachaFx, unlockGachaAudio } from '../gacha-fx.js';
 
 const CAT_LABEL = { avatar_color: 'からだの色', avatar_outfit: 'アクセサリー', avatar_bg: '背景', avatar_frame: 'フレーム',
   avatar_skin: 'スキン' };
@@ -72,7 +72,7 @@ export async function render(app) {
           <ul class="play-rarities" aria-label="レア度別の収集状況">
             ${['N', 'R', 'SR', 'SSR'].map((r) => {
               const g = items.filter((i) => i.rarity === r);
-              return html`<li>${rarityTag(r)}<span>${g.filter((i) => owned.has(i.code)).length} / ${g.length}</span></li>`;
+              return html`<li><button type="button" class="rar-open" data-rar="${r}" aria-label="${r}のアイテムを見る">${rarityTag(r)}<span>${g.filter((i) => owned.has(i.code)).length} / ${g.length}</span><small>中身を見る</small></button></li>`;
             })}
           </ul>
         </section>
@@ -108,6 +108,9 @@ export async function render(app) {
         </details>
       </div>`);
 
+    app.querySelectorAll('[data-rar]').forEach((btn) => {
+      btn.onclick = () => rarityList(btn.dataset.rar, items, owned, rates, me.equipped || {});
+    });
     const buttons = app.querySelectorAll('[data-pull]');
     const byCode = new Map(items.map((item) => [item.code, item]));
     buttons.forEach((button) => {
@@ -115,6 +118,7 @@ export async function render(app) {
         const count = Number(button.dataset.pull);
         if (!isCurrent() || pendingPull || !state.me || state.me.points < GACHA_COST[count]) return;
         if (!confirmBox(`${GACHA_COST[count]}pt を使ってガチャを${count}回引きますか？`)) return;
+        unlockGachaAudio();
         buttons.forEach((control) => { control.disabled = true; });
         pendingPull = (async () => {
           const { data, error } = await sb.rpc('pull_gacha', { p_count: count, p_avatar_only: true });
@@ -161,6 +165,26 @@ export async function render(app) {
   };
   if (pendingPull) await pendingPull.catch(() => {});
   if (isCurrent()) await draw();
+}
+
+// レア度ごとの中身（持っていないものはうすく表示）
+function rarityList(r, items, owned, rates, eq) {
+  const list = items.filter((i) => i.rarity === r);
+  const got = list.filter((i) => owned.has(i.code)).length;
+  openSheet(html`
+    <div class="rar-sheet">
+      <h3>${rarityTag(r)} のアイテム <span class="muted small">${got} / ${list.length}種類</span></h3>
+      <p class="muted small">${r}が出る確率は ${rates[r] ?? 0}%。その中で、どのアイテムも同じ確率で出ます。色がうすいものはまだ持っていません。</p>
+      <div class="rar-grid">
+        ${list.map((i) => html`
+          <div class="rar-item ${owned.has(i.code) ? 'own' : ''}">
+            <div class="rar-prev">${itemPreview(i, eq, 56)}</div>
+            <div class="rar-name">${i.name}</div>
+            <div class="rar-cat">${CAT_LABEL[i.category] || ''}</div>
+            ${owned.has(i.code) ? html`<span class="own-mark">持っている</span>` : ''}
+          </div>`)}
+      </div>
+    </div>`);
 }
 
 // 結果：カードが裏向きから順番にめくれる。閉じる関数を返す

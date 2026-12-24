@@ -44,39 +44,74 @@ export function makePlan(best) {
   return p;
 }
 
-// ---------- 音（ブラウザ内で合成。ファイルは使わない。初期は音なし） ----------
-let actx = null;
-const soundOn = () => { try { return localStorage.getItem('gacha_sound') === '1'; } catch { return false; } };
+// ---------- 音（ブラウザ内で合成。ファイルは使わない。ガチャは最初から音あり・ボタンで消せる） ----------
+// パチンコ台の「らしさ」をまねたオリジナルの効果音（既存の曲や音源は使っていない）
+let actx = null; let master = null;
+const soundOn = () => { try { return localStorage.getItem('gacha_sound') !== '0'; } catch { return true; } };
 function ac() {
   if (!soundOn()) return null;
-  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch { return null; }
+  try {
+    if (!actx) {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      const comp = actx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6;
+      master = actx.createGain(); master.gain.value = 0.55; master.connect(comp).connect(actx.destination);
+    }
+    if (actx.state === 'suspended') actx.resume();
+  } catch { return null; }
   return actx;
 }
-function tone(freq, dur = 0.12, type = 'square', vol = 0.06, when = 0) {
+// 「引く」ボタンを押した瞬間に呼ぶ（iPhoneは操作の中でしか音を出せないため）
+export function unlockGachaAudio() {
+  const a = ac(); if (!a) return;
+  const b = a.createBuffer(1, 1, a.sampleRate); const src = a.createBufferSource(); src.buffer = b; src.connect(master); src.start();
+}
+function tone(freq, dur = 0.12, type = 'square', vol = 0.06, when = 0, toFreq = null) {
   const a = ac(); if (!a) return;
   const o = a.createOscillator(); const g = a.createGain(); const t = a.currentTime + when;
   o.type = type; o.frequency.setValueAtTime(freq, t);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+  if (toFreq) o.frequency.exponentialRampToValueAtTime(toFreq, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + 0.03);
 }
-function noise(dur = 0.4, vol = 0.18, freq = 900) {
+function noise(dur = 0.4, vol = 0.18, freq = 900, when = 0, type = 'lowpass') {
   const a = ac(); if (!a) return;
-  const buf = a.createBuffer(1, a.sampleRate * dur, a.sampleRate); const d = buf.getChannelData(0);
+  const buf = a.createBuffer(1, Math.max(1, a.sampleRate * dur), a.sampleRate); const d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (rnd() * 2 - 1) * (1 - i / d.length);
   const s = a.createBufferSource(); const f = a.createBiquadFilter(); const g = a.createGain();
-  s.buffer = buf; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
-  s.connect(f).connect(g).connect(a.destination); s.start();
+  s.buffer = buf; f.type = type; f.frequency.value = freq; g.gain.value = vol;
+  s.connect(f).connect(g).connect(master); s.start(a.currentTime + when);
 }
+const kick = (when = 0, vol = 0.5) => tone(150, 0.35, 'sine', vol, when, 40);
+const chord = (base, notes, dur, type, vol, when = 0) => notes.forEach((n) => tone(base * 2 ** (n / 12), dur, type, vol, when));
 const SFX = {
-  tick: () => tone(880, 0.06, 'square', 0.04),
-  step: (lv) => { [523, 659, 784].forEach((f, i) => tone(f * (1 + lv * 0.12), 0.12, 'square', 0.05, i * 0.06)); },
-  cutin: () => { noise(0.35, 0.12, 2400); tone(1046, 0.25, 'sawtooth', 0.05, 0.05); },
-  thunder: () => { noise(0.9, 0.35, 500); },
-  fake: () => { tone(330, 0.3, 'triangle', 0.06); tone(262, 0.4, 'triangle', 0.06, 0.25); },
-  slam: () => { noise(0.6, 0.45, 220); tone(70, 0.5, 'sine', 0.2); },
-  heart: () => { tone(60, 0.18, 'sine', 0.25); tone(55, 0.22, 'sine', 0.22, 0.22); },
-  push: () => { tone(1568, 0.08, 'square', 0.05); tone(2093, 0.25, 'square', 0.05, 0.08); noise(0.3, 0.2, 3000); },
-  win: (lv) => { [523, 659, 784, 1046, 1318].slice(0, 3 + Math.min(lv, 2)).forEach((f, i) => tone(f, 0.22, 'square', 0.06, i * 0.09)); },
+  tick: () => tone(1760, 0.05, 'square', 0.05),
+  // 保留変化：キュイン（色が上なほど高い）
+  hold: (lv) => { tone(600 + lv * 120, 0.28, 'sawtooth', 0.07, 0, 2200 + lv * 300); tone(2637, 0.3, 'triangle', 0.05, 0.2); },
+  step: (lv) => { [523, 659, 784, 1046].forEach((f, i) => tone(f * (1 + lv * 0.1), 0.12, 'square', 0.05, i * 0.05)); noise(0.15, 0.06, 6000, 0.15, 'highpass'); },
+  // カットイン：シュッ → ジャキーン
+  cutin: () => { noise(0.25, 0.16, 3000, 0, 'bandpass'); chord(440, [0, 7, 12, 16], 0.5, 'sawtooth', 0.035, 0.12); kick(0.12, 0.4); },
+  thunder: () => { noise(0.08, 0.5, 8000, 0, 'highpass'); noise(1.1, 0.45, 300, 0.05); kick(0.05, 0.6); },
+  // うさぎが落ちてくる：ヒューー → ドン！
+  fall: () => tone(1800, 0.42, 'triangle', 0.06, 0, 300),
+  slam: () => { kick(0, 0.9); kick(0.02, 0.6); noise(0.7, 0.5, 180); noise(0.12, 0.25, 4000, 0, 'highpass'); },
+  // 激熱：ウーウーのサイレン＋心臓の音
+  siren: () => { for (let i = 0; i < 3; i++) { tone(880, 0.2, 'square', 0.05, i * 0.42); tone(660, 0.2, 'square', 0.05, i * 0.42 + 0.21); } },
+  heart: () => { kick(0, 0.7); kick(0.2, 0.5); },
+  // PUSHボタン：出てくるときはジリジリ、押したらギュイーン！
+  pushReady: () => { for (let i = 0; i < 8; i++) tone(220 + i * 60, 0.08, 'square', 0.03, i * 0.09); },
+  push: (kind) => {
+    tone(300, 0.5, 'sawtooth', 0.09, 0, kind === 'white' ? 1500 : 2400); kick(0, 0.8); noise(0.4, 0.3, 2500, 0, 'bandpass');
+    if (kind !== 'white') chord(523, [0, 4, 7, 12], 0.6, 'square', 0.04, 0.3);
+  },
+  spin: () => { for (let i = 0; i < 16; i++) tone(700 + i * 90, 0.06, 'square', 0.04, i * 0.08); },
+  fake: () => { tone(392, 0.25, 'triangle', 0.07); tone(330, 0.25, 'triangle', 0.07, 0.22); tone(262, 0.5, 'triangle', 0.07, 0.44); },
+  // 当たりのファンファーレ（色が上なほど長く豪華に）
+  win: (lv) => {
+    const seq = [0, 4, 7, 12, 16, 19, 24].slice(0, 3 + Math.min(lv, 4));
+    seq.forEach((n, i) => tone(523 * 2 ** (n / 12), 0.2, 'square', 0.05, i * 0.08));
+    if (lv >= 4) { const t = seq.length * 0.08; chord(523, [0, 4, 7, 12], 0.9, 'sawtooth', 0.035, t); chord(1046, [0, 4, 7], 0.9, 'square', 0.025, t); kick(t, 0.6); }
+    if (lv >= 6) { [0, 0.15, 0.3].forEach((d) => kick(1.1 + d, 0.6)); chord(784, [0, 4, 7, 12], 1.2, 'sawtooth', 0.04, 1.2); }
+  },
 };
 
 // ---------- 紙吹雪（canvas） ----------
@@ -200,14 +235,14 @@ export function playGachaFx(best, forcedPlan) {
   // 保留変化：4つ目のランプが色つきに変わる
   const holdChange = async (lv) => {
     const last = el.querySelectorAll('.gfx-hold span')[3];
-    last.className = `on hold-${LEVELS[lv].key} pop`; SFX.step(lv);
+    last.className = `on hold-${LEVELS[lv].key} pop`; SFX.hold(lv);
     $('.gfx-step').textContent = '保留変化!'; $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
     await wait(900);
   };
   // うさぎが落ちてくる（fake=途中で止まって戻る）
   const hand = async (fake) => {
     const h = $('.gfx-hand');
-    h.className = `gfx-hand ${fake ? 'fake' : 'drop'}`;
+    h.className = `gfx-hand ${fake ? 'fake' : 'drop'}`; SFX.fall();
     await wait(fake ? 500 : 420);
     if (fake) { SFX.fake(); await wait(900); h.className = 'gfx-hand'; return; }
     flash(true); shake(); SFX.slam(); if (navigator.vibrate) navigator.vibrate([80, 40, 160]);
@@ -216,18 +251,18 @@ export function playGachaFx(best, forcedPlan) {
   // 画面全体が真っ赤になる「激熱」
   const redAlert = async () => {
     const r = $('.gfx-red'); r.classList.add('on'); el.classList.add('is-red');
-    SFX.heart(); await wait(520); SFX.heart(); shake(); await wait(900);
+    SFX.siren(); SFX.heart(); await wait(520); SFX.heart(); shake(); await wait(900);
     r.classList.remove('on'); el.classList.remove('is-red'); await wait(150);
   };
   // PUSHボタン（押すか3秒で自動）
   const pushButton = (kind) => new Promise((res) => {
     if (skipped) return res();
     const box = $('.gfx-push'); const btn = $('.gfx-push-btn');
-    box.className = `gfx-push on pb-${kind}`;
+    box.className = `gfx-push on pb-${kind}`; SFX.pushReady();
     let pressed = false;
     const press = () => {
       if (pressed) return; pressed = true; clearTimeout(auto); timers.delete(auto);
-      box.classList.add('pressed'); flash(true); shake(); SFX.push();
+      box.classList.add('pressed'); flash(true); shake(); SFX.push(kind);
       if (navigator.vibrate) navigator.vibrate(kind === 'white' ? 120 : [60, 30, 60, 30, 200]);
       wait(700).then(() => { box.className = 'gfx-push'; res(); });
     };
@@ -238,7 +273,7 @@ export function playGachaFx(best, forcedPlan) {
   const fullSpin = async () => {
     el.classList.add('spin'); $('.gfx-step').textContent = '全回転!!';
     $('.gfx-step').classList.remove('on'); void el.offsetWidth; $('.gfx-step').classList.add('on');
-    SFX.win(6); await wait(1600); el.classList.remove('spin');
+    SFX.spin(); await wait(1600); el.classList.remove('spin');
   };
 
   const run = async () => {
