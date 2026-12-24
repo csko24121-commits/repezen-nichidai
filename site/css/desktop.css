@@ -52,7 +52,7 @@
   body:not(.authed) main { max-width: 720px; padding: 40px 24px; }
 
   /* 読むのが中心の画面は、行が長くなりすぎないように */
-  body.authed[data-page="t"] main, body.authed[data-page="chat"] main, body.authed[data-page="settings"] main,
+  body.authed[data-page="t"] main, body.authed[data-page="douki"] main, body.authed[data-page="connect"] main, body.authed[data-page="chat"] main, body.authed[data-page="settings"] main,
   body.authed[data-page="me"] main, body.authed[data-page="terms"] main, body.authed[data-page="feed"] main,
   body.authed[data-page="questions"] main, body.authed[data-page="b"] main, body.authed[data-page="u"] main {
     max-width: 860px;

@@ -9,6 +9,8 @@ import * as thread from './pages/thread.js';
 import * as courses from './pages/courses.js';
 import * as timetable from './pages/timetable.js';
 import * as syllabus from './pages/syllabus.js';
+import * as douki from './pages/douki.js';
+import * as talkroom from './pages/talkroom.js';
 import * as chat from './pages/chat.js';
 import * as shop from './pages/shop.js';
 import * as me from './pages/me.js';
@@ -31,6 +33,8 @@ const routes = [
   [/^\/timetable$/, timetable],
   [/^\/syllabus$/, syllabus],
   [/^\/chat(?:\/(\d+))?$/, chat],
+  [/^\/connect$/, douki],
+  [/^\/douki\/(\d+)$/, talkroom],
   [/^\/shop$/, shop],
   [/^\/me$/, me],
   [/^\/settings(?:\/(profile|privacy|account))?$/, settings],
@@ -45,7 +49,7 @@ const routes = [
 
 const TABS = [
   ['/', 'home', 'ホーム'],
-  ['/chat', 'chat', 'ランダムチャット'],
+  ['/connect', 'users', 'つながる'],
   ['/timetable', 'table', '時間割'],
   ['/play', 'game', 'あそぶ'],
   ['/me', 'user', 'マイページ'],
@@ -68,6 +72,7 @@ function renderChrome(path) {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
       : href === '/' ? ['/', '/questions', '/b', '/t', '/courses'].includes(active)
       : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking', '/room'].includes(active)
+      : href === '/connect' ? ['/connect', '/douki', '/chat'].includes(active)
       : href === '/me' ? ['/me', '/settings'].includes(active)
       : active === href;
     return html`<a href="#${href}" class="${on ? 'on' : ''}">${icon(ic, 22)}<span>${label}</span></a>`;

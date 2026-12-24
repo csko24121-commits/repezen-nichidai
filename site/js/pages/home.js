@@ -1,5 +1,6 @@
 import { sb, html, mount, icon, myPostableBoards } from '../lib.js';
 import { currentTerm } from './timetable.js';
+import { doukiStrip } from './douki.js';
 import { bindTimelineComposer, renderTimeline } from './questions.js';
 
 export { destroy } from './questions.js';
@@ -11,6 +12,7 @@ export async function render(app) {
         <h2>ホーム</h2>
         <a class="btn ghost home-search" href="#/questions" aria-label="投稿を検索">${icon('search', 22)}</a>
       </header>
+      <div id="home-douki"></div>
       <details class="home-board-menu">
         <summary>掲示板</summary>
         <div class="home-board-links">
@@ -30,7 +32,10 @@ export async function render(app) {
   boards.ontoggle = () => {
     if (boards.open && !browse.hasChildNodes()) showBoards(browse);
   };
-  await renderTimeline(app.querySelector('#home-stream'));
+  await Promise.all([
+    doukiStrip(app.querySelector('#home-douki')).catch((e) => console.warn(e)),
+    renderTimeline(app.querySelector('#home-stream')),
+  ]);
 }
 
 async function showBoards(container) {
