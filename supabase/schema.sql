@@ -3541,3 +3541,26 @@ create policy announcements_delete on public.announcements for delete to authent
 revoke all on public.announcements from anon, authenticated;
 grant select on public.announcements to authenticated;
 grant insert (title, body, pinned), update (title, body, pinned), delete on public.announcements to authenticated;
+
+-- =====================================================================
+-- 28. お知らせの写真（update-2026-12-notice-images.sql と同じ内容）
+-- =====================================================================
+alter table public.announcements add column if not exists image_path text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'announcements_image_path_check') then
+    alter table public.announcements add constraint announcements_image_path_check
+      check (image_path is null or image_path ~ '^[0-9a-f-]{36}\.(jpg|png|webp)$');
+  end if;
+end $$;
+grant insert (image_path), update (image_path) on public.announcements to authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('notice-images', 'notice-images', true, 2097152, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 2097152, allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+
+drop policy if exists notice_images_insert on storage.objects;
+create policy notice_images_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'notice-images' and public.is_admin());
+drop policy if exists notice_images_delete on storage.objects;
+create policy notice_images_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'notice-images' and public.is_admin());

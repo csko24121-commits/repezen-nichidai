@@ -1,4 +1,4 @@
-import { forgetNotices } from '../notices.js';
+import { forgetNotices, prepareImage, uploadNoticeImage, removeNoticeImage, noticeImageUrl } from '../notices.js';
 import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline } from '../lib.js';
 
 const TABS = [['reports', '通報'], ['notices', 'お知らせ'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
@@ -235,6 +235,9 @@ async function notices(pane) {
       <b>お知らせを書く</b>
       <label class="field"><span>件名（60文字まで）</span><input name="title" maxlength="60" required placeholder="例：メンテナンスのお知らせ"></label>
       <label class="field"><span>本文（1000文字まで）</span><textarea name="body" rows="5" maxlength="1000" required></textarea></label>
+      <label class="field"><span>写真（1枚・なくてもOK）</span><input type="file" name="photo" accept="image/*"></label>
+      <div class="notice-photo-preview" id="nf-preview" hidden><img alt="選んだ写真"><button type="button" class="btn small ghost" id="nf-clear">写真をはずす</button></div>
+      <p class="muted small">写真は自動で小さくしてから保存します。人の顔や学籍番号など、個人がわかるものは写さないでください。</p>
       <label class="row small"><input type="checkbox" name="pinned"> いちばん上に固定する</label>
       <button class="btn" type="submit">お知らせを出す</button>
       <p class="muted small">出したお知らせは、ログインしている全員に見えます（パソコンは左メニューの下、スマホは上のベル）。</p>
@@ -244,19 +247,32 @@ async function notices(pane) {
       ${data.length ? data.map((n) => html`
         <div class="card notice-admin">
           <div class="row" style="justify-content:space-between"><b>${n.pinned ? '📌 ' : ''}${n.title}</b><span class="muted small">${timeAgo(n.created_at)}</span></div>
+          ${noticeImageUrl(n.image_path) ? html`<img class="notice-photo" src="${noticeImageUrl(n.image_path)}" alt="" loading="lazy">` : ''}
           <div class="small">${multiline(n.body)}</div>
           <div class="row">
             <button class="btn small ghost" data-pin="${n.id}" data-on="${n.pinned ? '1' : ''}">${n.pinned ? '固定をやめる' : '固定する'}</button>
-            <button class="btn small ghost" data-del="${n.id}">消す</button>
+            <button class="btn small ghost" data-del="${n.id}" data-img="${n.image_path || ''}">消す</button>
           </div>
         </div>`) : html`<p class="muted small">まだありません。</p>`}
     </div>`);
   const f = pane.querySelector('#nf');
+  const preview = pane.querySelector('#nf-preview');
+  let prepared = null;
+  f.elements.photo.onchange = async () => {
+    const file = f.elements.photo.files[0];
+    prepared = null; preview.hidden = true;
+    if (!file) return;
+    try { prepared = await prepareImage(file); } catch (err) { f.elements.photo.value = ''; return showError(err); }
+    preview.querySelector('img').src = URL.createObjectURL(prepared.blob); preview.hidden = false;
+  };
+  pane.querySelector('#nf-clear').onclick = () => { prepared = null; f.elements.photo.value = ''; preview.hidden = true; };
   f.onsubmit = (e) => {
     e.preventDefault();
     return busy(f.querySelector('[type=submit]'), async () => {
-      const { error: e2 } = await sb.from('announcements').insert({ title: f.elements.title.value.trim(), body: f.elements.body.value.trim(), pinned: f.elements.pinned.checked });
-      if (e2) return showError(e2);
+      let image_path = null;
+      if (prepared) { try { image_path = await uploadNoticeImage(prepared); } catch (err) { return showError(err); } }
+      const { error: e2 } = await sb.from('announcements').insert({ title: f.elements.title.value.trim(), body: f.elements.body.value.trim(), pinned: f.elements.pinned.checked, image_path });
+      if (e2) { await removeNoticeImage(image_path); return showError(e2); }
       forgetNotices(); toast('お知らせを出しました'); await notices(pane);
     });
   };
@@ -269,6 +285,7 @@ async function notices(pane) {
     if (!confirmBox('このお知らせを消しますか？（元に戻せません）')) return;
     const { error: e4 } = await sb.from('announcements').delete().eq('id', Number(b.dataset.del));
     if (e4) return showError(e4);
+    await removeNoticeImage(b.dataset.img);
     forgetNotices(); toast('消しました'); await notices(pane);
   }); });
 }

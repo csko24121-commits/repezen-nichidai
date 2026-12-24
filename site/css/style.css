@@ -640,3 +640,14 @@ a.user-chip:hover .nick { text-decoration: underline; }
 }
 #topbar .top-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
 #topbar .top-right .notice-bell { margin: 0; }
+
+/* お知らせの写真 */
+.notice-photo { display: block; width: calc(100% - 28px); max-height: 60vh; object-fit: contain; margin: 0 14px 10px; border-radius: 12px; background: var(--sun-pale); }
+.notice-admin .notice-photo { width: 100%; margin: 0; max-height: 260px; }
+.notice-photo-preview { display: flex; align-items: flex-end; gap: 10px; }
+.notice-photo-preview img { width: 160px; max-height: 160px; object-fit: cover; border-radius: 12px; }
+.notice-photo-preview[hidden] { display: none; }
+.side-notice-thumb { display: none; }
+@media (min-width: 1000px) {
+  .side-notice-thumb { display: block; width: 100%; height: 72px; object-fit: cover; border-radius: 9px; margin-bottom: 4px; }
+}
