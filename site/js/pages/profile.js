@@ -1,6 +1,7 @@
 // プロフィールと伝言板。見に来ると足あとが残る
 import { sb, state, html, mount, icon, avatarSVG, nameClass, xpBar, levelOf, titleFor, getProfiles, forgetProfile,
   showError, busy, reportDialog, confirmBox, toast, timeAgo, userChip, multiline } from '../lib.js';
+import { mountFriendActions } from '../friends.js';
 
 export async function render(app, uid) {
   const me = state.me;
@@ -25,10 +26,12 @@ export async function render(app, uid) {
       </div>
     </section>
     ${isMe ? html`<p class="notice">これはあなたのプロフィールです。ほかの人にはこう見えます。</p>` : ''}
+    ${isMe ? '' : html`<div class="profile-friend" data-friend-box></div>`}
 
     <h3 class="section-title">${icon('note', 16)} 伝言板</h3>
     <div id="notes"></div>`);
 
+  if (!isMe) mountFriendActions(app.querySelector('[data-friend-box]'), uid);
   await drawNotes(app.querySelector('#notes'), uid, isMe);
 }
 
