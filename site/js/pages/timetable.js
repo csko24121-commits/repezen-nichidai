@@ -26,27 +26,29 @@ export async function render(app) {
     const at = (d, p) => entries.find((e) => e.day === d && e.period === p);
 
     mount(app, html`
-      <div class="page-head peze-page-head"><h2>時間割</h2>${mascotCut('timetable')}</div>
-      <div class="toolbar">
-        <select id="year">${[view.year - 1, view.year, view.year + 1].map((y) => html`<option ${y === view.year ? 'selected' : ''}>${y}</option>`)}</select>
+      <div class="page-head peze-page-head tt-heading"><h2 id="tt-title">時間割</h2>${mascotCut('timetable')}</div>
+      <div class="toolbar tt-toolbar">
+        <select id="year" aria-label="年度">${[view.year - 1, view.year, view.year + 1].map((y) => html`<option value="${y}" ${y === view.year ? 'selected' : ''}>${y}年度</option>`)}</select>
         <div class="seg">
           ${['前期', '後期'].map((t) => html`<button data-term="${t}" class="${t === view.term ? 'on' : ''}">${t}</button>`)}
         </div>
       </div>
-      <a class="btn big syl-entry" href="#/syllabus">${icon('search', 18)} 公式シラバスから授業をさがして追加</a>
-      <p class="muted small">マスをタップすると自分で入力・修正もできます。自分しか見られません。</p>
-      <div class="tt">
+      <div class="tt" role="group" aria-labelledby="tt-title">
         <div class="tt-corner"></div>
         ${DAYS.map((d) => html`<div class="tt-day">${d}</div>`)}
         ${PERIODS.map((p) => html`
           <div class="tt-period">${p}</div>
-          ${DAYS.map((_, di) => {
+          ${DAYS.map((day, di) => {
             const e = at(di + 1, p);
-            return html`<button class="tt-cell ${e ? 'filled' : ''}" data-d="${di + 1}" data-p="${p}">
-              ${e ? html`<span class="tt-name">${e.course_name}</span>${e.room ? html`<span class="tt-room">${e.room}</span>` : ''}${e.course_id ? html`<span class="tt-link">${icon('chat', 11)}</span>` : ''}` : ''}
+            const course = e ? e.course_name + (e.room ? '・教室 ' + e.room : '') : '授業を登録';
+            const label = `${day}曜${p}限 ${course}`;
+            return html`<button type="button" class="tt-cell ${e ? 'filled' : ''}" data-d="${di + 1}" data-p="${p}" aria-label="${label}" title="${label}">
+              ${e ? html`<span class="tt-name">${e.course_name}</span>${e.room ? html`<span class="tt-room">${e.room}</span>` : ''}${e.course_id ? html`<span class="tt-link" aria-hidden="true">${icon('chat', 11)}</span>` : ''}` : ''}
             </button>`;
           })}`)}
-      </div>`);
+      </div>
+      <a class="btn big syl-entry" href="#/syllabus">${icon('search', 18)} シラバスから授業を登録</a>
+      <p class="muted small">マスをタップすると授業や教室を入力・編集できます。時間割は自分だけに表示されます。</p>`);
 
     app.querySelector('#year').onchange = (e) => { view.year = Number(e.target.value); draw().catch(showError); };
     app.querySelectorAll('[data-term]').forEach((b) => { b.onclick = () => { view.term = b.dataset.term; draw().catch(showError); }; });
