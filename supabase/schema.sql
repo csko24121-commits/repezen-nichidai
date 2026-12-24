@@ -3573,3 +3573,11 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   return new;   -- 以前はここで 5pt あげていた
 end $$;
+
+-- =====================================================================
+-- 30. ログインボーナス（update-2026-12-login-bonus.sql と同じ内容）
+-- =====================================================================
+create or replace function public.login_bonus_for(p_streak integer)
+returns integer language sql immutable set search_path = '' as $$
+  select least(10 + (greatest(p_streak, 1) - 1) * 2, 30) + case when p_streak % 7 = 0 then 20 else 0 end
+$$;
