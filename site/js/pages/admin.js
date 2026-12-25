@@ -2,7 +2,7 @@ import { removePostImage, postImageUrl } from '../post-images.js';
 import { forgetNotices, prepareImage, uploadNoticeImage, removeNoticeImage, noticeImageUrl } from '../notices.js';
 import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline } from '../lib.js';
 
-const TABS = [['reports', '通報'], ['notices', 'お知らせ'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
+const TABS = [['reports', '通報'], ['tips', '裏技'], ['notices', 'お知らせ'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
 let tab = 'reports';
 
 export async function render(app) {
@@ -13,7 +13,7 @@ export async function render(app) {
     <div id="pane"></div>`);
   app.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(app); }; });
   const pane = app.querySelector('#pane');
-  await ({ reports, notices, users, masters, boards, ng })[tab](pane);
+  await ({ reports, tips, notices, users, masters, boards, ng })[tab](pane);
 }
 
 // ---------------------------------------------------------------------
@@ -291,4 +291,100 @@ async function notices(pane) {
     await removeNoticeImage(b.dataset.img);
     forgetNotices(); toast('消しました'); await notices(pane);
   }); });
+}
+
+// ---------------------------------------------------------------------
+// 大学裏技：投稿の審査・「古いかも」報告・運営が直接追加
+const TIP_CATS = ['勉強', 'お金・おトク', 'ごはん', 'キャンパス', '就活・バイト', '生活', 'その他'];
+async function tips(pane) {
+  const [pendRes, flagRes, countRes] = await Promise.all([
+    sb.from('tips').select('*').eq('status', 'pending').order('created_at').limit(100),
+    sb.from('tip_flags').select('tip_id, tips(id, title, body, rarity, status)').limit(500),
+    sb.from('tips').select('rarity').eq('status', 'approved'),
+  ]);
+  for (const r of [pendRes, flagRes, countRes]) if (r.error) throw r.error;
+  const pend = pendRes.data || [];
+  const people = await getProfiles(pend.map((t) => t.author_id));
+  const flagMap = new Map();
+  for (const f of flagRes.data || []) {
+    if (!f.tips || f.tips.status !== 'approved') continue;
+    const e = flagMap.get(f.tip_id) || { tip: f.tips, n: 0 };
+    e.n++; flagMap.set(f.tip_id, e);
+  }
+  const flags = [...flagMap.values()].sort((a, b) => b.n - a.n);
+  const counts = { N: 0, R: 0, SR: 0, SSR: 0 };
+  for (const t of countRes.data || []) counts[t.rarity] = (counts[t.rarity] || 0) + 1;
+  const catSelect = (val) => html`<select name="category">${TIP_CATS.map((c) => html`<option value="${c}" ${c === val ? 'selected' : ''}>${c}</option>`)}</select>`;
+  const rarSelect = (val) => html`<select name="rarity">${['N', 'R', 'SR', 'SSR'].map((r) => html`<option value="${r}" ${r === val ? 'selected' : ''}>${r}</option>`)}</select>`;
+  mount(pane, html`
+    <div class="card">
+      <h3>ガチャに入っている裏技</h3>
+      <p class="small">N ${counts.N}・R ${counts.R}・SR ${counts.SR}・SSR ${counts.SSR}（合計 ${counts.N + counts.R + counts.SR + counts.SSR}枚）</p>
+    </div>
+    <div class="card">
+      <h3>確認待ちの投稿（${pend.length}件）</h3>
+      <p class="muted small">ルール違反・人の名前や悪口・まちがった情報は「見送り」に。文は直してから採用してOK。採用すると投稿者に30pt。</p>
+      ${pend.length ? pend.map((t) => html`
+        <form class="admin-tip" data-id="${t.id}">
+          <p class="muted small">${people[t.author_id]?.nickname || '退会したユーザー'}・${timeAgo(t.created_at)}</p>
+          <label>タイトル<input name="title" value="${t.title}" maxlength="40"></label>
+          <label>内容<textarea name="body" rows="5" maxlength="400">${t.body}</textarea></label>
+          <div class="row">${catSelect(t.category)} ${rarSelect('N')}</div>
+          <div class="row"><button class="btn small" data-act="ok" type="button">採用</button><button class="btn small ghost" data-act="ng" type="button">見送り</button></div>
+        </form>`) : html`<p class="muted small">ありません。</p>`}
+    </div>
+    <div class="card">
+      <h3>「情報が古いかも」報告</h3>
+      ${flags.length ? flags.map((f) => html`
+        <div class="admin-tip-flag">
+          <p><b>${f.tip.title}</b> <span class="muted small">報告 ${f.n}人</span></p>
+          <div class="quote small">${multiline(f.tip.body)}</div>
+          <button class="btn small ghost" data-hide="${f.tip.id}">ガチャから外す</button>
+        </div>`) : html`<p class="muted small">ありません。</p>`}
+    </div>
+    <div class="card">
+      <h3>運営が裏技を追加</h3>
+      <form class="admin-tip" id="tip-add">
+        <label>タイトル<input name="title" maxlength="40" required></label>
+        <label>内容<textarea name="body" rows="5" maxlength="400" required></textarea></label>
+        <div class="row">${catSelect('勉強')} ${rarSelect('N')}</div>
+        <button class="btn small" type="submit">追加する</button>
+      </form>
+    </div>`);
+  pane.querySelectorAll('form.admin-tip[data-id] [data-act]').forEach((b) => {
+    b.onclick = () => busy(b, async () => {
+      const f = b.closest('form');
+      const ok = b.dataset.act === 'ok';
+      if (!ok && !confirmBox('この投稿を見送りにしますか？')) return;
+      const { error } = await sb.rpc('review_tip', {
+        p_id: Number(f.dataset.id), p_approve: ok, p_rarity: f.elements.rarity.value,
+        p_title: f.elements.title.value, p_body: f.elements.body.value, p_category: f.elements.category.value,
+      });
+      if (error) throw error;
+      toast(ok ? '採用しました' : '見送りにしました');
+      await tips(pane);
+    }).catch(showError);
+  });
+  pane.querySelectorAll('[data-hide]').forEach((b) => {
+    b.onclick = () => busy(b, async () => {
+      if (!confirmBox('この裏技をガチャから外しますか？（持っている人の図鑑からも見えなくなります）')) return;
+      const { error } = await sb.rpc('review_tip', { p_id: Number(b.dataset.hide), p_approve: false, p_rarity: null });
+      if (error) throw error;
+      toast('外しました');
+      await tips(pane);
+    }).catch(showError);
+  });
+  const add = pane.querySelector('#tip-add');
+  add.onsubmit = (e) => {
+    e.preventDefault();
+    busy(add.querySelector('button'), async () => {
+      const { error } = await sb.rpc('admin_add_tip', {
+        p_title: add.elements.title.value, p_body: add.elements.body.value,
+        p_category: add.elements.category.value, p_rarity: add.elements.rarity.value,
+      });
+      if (error) throw error;
+      toast('追加しました');
+      await tips(pane);
+    }).catch(showError);
+  };
 }

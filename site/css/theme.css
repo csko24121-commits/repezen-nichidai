@@ -380,3 +380,45 @@ a.home-x-tool { padding: 0; width: 36px; }
   #topbar .brand .mascot-cut { height: 38px; margin-bottom: 0; }
   #topbar .points-chip { padding-inline: 6px; font-size: .78rem; }
 }
+
+/* ===== 大学裏技ガチャ（2026-12） ===== */
+.play-tile.tips { background: linear-gradient(110deg, #FFF4C7, #fff 72%); }
+.play-tile.tips .play-tile-art { background: #E0A100; font-size: 28px; line-height: 1; }
+.tips-reward { font-size: .8rem; font-weight: 800; color: #B26A00; background: #FFF1C9; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.tips-submit-card .btn { margin-top: 4px; }
+.tips-mine { margin-top: 10px; font-size: .9rem; }
+.tips-mine summary { cursor: pointer; color: var(--muted, #6b6b80); }
+.tips-mine ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.tips-status { display: inline-block; font-size: .72rem; font-weight: 800; padding: 1px 7px; border-radius: 6px; margin-right: 4px; background: #eee; color: #555; }
+.tips-status.s-approved { background: #DDF5E6; color: #1F7A45; }
+.tips-status.s-pending { background: #FFF1C9; color: #8A5A00; }
+.tips-status.s-rejected { background: #F2F2F5; color: #888; }
+.tips-rar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; }
+.tips-filter { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 10px; margin-top: 8px; scrollbar-width: none; }
+.tips-filter::-webkit-scrollbar { display: none; }
+.tips-filter button { flex: none; border: 1px solid var(--line, #e6e2f0); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: .82rem; font-weight: 700; color: inherit; cursor: pointer; }
+.tips-filter button.on { background: var(--ink, #2a2340); color: #fff; border-color: transparent; }
+.tips-list, .tips-result { display: grid; gap: 8px; }
+.tip-card { border: 1px solid var(--line, #e6e2f0); border-radius: 14px; background: #fff; overflow: hidden; }
+.tip-card summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 11px 12px; cursor: pointer; font-weight: 800; }
+.tip-card summary::-webkit-details-marker { display: none; }
+.tip-card summary::after { content: '▾'; margin-left: auto; color: #aaa; transition: transform .2s; flex: none; }
+.tip-card[open] summary::after { transform: rotate(180deg); }
+.tip-cat { font-size: 1.05rem; flex: none; }
+.tip-title { flex: 1; min-width: 0; line-height: 1.35; }
+.tip-body { padding: 0 14px 12px; line-height: 1.75; font-size: .93rem; }
+.tip-foot { padding: 0 12px 12px; display: flex; justify-content: flex-end; }
+.tip-card.rar-bg-SSR { box-shadow: 0 0 0 2px #FFC233, 0 4px 18px rgba(255, 194, 51, .35); }
+.tip-card.rar-bg-SR { box-shadow: 0 0 0 1.5px #B48CFF; }
+.tips-result .tip-card { animation: tip-in .45s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--i) * .08s); }
+.tips-result .new-tag { margin-left: auto; }
+.tips-result summary::after { margin-left: 6px; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tips-result .tip-card { animation: none; } }
+.tip-form { display: grid; gap: 12px; }
+.tip-form label { display: grid; gap: 4px; font-weight: 700; font-size: .9rem; }
+.tip-form input, .tip-form select, .tip-form textarea { font: inherit; font-weight: 400; padding: 10px 12px; border: 1px solid var(--line, #e6e2f0); border-radius: 10px; background: #fff; }
+.admin-tip { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line, #e6e2f0); }
+.admin-tip label { display: grid; gap: 4px; font-size: .85rem; font-weight: 700; }
+.admin-tip input, .admin-tip textarea, .admin-tip select { font: inherit; font-weight: 400; padding: 8px 10px; border: 1px solid var(--line, #e6e2f0); border-radius: 8px; }
+.admin-tip-flag { padding: 10px 0; border-top: 1px solid var(--line, #e6e2f0); display: grid; gap: 6px; }
