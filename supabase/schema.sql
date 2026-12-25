@@ -4338,3 +4338,14 @@ revoke execute on function public.tip_catalog(), public.submit_tip(text, text, t
 grant execute on function public.tip_catalog(), public.submit_tip(text, text, text),
   public.review_tip(bigint, boolean, text, text, text, text), public.admin_add_tip(text, text, text, text),
   public.flag_tip(bigint), public.pull_tip_gacha(integer) to authenticated;
+
+-- =====================================================================
+-- 35. 大学裏技ガチャを一時停止（2026-12-26）
+--   画面から外した。表とデータ（裏技30枚など）は残し、画面から使えないようにした。
+--   再開するときは 34. の最後の grant 文と「grant select on public.tips, public.user_tips, public.tip_flags to authenticated;」を流し、
+--   画面（git の 00fdf59 の site/ 部分）を戻す。
+-- =====================================================================
+revoke execute on function public.tip_catalog(), public.submit_tip(text, text, text),
+  public.review_tip(bigint, boolean, text, text, text, text), public.admin_add_tip(text, text, text, text),
+  public.flag_tip(bigint), public.pull_tip_gacha(integer) from authenticated;
+revoke select on public.tips, public.user_tips, public.tip_flags from authenticated;

@@ -23,11 +23,6 @@ export async function render(app) {
           <span class="play-tile-text"><b>ペゼまるガチャ</b><small>キャラや文字、名前の飾りが当たる</small></span>
           <span class="play-tile-tag">1回 ${GACHA_COST[1]}pt</span>
         </a>
-        <a class="play-tile tips" href="#/tips">
-          <span class="play-tile-art" aria-hidden="true">💡</span>
-          <span class="play-tile-text"><b>大学裏技ガチャ</b><small>日大生の役に立つ裏技カードが当たる</small></span>
-          <span class="play-tile-tag">1回 20pt</span>
-        </a>
         <a class="play-tile dress" href="#/dressup">
           <span class="play-tile-art" aria-hidden="true">${icon('user', 30)}</span>
           <span class="play-tile-text"><b>きせかえ</b><small>つける・買うがここでできる</small></span>
