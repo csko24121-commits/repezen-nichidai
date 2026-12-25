@@ -361,3 +361,22 @@ a.home-x-tool { padding: 0; width: 36px; }
   .connect-page:has(.connect-friends) .connect-random-heading h2 { white-space: nowrap; font-size: clamp(1.6rem, 2.5vw, 2.5rem); }
   .connect-friends { margin-top: 0; position: sticky; top: calc(var(--top-h) + 12px); }
 }
+
+/* スマホの上のバー：左上のサイト名が「日大」まで必ず見えるようにする（細いスマホではレベルを隠す。マイページで見られる） */
+@media (max-width: 480px) {
+  #topbar { gap: 6px; padding-inline: 10px; }
+  #topbar .brand { flex: none; gap: 4px; font-size: 1.05rem; letter-spacing: 0; }
+  #topbar .brand .mascot-cut { height: 46px; margin-bottom: -6px; }
+  #topbar .top-right { gap: 6px; }
+  #topbar .top-right .notice-bell { width: 36px; height: 36px; }
+  #topbar .points-chip { padding: 4px 8px; font-size: .84rem; gap: 3px; }
+}
+@media (max-width: 374px) {
+  #topbar .points-chip .lv { display: none; }
+}
+@media (max-width: 350px) {
+  #topbar { padding-inline: 8px; }
+  #topbar .brand { font-size: .95rem; }
+  #topbar .brand .mascot-cut { height: 38px; margin-bottom: 0; }
+  #topbar .points-chip { padding-inline: 6px; font-size: .78rem; }
+}
