@@ -247,7 +247,51 @@ details[open] > summary { margin-bottom: 12px; }
 .ts_stick { font-family: "Stick", "Yu Gothic", sans-serif; color: #13665a; }
 .ts_rail { font-family: "Train One", "Yu Gothic", sans-serif; color: #1d4f91; font-size: 1.1em; }
 .ts_solid { font-family: "Rampart One", "Yu Gothic", sans-serif; color: #7a2f9b; font-size: 1.15em; }
-.mine .bubble:is(.ts_arcade, .ts_manga, .ts_round, .ts_pen, .ts_marker, .ts_pop, .ts_novel, .ts_fude, .ts_cafe, .ts_diary, .ts_shout, .ts_antique, .ts_wabi, .ts_stick, .ts_rail, .ts_solid) { color: #fff; }
+.ts_milk { font-family: "Zen Maru Gothic", "Yu Gothic", sans-serif; color: #5a4a6e; }
+.ts_kiwi { font-family: "Kiwi Maru", "Yu Gothic", sans-serif; color: #5f5a1c; }
+.ts_yomogi { font-family: "Yomogi", "Yu Gothic", sans-serif; color: #2f5d3a; }
+.ts_letter { font-family: "Zen Kurenaido", "Yu Gothic", sans-serif; color: #34508a; }
+.ts_doll { font-family: "Hina Mincho", "Yu Gothic", sans-serif; color: #99304f; }
+.ts_haru { font-family: "Kaisei HarunoUmi", "Yu Gothic", sans-serif; color: #1d6578; }
+.ts_tokumin { font-family: "Kaisei Tokumin", "Yu Gothic", sans-serif; color: #4b2a63; }
+.ts_rock { font-family: "RocknRoll One", "Yu Gothic", sans-serif; color: #a32a1c; }
+.ts_film { font-family: "WDXL Lubrifont JP N", "Yu Gothic", sans-serif; color: #33333d; }
+.ts_mai { font-family: "Yuji Mai", "Yu Gothic", sans-serif; color: #5a3218; }
+.ts_ink { font-family: "Shippori Antique B1", "Yu Gothic", sans-serif; color: #2d3a52; }
+/* 書体は変えずに、線や影をつける文字 */
+.ts_wide { letter-spacing: .16em; }
+.ts_whisper { font-size: .9em; letter-spacing: .06em; color: #6b6577; }
+.ts_hl_yellow { text-decoration: underline #ffe45c; text-decoration-thickness: .5em; text-underline-offset: -.32em; text-decoration-skip-ink: none; }
+.ts_hl_pink { text-decoration: underline #ffc2dc; text-decoration-thickness: .5em; text-underline-offset: -.32em; text-decoration-skip-ink: none; }
+.ts_hl_mint { text-decoration: underline #b5efd4; text-decoration-thickness: .5em; text-underline-offset: -.32em; text-decoration-skip-ink: none; }
+.ts_note { text-decoration: underline #8fb9e8 1px; text-underline-offset: .32em; text-decoration-skip-ink: none; }
+.ts_wave { text-decoration: underline wavy #e8457f 1.5px; text-underline-offset: .28em; text-decoration-skip-ink: none; }
+.ts_dots { text-emphasis: filled dot #e5484d; -webkit-text-emphasis: filled dot #e5484d; }
+.ts_shift { color: #a3195b; font-weight: 700; text-shadow: 1.5px 1.5px 0 #7fe0dc; }
+.ts_outline { color: #fff; font-weight: 700; letter-spacing: .06em; text-shadow: 1px 0px 0 #6b3fa0, -1px 0px 0 #6b3fa0, 0px 1px 0 #6b3fa0, 0px -1px 0 #6b3fa0, 1px 1px 0 #6b3fa0, -1px 1px 0 #6b3fa0, 1px -1px 0 #6b3fa0, -1px -1px 0 #6b3fa0; }
+/* ショップで買える名前の飾り */
+.ns_hl { text-decoration: underline #ffe45c; text-decoration-thickness: .5em; text-underline-offset: -.32em; text-decoration-skip-ink: none; }
+.ns_wave { text-decoration: underline wavy #e8457f 1.5px; text-underline-offset: .22em; text-decoration-skip-ink: none; }
+.ns_leaf { background: linear-gradient(90deg, #1f7a3d, #5a9c1e); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+.ns_ocean { background: linear-gradient(90deg, #0a58b8, #0a8f9c); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+.ns_grape { background: linear-gradient(90deg, #5b2a9d, #b0308f); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+.ns_sunset { background: linear-gradient(90deg, #d6336c, #e8590c, #c77700); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+.ns_silver { background: linear-gradient(90deg, #5f6b7a, #a9b4c2, #5f6b7a); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+.ns_shift { color: #a3195b; text-shadow: 1.5px 1.5px 0 #7fe0dc; }
+.ns_star { color: #6b3fa0; }
+.ns_sakura { color: #c22f6b; }
+.ns_outline { color: #fff; letter-spacing: .06em; text-shadow: 1px 0px 0 #6b3fa0, -1px 0px 0 #6b3fa0, 0px 1px 0 #6b3fa0, 0px -1px 0 #6b3fa0, 1px 1px 0 #6b3fa0, -1px 1px 0 #6b3fa0, 1px -1px 0 #6b3fa0, -1px -1px 0 #6b3fa0; }
+.ns_hanko { color: #c92a2a; border: 1.5px solid #c92a2a; border-radius: 5px; padding: 0 .35em; }
+.ns_label { color: #fff; background: #6b3fa0; border-radius: 999px; padding: .05em .6em; }
+.ns_board { color: #ffb938; background: #1d1a26; border-radius: 4px; padding: .05em .45em; letter-spacing: .08em; text-shadow: 0 0 5px #ff9d0099; }
+.ns_star::before { content: "★"; color: #e09a00; margin-right: .15em; }
+.ns_sakura::after { content: "✿"; color: #ff8fb5; margin-left: .15em; }
+/* 自分の吹き出し（オレンジ色）の中では、線を見えやすい色にする */
+.mine .bubble:is(.ts_hl_yellow, .ts_hl_pink, .ts_hl_mint) { text-decoration-color: #ffffff59; }
+.mine .bubble:is(.ts_note, .ts_wave) { text-decoration-color: #fff; }
+.mine .bubble.ts_dots { text-emphasis-color: #fff; -webkit-text-emphasis-color: #fff; }
+.mine .bubble.ts_shift { text-shadow: 1.5px 1.5px 0 #a3195b; }
+.mine .bubble:is(.ts_arcade, .ts_manga, .ts_milk, .ts_kiwi, .ts_yomogi, .ts_letter, .ts_doll, .ts_haru, .ts_tokumin, .ts_rock, .ts_film, .ts_mai, .ts_ink, .ts_whisper, .ts_shift, .ts_round, .ts_pen, .ts_marker, .ts_pop, .ts_novel, .ts_fude, .ts_cafe, .ts_diary, .ts_shout, .ts_antique, .ts_wabi, .ts_stick, .ts_rail, .ts_solid) { color: #fff; }
 .mine .bubble.ts_neon { color: #bffafb; }
 .mine .bubble.ts_gold_leaf { color: #fff1b0; text-shadow: 0 0 5px #e4a23c88; }
 @media (prefers-reduced-motion: reduce) { .ns_rainbow, .hero-logo { animation: none; } }

@@ -303,7 +303,7 @@ export function roomView(room = {}, opts = {}) {
 }
 
 // データベースの種類を、つける場所の種類にそろえる（キャラ→スキン、書体→投稿の文字）
-const SLOT = { character_skin: 'avatar_skin', text_font: 'text_style' };
+const SLOT = { character_skin: 'avatar_skin', text_font: 'text_style', name_deco: 'name_style' };
 export const toSlot = (item) => (Object.hasOwn(SLOT, item.category) ? { ...item, category: SLOT[item.category] } : item);
 
 export function rarityTag(r) { return RARITIES.includes(r) ? html`<span class="rar rar-${r}">${r}</span>` : ''; }
@@ -315,6 +315,9 @@ export function itemPreview(item, eq = {}, size = 64) {
   if (item.category === 'text_style') {
     return html`<span class="preview-text ${textClass({ equipped: { text_style: item.code } })}">こんにちは！</span>`;
   }
+  if (item.category === 'name_style') {
+    return html`<span class="preview-name nick ${nameClass({ equipped: { name_style: item.code } })}">なまえ</span>`;
+  }
   if (item.category?.startsWith('avatar_')) return avatarSVG({ ...eq, avatar_skin: null, [item.category]: item.code }, size);
   if (item.category === 'furniture') return furnitureSVG(item.code, size);
   if (item.category === 'wall' && WALLS.includes(item.code)) return html`<span class="swatch ${item.code}"></span>`;
@@ -323,8 +326,15 @@ export function itemPreview(item, eq = {}, size = 64) {
 }
 
 // 装飾の種類はここに書いたものだけ許可（データベースの値をそのままclassに使わない）
-const NAME_STYLES = ['ns_glow_pink', 'ns_glow_blue', 'ns_gold', 'ns_rainbow'];
-const TEXT_STYLES = ['ts_color', 'ts_big', 'ts_glow', 'ts_big_glow'];
+const NAME_STYLES = ['ns_glow_pink', 'ns_glow_blue', 'ns_gold', 'ns_rainbow',
+  'ns_hl', 'ns_wave', 'ns_leaf', 'ns_ocean', 'ns_grape',
+  'ns_sunset', 'ns_silver', 'ns_shift', 'ns_star', 'ns_sakura',
+  'ns_outline', 'ns_hanko', 'ns_label', 'ns_board',
+];
+const TEXT_STYLES = ['ts_color', 'ts_big', 'ts_glow', 'ts_big_glow',
+  'ts_wide', 'ts_whisper', 'ts_hl_yellow', 'ts_hl_pink', 'ts_hl_mint',
+  'ts_note', 'ts_wave', 'ts_dots', 'ts_shift', 'ts_outline',
+];
 const REWARD_FONTS = {
   ts_arcade: 'DotGothic16',
   ts_manga: 'Reggae One',
@@ -345,6 +355,17 @@ const REWARD_FONTS = {
   ts_stick: 'Stick',
   ts_rail: 'Train One',
   ts_solid: 'Rampart One',
+  ts_milk: 'Zen Maru Gothic',
+  ts_kiwi: 'Kiwi Maru',
+  ts_yomogi: 'Yomogi',
+  ts_letter: 'Zen Kurenaido',
+  ts_doll: 'Hina Mincho',
+  ts_haru: 'Kaisei HarunoUmi',
+  ts_tokumin: 'Kaisei Tokumin',
+  ts_rock: 'RocknRoll One',
+  ts_film: 'WDXL Lubrifont JP N',
+  ts_mai: 'Yuji Mai',
+  ts_ink: 'Shippori Antique B1',
 };
 const requestedRewardFonts = new Set();
 
