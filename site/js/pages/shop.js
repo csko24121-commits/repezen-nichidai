@@ -1,17 +1,14 @@
-// ショップ：アイテムを選ぶ → 試着 → 買う（つけかえは「きせかえ」で）
-import { sb, state, html, mount, avatarSVG, showError, busy, loadMe, toast, icon, itemPreview, textClass, toSlot, rarityTag, forgetProfile, openSheet } from '../lib.js';
+// 試着して買うシート（「きせかえ」の「買う」から開く）
+import { sb, state, html, mount, avatarSVG, showError, busy, loadMe, toast, icon, itemPreview, textClass, rarityTag, forgetProfile, openSheet } from '../lib.js';
 
 export const CATS = [
   ['avatar_skin', 'スキン'],
   ['name_style', '名前の飾り'],
   ['text_style', '投稿の文字'],
 ];
-let selectedCategory = 'avatar_skin';
 let closePreview;
-let renderVersion = 0;
 
-export function destroy() {
-  renderVersion++;
+export function closeItem() {
   closePreview?.();
   closePreview = null;
 }
@@ -26,69 +23,8 @@ function tryOn(item, size) {
   return html`<span class="preview-text ${textClass({ equipped: { text_style: item.code } })}">こんにちは！よろしくね</span>`;
 }
 
-export async function render(app) {
-  const version = ++renderVersion;
-  const draw = async () => {
-    const cat = selectedCategory;
-    const [itemsRes, ownRes] = await Promise.all([
-      sb.from('shop_items').select('*').order('category').order('sort'),
-      sb.from('user_items').select('item_code'),
-    ]);
-    if (version !== renderVersion) return;
-    if (itemsRes.error) throw itemsRes.error;
-    if (ownRes.error) throw ownRes.error;
-    const owned = new Set((ownRes.data || []).map((x) => x.item_code));
-    const me = state.me;
-    const eq = me.equipped || {};
-    // ショップで買えるもの（ガチャ限定は出さない）
-    const items = itemsRes.data.map(toSlot).filter((i) => i.category === cat && !i.gacha_only && !i.avatar_gacha_only);
-    const has = (it) => it.price === 0 || owned.has(it.code);
-
-    const card = (it) => {
-      const have = has(it);
-      const short = Math.max(0, it.price - me.points);
-      const cardPrev = cat.startsWith('avatar_') ? itemPreview(it, eq, 64)
-        : cat === 'name_style' ? html`<span class="preview-name nick ${it.code}">${me.nickname}</span>`
-        : itemPreview(it, eq);
-      return html`
-        <button type="button" class="shop-card ${have ? 'have' : ''}" data-open="${it.code}">
-          <span class="shop-card-prev">${cardPrev}</span>
-          <span class="shop-card-name">${it.name} ${rarityTag(it.rarity)}</span>
-          ${have ? html`<span class="shop-card-price have">持っている</span>`
-            : html`<span class="shop-card-price ${short ? 'short' : ''}">${icon('star', 13)} ${it.price}pt</span>
-                   ${short ? html`<span class="shop-card-short">あと${short}pt</span>` : ''}`}
-        </button>`;
-    };
-
-    mount(app, html`
-      <div class="shop">
-        <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ショップ</h2></div>
-        <section class="shop-bar">
-          <a class="shop-bar-me" href="#/dressup">${avatarSVG(eq, 44)}<span><small>いまのポイント</small><b>${icon('star', 16)} ${me.points}pt</b></span></a>
-          <a class="btn small ghost" href="#/dressup">${icon('user', 14)} きせかえ</a>
-        </section>
-        <div class="tabs-scroll" role="tablist">
-          ${CATS.map(([c, label]) => html`<button role="tab" aria-selected="${c === cat}" class="${c === cat ? 'on' : ''}" data-cat="${c}">${label}</button>`)}
-        </div>
-        <p class="shop-hint">${icon('star', 13)} アイテムをタップすると試着できます</p>
-        <div class="shop-cards">${items.map(card)}</div>
-        ${items.length ? '' : html`<p class="muted small center">この種類のアイテムはまだありません。</p>`}
-        <p class="muted small center shop-foot">ガチャでしか手に入らないアイテムもあります。<a href="#/gacha">ガチャを見る</a></p>
-      </div>`);
-
-    app.querySelectorAll('[data-cat]').forEach((b) => { b.onclick = () => { selectedCategory = b.dataset.cat; draw().catch(showError); }; });
-    app.querySelectorAll('[data-open]').forEach((b) => {
-      b.onclick = () => {
-        const it = items.find((x) => x.code === b.dataset.open);
-        if (it) openItem(it, has(it), eq[cat] === it.code, draw);
-      };
-    });
-  };
-  await draw();
-}
-
 // 試着シート：ここで買う・つける
-function openItem(it, have, using, redraw) {
+export function openItem(it, redraw) {
   const me = state.me;
   const cat = it.category;
   const short = Math.max(0, it.price - me.points);
@@ -99,10 +35,7 @@ function openItem(it, have, using, redraw) {
       <div class="try-stage">${tryOn(it, 140)}</div>
       ${cat.startsWith('avatar_') ? html`<p class="muted small">あなたがつけたときのイメージ</p>` : ''}
       <h3 class="try-name">${it.name} ${rarityTag(it.rarity)}</h3>
-      ${have ? html`
-        ${using ? html`<p class="try-now">${icon('star', 14)} いまつけています</p>`
-          : html`<button class="btn big" id="try-equip">つける</button>`}`
-      : short ? html`
+      ${short ? html`
         <p class="try-price">${icon('star', 18)} ${it.price}pt</p>
         <button class="btn big" disabled>あと ${short}pt たりません</button>
         <p class="muted small">ホームで投稿・返信するとポイントがたまります。<a href="#/">ホームへ</a></p>`
@@ -121,10 +54,6 @@ function openItem(it, have, using, redraw) {
       await loadMe(); forgetProfile(me.id); document.dispatchEvent(new CustomEvent('me-changed'));
       close(); toast(msg); await redraw();
     };
-    const eb = body.querySelector('#try-equip');
-    if (eb) eb.onclick = () => busy(eb, async () => {
-      try { await equip(); await after('つけました！'); } catch (e) { showError(e); }
-    });
     const bb = body.querySelector('#try-buy');
     if (bb) bb.onclick = () => busy(bb, async () => {
       const { error } = await sb.rpc('purchase_item', { p_code: it.code });

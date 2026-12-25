@@ -1,4 +1,4 @@
-// あそぶ：ガチャ・ショップ・きせかえ への入り口
+// あそぶ：ガチャ・きせかえ（買い物も） への入り口
 import { mascotCut, state, html, mount, icon, avatarSVG, nameClass } from '../lib.js';
 import { GACHA_COST } from './gacha.js';
 
@@ -20,18 +20,13 @@ export async function render(app) {
       <nav class="play-main" aria-label="あそぶメニュー">
         <a class="play-tile gacha" href="#/gacha">
           <span class="play-tile-art" aria-hidden="true">${icon('gacha', 30)}</span>
-          <span class="play-tile-text"><b>キャラガチャ</b><small>動物や着ぐるみペゼまるが当たる</small></span>
+          <span class="play-tile-text"><b>ペゼまるガチャ</b><small>キャラや文字、名前の飾りが当たる</small></span>
           <span class="play-tile-tag">1回 ${GACHA_COST[1]}pt</span>
-        </a>
-        <a class="play-tile shop" href="#/shop">
-          <span class="play-tile-art" aria-hidden="true">${icon('shop', 30)}</span>
-          <span class="play-tile-text"><b>ショップ</b><small>ほしいアイテムを選んで買う</small></span>
-          <span class="play-tile-tag">試着できる</span>
         </a>
         <a class="play-tile dress" href="#/dressup">
           <span class="play-tile-art" aria-hidden="true">${icon('user', 30)}</span>
-          <span class="play-tile-text"><b>きせかえ</b><small>持っているアイテムで見た目を変える</small></span>
-          <span class="play-tile-tag">無料</span>
+          <span class="play-tile-text"><b>きせかえ</b><small>つける・買うがここでできる</small></span>
+          <span class="play-tile-tag">試着できる</span>
         </a>
       </nav>
 

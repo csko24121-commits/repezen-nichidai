@@ -206,3 +206,11 @@
 @keyframes gacha-pose-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-5px) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .gacha-pose { animation: none; } }
 .gacha-kind { display: block; color: var(--muted); font-size: .68rem; }
+/* きせかえ：もっている／買う の切り替えと、並び順 */
+.dress-mode { margin: 14px 0 10px; }
+.dress-points { display: flex; align-items: center; gap: 4px; color: var(--sun-deep); }
+.dress-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.dress-sort { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 700; margin-left: auto; }
+.dress-sort span { white-space: nowrap; }
+.dress-sort select { width: auto; font-size: 16px; padding: 6px 8px; border-radius: 10px; }
+@media (max-width: 380px) { .dress-stage .dress-points { justify-content: center; } }

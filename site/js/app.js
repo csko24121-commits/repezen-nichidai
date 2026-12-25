@@ -13,7 +13,6 @@ import * as timetable from './pages/timetable.js';
 import * as syllabus from './pages/syllabus.js';
 import * as talkroom from './pages/talkroom.js';
 import * as chat from './pages/chat.js';
-import * as shop from './pages/shop.js';
 import * as dressup from './pages/dressup.js';
 import * as me from './pages/me.js';
 import * as settings from './pages/settings.js';
@@ -36,7 +35,7 @@ const routes = [
   [/^\/chat(?:\/(\d+))?$/, chat],
   [/^\/connect$/, chat],
   [/^\/douki\/(\d+)$/, talkroom],
-  [/^\/shop$/, shop],
+  [/^\/shop$/, dressup], // 前のショップのリンク。きせかえの「買う」を開く
   [/^\/dressup$/, dressup],
   [/^\/me$/, me],
   [/^\/settings(?:\/(profile|privacy|account))?$/, settings],
