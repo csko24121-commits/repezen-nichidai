@@ -56,6 +56,7 @@ const TABS = [
   ['/timetable', 'table', '時間割'],
   ['/play', 'game', 'あそぶ'],
   ['/me', 'user', 'マイページ'],
+  ['/settings', 'gear', '設定', 'tab-pc'],
 ];
 
 let current = null;
@@ -74,14 +75,14 @@ function renderChrome(path) {
   if (!loggedIn) { tabbar.hidden = true; mount(tabbar, ''); return; }
   tabbar.hidden = false;
   const active = '/' + ((path.split('/')[1] || '').split('?')[0]);
-  mount(tabbar, html`${TABS.map(([href, ic, label]) => {
+  mount(tabbar, html`${TABS.map(([href, ic, label, cls = '']) => {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
       : href === '/' ? ['/', '/questions', '/b', '/t', '/courses'].includes(active)
       : href === '/play' ? ['/play', '/shop', '/gacha', '/drop', '/ranking', '/dressup'].includes(active)
       : href === '/connect' ? ['/connect', '/douki', '/chat'].includes(active)
-      : href === '/me' ? ['/me', '/settings'].includes(active)
+      : href === '/me' ? active === '/me' || (active === '/u' && path === '/u/' + state.me.id)
       : active === href;
-    return html`<a href="#${href}" class="${on ? 'on' : ''}">${icon(ic, 22)}<span>${label}</span></a>`;
+    return html`<a href="#${href}" class="${[cls, on ? 'on' : ''].filter(Boolean).join(' ')}">${icon(ic, 22)}<span>${label}</span></a>`;
   })}<div class="side-notice" id="side-notice"></div>`);
   // 運営からのお知らせ（パソコンは左メニューの下、スマホは上のベル）
   fillSideNotices(tabbar.querySelector('#side-notice'));
