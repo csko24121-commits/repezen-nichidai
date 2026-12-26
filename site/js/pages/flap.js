@@ -61,7 +61,7 @@ export async function render(app) {
 
   mount(app, html`
     <div class="drop-page flap-page">
-      <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ペゼまるフライト</h2>
+      <div class="page-head"><a class="back" href="#/games">${icon('back')}</a><h2>ペゼまるフライト</h2>
         <button class="drop-zoom" type="button" aria-pressed="false">${icon('expand', 16)}<span>大きくする</span></button>
         <button class="drop-sound" type="button" aria-label="音のオン・オフ">${soundOn() ? '🔊' : '🔇'}</button></div>
       <div class="drop-hud flap-hud">

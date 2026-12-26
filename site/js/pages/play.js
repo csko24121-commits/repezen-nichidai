@@ -23,15 +23,10 @@ export async function render(app) {
           <span class="play-tile-text"><b>ペゼまるガチャ</b><small>キャラや文字、名前の飾りが当たる</small></span>
           <span class="play-tile-tag">1回 ${GACHA_COST[1]}pt</span>
         </a>
-        <a class="play-tile drop" href="#/drop">
-          <span class="play-tile-art" aria-hidden="true">🎓</span>
-          <span class="play-tile-text"><b>単位ドロップ</b><small>合体させて卒業をめざすパズル。遊ぶとポイント</small></span>
-          <span class="play-tile-tag">1日50ptまで</span>
-        </a>
-        <a class="play-tile flap" href="#/flap">
-          <span class="play-tile-art" aria-hidden="true">🐰</span>
-          <span class="play-tile-text"><b>ペゼまるフライト</b><small>タップで羽ばたいて、レポートの山をくぐれ</small></span>
-          <span class="play-tile-tag">週間ランキング</span>
+        <a class="play-tile games" href="#/games">
+          <span class="play-tile-art" aria-hidden="true">🎮</span>
+          <span class="play-tile-text"><b>ゲーム</b><small>ミニゲームで遊んでポイント。週間ランキングも</small></span>
+          <span class="play-tile-tag">2種類</span>
         </a>
         <a class="play-tile dress" href="#/dressup">
           <span class="play-tile-art" aria-hidden="true">${icon('user', 30)}</span>
