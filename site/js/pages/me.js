@@ -1,8 +1,20 @@
-import { mascotCut, sb, state, html, mount, busy, toast, showError, multiline, avatarSVG, nameClass, icon, getProfiles, timeAgo, facultyName, departmentName, xpBar, userChip } from '../lib.js';
+// マイページ（ツイッターのプロフィール画面に近い形）
+// 上：カバー・アイコン・名前・学部など・フレンド数／足あと／ポイント
+// 下：タブ（投稿・返信・写真・いいね）。設定は左のメニュー（スマホは右上の歯車）に分けた
+import { sb, state, html, mount, icon, avatarSVG, nameClass, getProfiles, timeAgo, facultyName, departmentName,
+  xpBar, userChip, levelFromXp, titleFor, openSheet, showError, multiline } from '../lib.js';
 import { destroyFriendPanel, renderFriendPanel } from '../friends.js';
+import { renderTimeline, destroy as destroyTimeline } from './questions.js';
+
+const TABS = [['posts', '投稿'], ['replies', '返信'], ['media', '写真'], ['likes', 'いいね']];
+let tab = 'posts';
+let closeSheet = null;
 
 export function destroy() {
   destroyFriendPanel();
+  destroyTimeline();
+  closeSheet?.();
+  closeSheet = null;
 }
 
 export async function render(app, section) {
@@ -17,89 +29,139 @@ export async function render(app, section) {
       </section>`);
     return renderFriendPanel(app.querySelector('[data-friend-panel]'));
   }
+
   const me = state.me;
-  const [ptsRes, fpRes, fbRes] = await Promise.all([
-    sb.from('point_events').select('*').order('created_at', { ascending: false }).limit(30),
+  const [postsRes, friendsRes, fpRes] = await Promise.all([
+    sb.from('threads').select('id', { count: 'exact', head: true }).eq('author_id', me.id),
+    sb.from('friendships').select('user_low', { count: 'exact', head: true }),
     sb.rpc('my_footprints'),
-    sb.from('feedback').select('id, category, body, status, admin_note, created_at').eq('user_id', me.id).order('created_at', { ascending: false }).limit(10),
   ]);
   const footprints = fpRes.data || [];
-  const visitors = await getProfiles(footprints.map((f) => f.id));
+  const lv = levelFromXp(me.xp);
+  const sub = [facultyName(me.faculty_id), departmentName(me.department_id), me.grade ? me.grade + '年' : ''].filter(Boolean).join(' ');
+  const since = me.created_at ? new Date(me.created_at) : null;
+
   mount(app, html`
-    <div class="page-head me-toolbar">
-      <h2>マイページ</h2>
-      ${mascotCut('profile', 'peze-profile')}
-      <a class="btn small ghost" href="#/settings">設定</a>
-    </div>
-    <section class="card me-head">
-      ${avatarSVG(me.equipped, 88)}
-      <div>
-        <div class="me-name"><span class="nick ${nameClass(me)}">${me.nickname}</span></div>
-        <div class="muted small">${facultyName(me.faculty_id)} ${departmentName(me.department_id)} ${me.grade ? me.grade + '年' : ''}</div>
-        <a class="points-chip big" href="#/play">${icon('star', 16)} ${me.points}pt ・ あそぶへ</a>
-      </div>
-    </section>
-    <section class="card">
-      ${xpBar(me.xp)}
-      <div class="row wrap">
-        <a class="btn small" href="#/u/${me.id}">${icon('user', 14)} 自分のプロフィール</a>
-        <a class="btn small ghost" href="#/settings/profile">${icon('edit', 14)} プロフィールを編集</a>
-        <a class="btn small ghost" href="#/me/friends">${icon('users', 16)} フレンド</a>
-      </div>
-    </section>
-
-    <details class="card">
-      <summary>${icon('foot', 18)} 足あと（最近30日・${footprints.length}人）</summary>
-      <div class="list compact">
-        ${footprints.map((f) => html`<div class="friend-row">${userChip(visitors[f.id], { sub: true })}<span class="muted small">${timeAgo(f.visited_at)}</span></div>`)}
-        ${footprints.length ? '' : html`<p class="muted small">まだだれも来ていません</p>`}
-      </div>
-      <a class="settings-inline-link" href="#/settings/privacy">足あとの設定</a>
-    </details>
-
-    <details class="card">
-      <summary>ポイントの履歴</summary>
-      <div class="list compact">
-        ${(ptsRes.data || []).map((p) => html`<div class="pt-row"><span>${p.reason?.startsWith('実績：') ? 'ボーナスポイント' : p.reason}</span><span class="${p.amount > 0 ? 'plus' : 'minus'}">${p.amount > 0 ? '+' : ''}${p.amount}</span><span class="muted small">${timeAgo(p.created_at)}</span></div>`)}
-        ${(ptsRes.data || []).length ? '' : html`<p class="muted small">まだありません</p>`}
-      </div>
-    </details>
-
-    <section class="card feedback-card">
-      <h3>運営に意見を届ける</h3>
-      <p class="small muted">「こんな機能がほしい」「ここが使いにくい」「バグを見つけた」など、なんでも送ってください。運営の2人が全部読んでいます。ほかの人には見えません。</p>
-      <form class="feedback-form">
-        <div class="feedback-cats" role="radiogroup" aria-label="意見の種類">
-          ${FB_CATS.map((c, i) => html`<label><input type="radio" name="category" value="${c}" ${i === 0 ? 'checked' : ''}><span>${c}</span></label>`)}
+    <div class="xme">
+      <header class="xme-bar">
+        <div class="xme-bar-text">
+          <b class="nick ${nameClass(me)}">${me.nickname}</b>
+          <span class="muted small">${postsRes.count ?? 0}件の投稿</span>
         </div>
-        <textarea name="body" rows="4" maxlength="1000" required placeholder="ここに書いてください"></textarea>
-        <div class="feedback-foot"><span class="muted small feedback-count">0 / 1000</span><button class="btn" type="submit">送る</button></div>
-      </form>
-      ${(fbRes.data || []).length ? html`
-        <details class="feedback-mine">
-          <summary>送った意見（${fbRes.data.length}件）</summary>
-          <ul>${fbRes.data.map((f) => html`
-            <li>
-              <div class="feedback-meta"><span class="feedback-status s-${f.status}">${FB_STATUS[f.status] || ''}</span><span class="muted small">${f.category}・${timeAgo(f.created_at)}</span></div>
-              <div class="small">${multiline(f.body)}</div>
-              ${f.admin_note ? html`<div class="feedback-reply small"><b>運営より：</b>${multiline(f.admin_note)}</div>` : ''}
-            </li>`)}</ul>
-        </details>` : ''}
-    </section>`);
+        <a class="xme-gear" href="#/settings" aria-label="設定">${icon('gear', 22)}</a>
+      </header>
 
-  const form = app.querySelector('.feedback-form');
-  const counter = app.querySelector('.feedback-count');
-  form.elements.body.oninput = () => { counter.textContent = `${form.elements.body.value.length} / 1000`; };
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    busy(form.querySelector('button[type=submit]'), async () => {
-      const { error } = await sb.rpc('send_feedback', { p_category: form.elements.category.value, p_body: form.elements.body.value });
-      if (error) throw error;
-      toast('送りました！ありがとうございます');
-      await render(app);
-    }).catch(showError);
-  };
+      <div class="xme-cover" aria-hidden="true"></div>
+      <div class="xme-head">
+        <div class="xme-avatar">${avatarSVG(me.equipped, 112)}</div>
+        <a class="btn ghost small xme-edit" href="#/settings/profile">プロフィールを編集</a>
+      </div>
+
+      <section class="xme-info">
+        <h2 class="xme-name"><span class="nick ${nameClass(me)}">${me.nickname}</span></h2>
+        ${sub ? html`<div class="muted">${sub}</div>` : ''}
+        <div class="xme-meta muted small">
+          <span><b>Lv.${lv}</b> ${titleFor(lv)}</span>
+          ${since ? html`<span>${icon('note', 14)} ${since.getFullYear()}年${since.getMonth() + 1}月から利用</span>` : ''}
+        </div>
+        <div class="xme-xp">${xpBar(me.xp)}</div>
+        <div class="xme-stats">
+          <a href="#/me/friends"><b>${friendsRes.count ?? 0}</b> フレンド</a>
+          <button type="button" data-xme="foot"><b>${footprints.length}</b> 足あと</button>
+          <a href="#/play"><b>${me.points}</b> pt</a>
+          <button type="button" data-xme="points">ポイントの履歴</button>
+        </div>
+      </section>
+
+      <nav class="xme-tabs" role="tablist" aria-label="マイページの表示">
+        ${TABS.map(([k, l]) => html`<button type="button" role="tab" class="xme-tab ${tab === k ? 'on' : ''}" aria-selected="${tab === k ? 'true' : 'false'}" data-xtab="${k}">${l}</button>`)}
+      </nav>
+      <div class="xme-feed" data-xme-feed></div>
+    </div>`);
+
+  const root = app.querySelector('.xme');
+  root.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-xtab]');
+    if (t) {
+      tab = t.dataset.xtab;
+      root.querySelectorAll('[data-xtab]').forEach((b) => {
+        const on = b === t;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      drawFeed(root);
+      return;
+    }
+    const x = e.target.closest('[data-xme]');
+    if (x?.dataset.xme === 'foot') showFootprints(footprints).catch(showError);
+    if (x?.dataset.xme === 'points') showPoints().catch(showError);
+  });
+  drawFeed(root);
 }
 
-const FB_CATS = ['要望', '不具合', '感想', 'その他'];
-const FB_STATUS = { new: '送信ずみ', read: '運営が読みました', done: '対応しました' };
+// タブの中身（投稿・写真・いいねはホームと同じ形のタイムライン、返信は自分の返信の一覧）
+async function drawFeed(root) {
+  const old = root.querySelector('[data-xme-feed]');
+  const box = document.createElement('div');
+  box.className = 'xme-feed';
+  box.dataset.xmeFeed = '';
+  old.replaceWith(box);
+  const me = state.me;
+  try {
+    if (tab === 'posts') return renderTimeline(box, '', { authorId: me.id, empty: 'まだ投稿していません。' });
+    if (tab === 'media') return renderTimeline(box, '', { authorId: me.id, withImage: true, empty: '写真つきの投稿はまだありません。' });
+    if (tab === 'likes') {
+      const { data, error } = await sb.from('thread_likes').select('thread_id').eq('user_id', me.id)
+        .order('created_at', { ascending: false }).limit(100);
+      if (error) throw error;
+      if (!box.isConnected) return;
+      return renderTimeline(box, '', { ids: data.map((r) => r.thread_id), empty: 'いいねした投稿はまだありません。' });
+    }
+    mount(box, html`<p class="talk-notice" role="status">読み込み中…</p>`);
+    const { data, error } = await sb.from('replies').select('id,body,created_at,thread_id,threads(title,body)')
+      .eq('author_id', me.id).order('created_at', { ascending: false }).limit(50);
+    if (error) throw error;
+    if (!box.isConnected) return;
+    mount(box, data.length ? html`<section class="talk-timeline" aria-label="自分の返信">${data.map((r) => html`
+      <a class="xme-reply" href="#/t/${r.thread_id}">
+        <span class="xme-reply-avatar">${avatarSVG(me.equipped, 40)}</span>
+        <span class="xme-reply-main">
+          <span class="xme-reply-head"><b class="nick ${nameClass(me)}">${me.nickname}</b><span class="muted small">${timeAgo(r.created_at)}</span></span>
+          <span class="muted small xme-reply-to">返信先：${clip(r.threads?.title || r.threads?.body || '削除された投稿', 40)}</span>
+          <span class="xme-reply-body">${multiline(r.body)}</span>
+        </span>
+      </a>`)}</section>`
+      : html`<p class="talk-empty">まだ返信していません。</p>`);
+  } catch (e) {
+    showError(e);
+    if (box.isConnected) mount(box, html`<p class="talk-notice" role="status">読み込めませんでした。</p>`);
+  }
+}
+
+const clip = (text, n) => (text.length > n ? text.slice(0, n) + '…' : text);
+
+async function showFootprints(footprints) {
+  const visitors = await getProfiles(footprints.map((f) => f.id));
+  closeSheet?.();
+  closeSheet = openSheet(html`
+    <h3>足あと（最近30日・${footprints.length}人）</h3>
+    <div class="list compact">
+      ${footprints.map((f) => html`<div class="friend-row">${userChip(visitors[f.id], { sub: true })}<span class="muted small">${timeAgo(f.visited_at)}</span></div>`)}
+      ${footprints.length ? '' : html`<p class="muted small">まだだれも来ていません</p>`}
+    </div>
+    <a class="settings-inline-link" href="#/settings/privacy">足あとの設定</a>`, (body, close) => {
+    body.querySelector('.settings-inline-link').addEventListener('click', () => close());
+  });
+}
+
+async function showPoints() {
+  const { data, error } = await sb.from('point_events').select('*').order('created_at', { ascending: false }).limit(30);
+  if (error) throw error;
+  closeSheet?.();
+  closeSheet = openSheet(html`
+    <h3>ポイントの履歴</h3>
+    <div class="list compact">
+      ${data.map((p) => html`<div class="pt-row"><span>${p.reason?.startsWith('実績：') ? 'ボーナスポイント' : p.reason}</span><span class="${p.amount > 0 ? 'plus' : 'minus'}">${p.amount > 0 ? '+' : ''}${p.amount}</span><span class="muted small">${timeAgo(p.created_at)}</span></div>`)}
+      ${data.length ? '' : html`<p class="muted small">まだありません</p>`}
+    </div>`);
+}

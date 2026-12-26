@@ -79,12 +79,17 @@ export async function renderTimeline(container, query = '', opts = {}) {
 async function loadTimeline(container, query, userId, isCurrent, opts = {}) {
   // タイムライン＝「全体」の掲示板。学部・学科・授業・サークルの投稿はそれぞれの掲示板だけに出す
   // opts.boardId があれば、その掲示板の投稿だけ（ホームで掲示板を切り替えたとき）
-  const posts = opts.boardId
-    ? sb.from('threads').select(TIMELINE_COLUMNS).eq('board_id', opts.boardId)
-    : sb.from('threads').select(TIMELINE_COLUMNS).eq('boards.kind', 'all');
+  // opts.authorId（その人の投稿）・opts.ids（いいねした投稿など）・opts.withImage（写真つきだけ）はマイページ用
+  const personal = !!(opts.authorId || opts.ids);
+  let posts = sb.from('threads').select(TIMELINE_COLUMNS);
+  if (opts.boardId) posts = posts.eq('board_id', opts.boardId);
+  else if (opts.authorId) posts = posts.eq('author_id', opts.authorId);
+  else if (opts.ids) posts = posts.in('id', opts.ids.length ? opts.ids : [-1]);
+  else posts = posts.eq('boards.kind', 'all');
+  if (opts.withImage) posts = posts.not('image_path', 'is', null);
   const request = applyTalkSearch(posts, query);
-  // 目立たせ中の投稿（検索中は出さない）
-  const boostedReq = query ? Promise.resolve({ data: [] }) : (opts.boardId
+  // 目立たせ中の投稿（検索中とマイページでは出さない）
+  const boostedReq = query || personal ? Promise.resolve({ data: [] }) : (opts.boardId
     ? sb.from('threads').select(TIMELINE_COLUMNS).eq('board_id', opts.boardId)
     : sb.from('threads').select(TIMELINE_COLUMNS).eq('boards.kind', 'all')).gt('boosted_until', new Date().toISOString()).limit(10);
   const [{ data: list, error }, boostedRes] = await Promise.all([
@@ -108,7 +113,7 @@ async function loadTimeline(container, query, userId, isCurrent, opts = {}) {
         liked: liked.has(thread.id), own: thread.author_id === userId,
         canReply: !!thread.boards && canPost(thread.boards), likesUnavailable: !!likes.error,
       }))}
-      ${threads.length ? '' : html`<p class="talk-empty">${query ? '一致する投稿がありません。' : 'まだ投稿がありません。'}</p>`}
+      ${threads.length ? '' : html`<p class="talk-empty">${query ? '一致する投稿がありません。' : (opts.empty || 'まだ投稿がありません。')}</p>`}
     </section>`);
 
   container.querySelectorAll('[data-talk-post]').forEach((post, index) => {

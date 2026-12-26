@@ -1,12 +1,13 @@
 import {
   sb, state, html, mount, icon, showError, busy, loadMe, loadMasters, toast, confirmBox,
-  getProfiles, forgetProfile, userChip,
+  getProfiles, forgetProfile, userChip, timeAgo, multiline,
 } from '../lib.js';
 import { profileForm, wireProfileForm, saveProfileForm } from './onboarding.js';
 
 const sections = [
   { path: 'profile', label: 'プロフィール', detail: 'ニックネーム・学部・学科・学年', glyph: 'user', render: renderProfile },
   { path: 'privacy', label: 'プライバシーと安全', detail: '足あと・ブロックしたアカウント', glyph: 'shield', render: renderPrivacy },
+  { path: 'feedback', label: '運営に意見を届ける', detail: '要望・不具合・感想', glyph: 'chat', render: renderFeedback },
   { path: 'account', label: 'アカウント管理', detail: 'ログアウト・退会', glyph: 'note', render: renderAccount },
 ];
 
@@ -28,7 +29,6 @@ export async function render(app, panel) {
     <div class="settings-layout ${active ? 'settings-layout-detail' : ''}">
       <nav class="settings-rail" aria-label="設定メニュー">
         <div class="settings-rail-heading">
-          <a class="settings-back" href="#/me">${icon('back', 16)} マイページ</a>
           <h2>設定</h2>
         </div>
         <div class="settings-group">
@@ -179,4 +179,46 @@ function renderAccount(content) {
     await sb.auth.signOut({ scope: 'local' });
     toast('退会しました。ご利用ありがとうございました');
   });
+}
+
+// 運営に意見を届ける（マイページから移した）
+const FB_CATS = ['要望', '不具合', '感想', 'その他'];
+const FB_STATUS = { new: '送信ずみ', read: '運営が読みました', done: '対応しました' };
+
+async function renderFeedback(content, me) {
+  const { data: mine } = await sb.from('feedback').select('id, category, body, status, admin_note, created_at')
+    .eq('user_id', me.id).order('created_at', { ascending: false }).limit(10);
+  mount(content, html`
+    <section class="feedback-card">
+      <p class="small muted">「こんな機能がほしい」「ここが使いにくい」「バグを見つけた」など、なんでも送ってください。運営の2人が全部読んでいます。ほかの人には見えません。</p>
+      <form class="feedback-form">
+        <div class="feedback-cats" role="radiogroup" aria-label="意見の種類">
+          ${FB_CATS.map((c, i) => html`<label><input type="radio" name="category" value="${c}" ${i === 0 ? 'checked' : ''}><span>${c}</span></label>`)}
+        </div>
+        <textarea name="body" rows="4" maxlength="1000" required placeholder="ここに書いてください"></textarea>
+        <div class="feedback-foot"><span class="muted small feedback-count">0 / 1000</span><button class="btn" type="submit">送る</button></div>
+      </form>
+      ${(mine || []).length ? html`
+        <details class="feedback-mine">
+          <summary>送った意見（${mine.length}件）</summary>
+          <ul>${mine.map((f) => html`
+            <li>
+              <div class="feedback-meta"><span class="feedback-status s-${f.status}">${FB_STATUS[f.status] || ''}</span><span class="muted small">${f.category}・${timeAgo(f.created_at)}</span></div>
+              <div class="small">${multiline(f.body)}</div>
+              ${f.admin_note ? html`<div class="feedback-reply small"><b>運営より：</b>${multiline(f.admin_note)}</div>` : ''}
+            </li>`)}</ul>
+        </details>` : ''}
+    </section>`);
+  const form = content.querySelector('.feedback-form');
+  const counter = content.querySelector('.feedback-count');
+  form.elements.body.oninput = () => { counter.textContent = `${form.elements.body.value.length} / 1000`; };
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    busy(form.querySelector('button[type=submit]'), async () => {
+      const { error } = await sb.rpc('send_feedback', { p_category: form.elements.category.value, p_body: form.elements.body.value });
+      if (error) throw error;
+      toast('送りました！ありがとうございます');
+      await renderFeedback(content, me);
+    }).catch(showError);
+  };
 }
