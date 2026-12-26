@@ -116,7 +116,7 @@ async function drawFeed(root) {
       return renderTimeline(box, '', { ids: data.map((r) => r.thread_id), empty: 'いいねした投稿はまだありません。' });
     }
     mount(box, html`<p class="talk-notice" role="status">読み込み中…</p>`);
-    const { data, error } = await sb.from('replies').select('id,body,created_at,thread_id,threads(title,body)')
+    const { data, error } = await sb.from('replies').select('id,body,created_at,thread_id,threads!replies_thread_id_fkey(title,body)')
       .eq('author_id', me.id).order('created_at', { ascending: false }).limit(50);
     if (error) throw error;
     if (!box.isConnected) return;
@@ -126,7 +126,7 @@ async function drawFeed(root) {
         <span class="xme-reply-main">
           <span class="xme-reply-head"><b class="nick ${nameClass(me)}">${me.nickname}</b><span class="muted small">${timeAgo(r.created_at)}</span></span>
           <span class="muted small xme-reply-to">返信先：${clip(r.threads?.title || r.threads?.body || '削除された投稿', 40)}</span>
-          <span class="xme-reply-body">${multiline(r.body)}</span>
+          <span class="xme-reply-body">${r.body?.trim() ? multiline(r.body) : html`<span class="muted">（写真）</span>`}</span>
         </span>
       </a>`)}</section>`
       : html`<p class="talk-empty">まだ返信していません。</p>`);
