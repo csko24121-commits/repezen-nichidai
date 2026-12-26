@@ -518,3 +518,55 @@ body.drop-big-open { overflow: hidden; }
   .drop-start, .drop-retry { padding: 11px; font-size: 1.05rem; }
   .drop-final { font-size: 2.4rem; }
 }
+
+/* ===== マイページ（ツイッターのプロフィール風） ===== */
+.xme { background: #fff; border: 1px solid var(--line, #eee3f3); border-radius: 18px; overflow: hidden; max-width: 680px; margin-inline: auto; }
+.xme-bar { position: sticky; top: var(--top-h); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 14px; background: rgba(255, 255, 255, .88); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line, #eee3f3); }
+.xme-bar-text { display: grid; line-height: 1.25; min-width: 0; }
+.xme-bar-text b { font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xme-gear { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink, #2b2118); }
+.xme-gear:hover { background: var(--sun-pale, #f7f0fc); text-decoration: none; }
+.xme-cover { height: clamp(120px, 26vw, 190px); background:
+  radial-gradient(circle at 18% 30%, rgba(255, 255, 255, .45) 0 18%, transparent 19%),
+  radial-gradient(circle at 82% 70%, rgba(255, 255, 255, .3) 0 22%, transparent 23%),
+  linear-gradient(120deg, #b89cff 0%, #f6a6d2 55%, #ffd3a8 100%); }
+.xme-head { display: flex; justify-content: space-between; align-items: flex-start; padding: 0 16px; }
+.xme-avatar { margin-top: -58px; width: 124px; height: 124px; border-radius: 50%; background: #fff; border: 5px solid #fff;
+  display: grid; place-items: center; overflow: hidden; box-shadow: 0 2px 8px rgba(60, 30, 90, .12); }
+.xme-avatar svg { width: 112px; height: 112px; }
+.xme-edit { margin-top: 12px; border-radius: 999px; font-weight: 800; }
+.xme-info { padding: 8px 16px 12px; }
+.xme-name { margin: 0; font-size: 1.4rem; font-weight: 800; }
+.xme-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+.xme-meta span { display: inline-flex; align-items: center; gap: 4px; }
+.xme-xp { margin-top: 10px; }
+.xme-stats { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+.xme-stats a, .xme-stats button { border: 0; background: none; padding: 4px 0; font: inherit; font-size: .92rem; color: var(--muted, #776); cursor: pointer; }
+.xme-stats b { color: var(--ink, #2b2118); font-weight: 800; margin-right: 2px; }
+.xme-stats a:hover, .xme-stats button:hover { text-decoration: underline; }
+.xme-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line, #eee3f3); }
+.xme-tab { position: relative; border: 0; background: none; padding: 14px 4px; min-height: 48px; font: inherit; font-weight: 700; color: var(--muted, #776); cursor: pointer; }
+.xme-tab:hover { background: var(--sun-pale, #f7f0fc); }
+.xme-tab.on { color: var(--ink, #2b2118); font-weight: 800; }
+.xme-tab.on::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 56px; max-width: 70%; height: 4px; border-radius: 4px; transform: translateX(-50%); background: var(--sun-deep, #7a4bd6); }
+.xme-feed .talk-timeline { border: 0; border-radius: 0; box-shadow: none; margin: 0; }
+.xme-feed .talk-empty, .xme-feed .talk-notice { padding: 28px 16px; text-align: center; }
+.xme-reply { display: flex; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line, #eee3f3); color: inherit; }
+.xme-reply:hover { background: #fcf9fe; text-decoration: none; }
+.xme-reply-avatar { flex: none; }
+.xme-reply-main { display: grid; gap: 2px; min-width: 0; }
+.xme-reply-head { display: flex; gap: 8px; align-items: baseline; }
+.xme-reply-to { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xme-reply-body { overflow-wrap: anywhere; }
+@media (max-width: 699px) {
+  .xme { border-radius: 0; border-inline: 0; margin-inline: -16px; }
+  .xme-avatar { margin-top: -44px; width: 96px; height: 96px; border-width: 4px; }
+  .xme-avatar svg { width: 86px; height: 86px; }
+}
+/* 左のメニューの「設定」はパソコンだけ（スマホはマイページ右上の歯車から） */
+#tabbar a.tab-pc { display: none; }
+@media (min-width: 1000px) {
+  #tabbar a.tab-pc { display: flex; }
+  .xme-gear { display: none; }
+}
