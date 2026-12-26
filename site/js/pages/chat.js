@@ -78,7 +78,7 @@ export function destroy() {
   if (lobbyPresence) {
     const presence = lobbyPresence;
     lobbyPresence = null;
-    lobbyLeaving = sb.removeChannel(presence).catch(console.warn);
+    lobbyLeaving = Promise.resolve().then(() => sb.removeChannel(presence)).catch(console.warn);
   }
   onlineCount = undefined;
   clearAll();

@@ -4626,3 +4626,196 @@ end $$;
 
 revoke execute on function public.send_feedback(text, text), public.admin_update_feedback(bigint, text, text) from public, anon;
 grant execute on function public.send_feedback(text, text), public.admin_update_feedback(bigint, text, text) to authenticated;
+
+-- =====================================================================
+-- 39. update-2026-12-friend-requests.sql の内容（本番には適用済み。2026-12-26 の公開前チェックで schema.sql に追記）
+-- =====================================================================
+-- =====================================================================
+-- フレンド依頼（2026-12）
+--   ・プロフィールから「フレンド依頼」を送る → 相手が承認すると、はじめてフレンドになる
+--   ・メッセージ（start_friend_chat）はもともとフレンド同士だけ。そのしくみはそのまま
+--   ・すでにある表（friendships など）は変えない。新しい表と処理を追加するだけ
+-- 何度実行しても同じ結果になるように書いてある
+-- =====================================================================
+
+-- 1. フレンド依頼の表（from が送った人、to が受け取った人）
+create table if not exists public.friend_requests (
+  from_id    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  to_id      uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (from_id, to_id),
+  check (from_id <> to_id)
+);
+create index if not exists friend_requests_to_idx on public.friend_requests (to_id, created_at desc);
+
+alter table public.friend_requests enable row level security;
+-- 見られるのは、送った本人と受け取った本人だけ
+drop policy if exists friend_requests_read on public.friend_requests;
+create policy friend_requests_read on public.friend_requests for select to authenticated
+  using (public.me_active() and (select auth.uid()) in (from_id, to_id));
+-- 書きこみは下の処理（関数）からだけ
+revoke all on public.friend_requests from anon, authenticated;
+grant select on public.friend_requests to authenticated;
+
+-- 2. フレンドにする（中で使う）
+create or replace function public.make_friends(p_x uuid, p_y uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.friendships (user_low, user_high) values (least(p_x, p_y), greatest(p_x, p_y)) on conflict do nothing;
+  delete from public.friend_requests where (from_id = p_x and to_id = p_y) or (from_id = p_y and to_id = p_x);
+  perform public.check_achievements(p_x);
+  perform public.check_achievements(p_y);
+end $$;
+revoke all on function public.make_friends(uuid, uuid) from public, anon, authenticated;
+
+-- 3. 依頼を送る。相手からも依頼が来ていたら、その場でフレンドになる
+--    返り値：'sent'（送った） / 'friends'（フレンドになった）
+create or replace function public.send_friend_request(p_to uuid)
+returns text language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if not public.me_active() then raise exception 'ログインが必要です'; end if;
+  if p_to is null or p_to = me then raise exception '自分には送れません'; end if;
+  if not exists (select 1 from public.profiles where id = p_to and not is_banned and nickname is not null) then
+    raise exception 'このユーザーは見つかりません';
+  end if;
+  if public.is_blocked_between(me, p_to) then raise exception 'この相手には送れません'; end if;
+  if exists (select 1 from public.friendships where user_low = least(me, p_to) and user_high = greatest(me, p_to)) then
+    return 'friends';
+  end if;
+  if exists (select 1 from public.friend_requests where from_id = p_to and to_id = me) then
+    perform public.make_friends(me, p_to);
+    return 'friends';
+  end if;
+  -- 送りすぎ防止：1日30件まで
+  if (select count(*) from public.friend_requests where from_id = me and created_at > now() - interval '1 day') >= 30 then
+    raise exception 'フレンド依頼は1日30件までです';
+  end if;
+  insert into public.friend_requests (from_id, to_id) values (me, p_to) on conflict do nothing;
+  return 'sent';
+end $$;
+
+-- 4. 届いた依頼を承認する
+create or replace function public.accept_friend_request(p_from uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if not public.me_active() then raise exception 'ログインが必要です'; end if;
+  if not exists (select 1 from public.friend_requests where from_id = p_from and to_id = me) then
+    raise exception 'この依頼は見つかりません（取り消された可能性があります）';
+  end if;
+  if public.is_blocked_between(me, p_from) then
+    delete from public.friend_requests where from_id = p_from and to_id = me;
+    raise exception 'この相手とはフレンドになれません';
+  end if;
+  perform public.make_friends(me, p_from);
+end $$;
+
+-- 5. 届いた依頼を断る（相手には知らせない）
+create or replace function public.decline_friend_request(p_from uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from public.friend_requests where from_id = p_from and to_id = auth.uid();
+$$;
+
+-- 6. 自分が送った依頼を取り消す
+create or replace function public.cancel_friend_request(p_to uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from public.friend_requests where from_id = auth.uid() and to_id = p_to;
+$$;
+
+-- 7. フレンドをやめる（チャットのブロックとは別。相手には知らせない）
+create or replace function public.remove_friend(p_friend uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from public.friendships where user_low = least(auth.uid(), p_friend) and user_high = greatest(auth.uid(), p_friend);
+$$;
+
+revoke all on function public.send_friend_request(uuid), public.accept_friend_request(uuid),
+  public.decline_friend_request(uuid), public.cancel_friend_request(uuid), public.remove_friend(uuid) from public, anon;
+grant execute on function public.send_friend_request(uuid), public.accept_friend_request(uuid),
+  public.decline_friend_request(uuid), public.cancel_friend_request(uuid), public.remove_friend(uuid) to authenticated;
+
+-- 8. ブロックしたら、その人との依頼も消す
+create or replace function public.after_block_clear_requests()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.friend_requests
+   where (from_id = new.blocker_id and to_id = new.blocked_id) or (from_id = new.blocked_id and to_id = new.blocker_id);
+  return new;
+end $$;
+drop trigger if exists blocks_clear_requests on public.blocks;
+create trigger blocks_clear_requests after insert on public.blocks
+  for each row execute function public.after_block_clear_requests();
+
+-- =====================================================================
+-- 40. update-2026-12-26-character-mix.sql の内容（本番には適用済み。2026-12-26 の公開前チェックで schema.sql に追記）
+-- =====================================================================
+begin;
+
+-- 新しいキャラクター12種（ガチャ限定のスキン）
+insert into public.shop_items (code, category, name, price, sort, rarity, gacha_only, avatar_gacha_only, character_gacha) values
+  ('character_taiyaki', 'character_skin', 'たい焼き', 150, 453, 'N', false, true, true),
+  ('character_cream-soda', 'character_skin', 'クリームソーダ', 150, 454, 'N', false, true, true),
+  ('character_java-sparrow', 'character_skin', '文鳥', 150, 455, 'N', false, true, true),
+  ('character_tanuki', 'character_skin', 'タヌキ', 150, 456, 'R', false, true, true),
+  ('character_otter', 'character_skin', 'コツメカワウソ', 150, 457, 'R', false, true, true),
+  ('character_long-tailed-tit', 'character_skin', 'シマエナガ', 150, 458, 'R', false, true, true),
+  ('character_tamandua', 'character_skin', 'ミナミコアリクイ', 150, 459, 'SR', false, true, true),
+  ('character_garden-eel', 'character_skin', 'チンアナゴ', 150, 460, 'SR', false, true, true),
+  ('character_flying-squirrel', 'character_skin', 'モモンガ', 150, 461, 'SR', false, true, true),
+  ('character_okapi', 'character_skin', 'オカピ', 150, 462, 'SSR', false, true, true),
+  ('character_dugong', 'character_skin', 'ジュゴン', 150, 463, 'SSR', false, true, true),
+  ('character_aardvark', 'character_skin', 'ツチブタ', 150, 464, 'SSR', false, true, true)
+on conflict (code) do nothing;
+
+commit;
+
+-- =====================================================================
+-- 41. update-2026-12-26-gacha-tier-order.sql の内容（本番には適用済み。2026-12-26 の公開前チェックで schema.sql に追記）
+-- =====================================================================
+begin;
+
+-- キャラガチャの景品を、定番・個性派・特別デザイン・目玉衣装で整理する。
+with tiers(rarity, codes) as (values
+  ('SSR', array[
+    'character_peze-dragon', 'character_peze-phoenix', 'character_peze-unicorn', 'character_peze-ninetail'
+  ]),
+  ('SR', array[
+    'ns_board', 'ts_gold_leaf', 'character_pangolin', 'character_leafy-seadragon', 'character_saiga',
+    'character_aye-aye', 'character_peze-haniwa', 'character_peze-amabie', 'character_peze-isopod', 'character_whale-shark',
+    'character_platypus', 'character_morpho', 'character_okapi', 'character_dugong', 'character_aardvark',
+    'ns_shift', 'ns_star', 'ns_sakura', 'ns_outline', 'ns_hanko',
+    'ts_manga', 'ts_neon', 'ts_rock', 'ts_film', 'ts_mai',
+    'ts_ink', 'ts_shift', 'ts_outline', 'character_shoebill', 'character_dumbo-octopus',
+    'character_peze-wizard', 'character_peze-centaur', 'character_peze-mermaid', 'character_peze-kaguya', 'character_peze-tengu',
+    'character_peze-pharaoh', 'character_clione', 'character_sunfish', 'character_chameleon', 'character_tamandua',
+    'character_garden-eel', 'character_peze-knight', 'character_peze-astronaut'
+  ]),
+  ('R', array[
+    'ns_label', 'character_fennec', 'character_axolotl', 'character_flying-squirrel', 'ns_silver',
+    'ts_arcade', 'ts_letter', 'ts_doll', 'ts_haru', 'ts_tokumin',
+    'ts_wave', 'ts_dots', 'character_red-panda', 'character_capybara', 'character_king-penguin',
+    'character_peze-clownfish', 'character_peze-pirate', 'character_peze-vampire', 'character_peze-kappa', 'character_hedgehog',
+    'character_owl', 'character_seal', 'character_tanuki', 'character_otter', 'character_long-tailed-tit',
+    'character_peze-panda', 'character_peze-caramel', 'character_peze-momotaro', 'character_peze-redhood', 'character_peze-santa',
+    'character_peze-ninja'
+  ]),
+  ('N', array[
+    'ns_ocean', 'ns_grape', 'ns_sunset', 'character_pudding', 'ns_hl',
+    'ns_wave', 'ns_leaf', 'ts_milk', 'ts_kiwi', 'ts_yomogi',
+    'ts_wide', 'ts_whisper', 'ts_hl_yellow', 'ts_hl_pink', 'ts_hl_mint',
+    'ts_note', 'character_calico', 'character_shiba', 'character_sparrow', 'character_onigiri',
+    'character_hamster', 'character_chick', 'character_tree-frog', 'character_taiyaki', 'character_cream-soda',
+    'character_java-sparrow'
+  ])
+), catalog as (
+  select tiers.rarity, unnest(tiers.codes) as code
+  from tiers
+)
+update public.shop_items as item
+set rarity = catalog.rarity
+from catalog
+where item.code = catalog.code
+  and item.character_gacha
+  and item.rarity is distinct from catalog.rarity;
+
+commit;
