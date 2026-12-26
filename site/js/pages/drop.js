@@ -4,18 +4,21 @@ import { sb, state, html, mount, icon, showError, refreshPoints } from '../lib.j
 
 const W = 360, H = 540;                // ゲームの中の大きさ（画面に合わせて拡大・縮小）
 const DEADLINE = 92;                   // この線より上にはみ出し続けるとゲームオーバー
+// 育つ順番（img/drop/0.svg〜8.svg のイラスト、最後はペゼまる）
 const TIERS = [
-  { e: '✏️', name: 'えんぴつ', c: '#FFD36E', r: 17 },
-  { e: '🖊️', name: 'ペン', c: '#FFAE70', r: 23 },
-  { e: '📓', name: 'ノート', c: '#A6DB7A', r: 29 },
-  { e: '📚', name: '教科書', c: '#5CC8A8', r: 36 },
-  { e: '📝', name: 'レポート', c: '#6AA8FF', r: 43 },
-  { e: '💯', name: '満点', c: '#A982F0', r: 51 },
-  { e: '🏅', name: '単位', c: '#F27BC4', r: 60 },
-  { e: '🎓', name: '卒業', c: '#FF6B6B', r: 69 },
-  { e: '🌸', name: '内定', c: '#FFC93C', r: 80 },
-  { e: '', name: 'ペゼまる', c: '#FFFFFF', r: 92 },
+  { name: '消しゴム', c: '#FFE08A', r: 17 },
+  { name: 'えんぴつ', c: '#FFC4A3', r: 23 },
+  { name: 'ノート', c: '#C9F0A8', r: 29 },
+  { name: '教科書', c: '#9FE3CE', r: 36 },
+  { name: 'レポート', c: '#A9CBFF', r: 43 },
+  { name: '100点', c: '#D3C0FF', r: 51 },
+  { name: '単位', c: '#FFB3DD', r: 60 },
+  { name: '卒業', c: '#FFB0B0', r: 69 },
+  { name: '内定', c: '#FFE27A', r: 80 },
+  { name: 'ペゼまる', c: '#F4ECFF', r: 92 },
 ];
+const tierSrc = (i) => (i === TIERS.length - 1 ? 'img/peze-gacha/lean.webp' : `img/drop/${i}.svg`);
+const tierImgs = TIERS.map((_, i) => { const im = new Image(); im.src = tierSrc(i); return im; });
 const MERGE_SCORE = [0, 2, 4, 8, 14, 22, 32, 45, 60, 80];
 const DROP_WEIGHTS = [30, 28, 22, 13, 7];  // 落とせるのは最初の5種類だけ
 const GRAVITY = 0.42, SUB = 4;
@@ -45,9 +48,6 @@ async function play(k, rate = 1, vol = 0.8) {
   s.connect(g).connect(master); s.start();
 }
 
-// ---------- 画像（最大の「ペゼまる」） ----------
-const pezeImg = new Image();
-pezeImg.src = 'img/peze-gacha/lean.webp';
 
 let game = null;          // 動いているゲーム
 let renderVersion = 0;
@@ -60,7 +60,9 @@ export function destroy() {
 
 export async function render(app) {
   const version = ++renderVersion;
-  const [stRes, rkRes] = await Promise.all([sb.rpc('game_status', { p_game: 'drop' }), sb.rpc('game_ranking', { p_game: 'drop' })]);
+  // game_status を先に（先週のごほうびがここで配られる）
+  const stRes = await sb.rpc('game_status', { p_game: 'drop' });
+  const [rkRes, lwRes] = await Promise.all([sb.rpc('game_week_ranking'), sb.rpc('game_last_week')]);
   if (version !== renderVersion) return;
   if (stRes.error) throw stRes.error;
   const st = stRes.data || { today: 0, cap: 50, best: 0 };
@@ -71,25 +73,29 @@ export async function render(app) {
         <button class="drop-sound" type="button" aria-label="音のオン・オフ">${soundOn() ? '🔊' : '🔇'}</button></div>
       <div class="drop-hud">
         <div><small>スコア</small><b class="drop-score">0</b></div>
-        <div><small>ベスト</small><b class="drop-best">${st.best}</b></div>
+        <div><small>今週のベスト</small><b class="drop-best">${st.week_best ?? 0}</b></div>
         <div class="drop-next-box"><small>つぎ</small><canvas class="drop-next" width="56" height="56"></canvas></div>
       </div>
+      <div class="drop-evo" aria-label="育つ順番">${evoRow()}</div>
       <div class="drop-stage">
         <canvas class="drop-canvas" aria-label="単位ドロップのゲーム画面"></canvas>
         <div class="drop-overlay start">
           <div class="drop-panel">
             <div class="drop-title">単位ドロップ</div>
             <p>左右に動かして、はなすと落ちる。<br>同じものがくっつくと<b>合体</b>して大きくなる！</p>
-            <div class="drop-chain">${TIERS.slice(0, 9).map((t) => html`<span>${t.e}</span>`)}<span class="drop-chain-peze"><img src="img/peze-gacha/lean.webp" alt="ペゼまる"></span></div>
-            <p class="small">赤い線より上に2秒はみ出すとおしまい。<br>スコア100ごとに1pt（1回15ptまで）</p>
+            <p class="small">上の順番で育つよ。最後はペゼまる！<br>赤い線より上に2秒はみ出すとおしまい。<br>スコア100ごとに1pt（1回15ptまで）</p>
             <button class="btn drop-start" type="button">スタート</button>
             <p class="small muted drop-today">今日のゲームポイント ${st.today} / ${st.cap}pt</p>
           </div>
         </div>
       </div>
       <section class="card drop-ranking">
-        <h3>ランキング（自己ベスト）</h3>
+        <div class="drop-rank-head"><h3>今週のランキング</h3><span class="small muted">月曜にリセット</span></div>
+        <div class="drop-rewards"><span>🥇 1位 100pt</span><span>🥈 2位 50pt</span><span>🥉 3位 30pt</span></div>
+        <p class="small muted">毎週月曜に、先週の上位3人へポイントが届きます（500点以上のとき）。</p>
         <ol class="drop-rank-list">${rankRows(rkRes.data)}</ol>
+        <div class="drop-lastweek">${lastWeekRows(lwRes.data)}</div>
+        <p class="small muted drop-mybest">自分の最高記録：<b class="drop-best-all">${st.best}</b>点</p>
       </section>
     </div>`);
 
@@ -108,6 +114,10 @@ export async function render(app) {
     nextCanvas: app.querySelector('.drop-next'),
     scoreEl: app.querySelector('.drop-score'),
     onOver: (score) => finish(score),
+    onTier: (t) => app.querySelectorAll('.drop-evo-item').forEach((el, i) => {
+      el.classList.toggle('got', i <= t);
+      el.classList.toggle('now', i === t && t > 0);
+    }),
   });
 
   let sessionId = null;
@@ -144,7 +154,11 @@ export async function render(app) {
     }
     if (version !== renderVersion) return;
     if (res?.new_best) play('best', 1, 0.6);
-    if (res) app.querySelector('.drop-best').textContent = res.best;
+    if (res) {
+      const wb = app.querySelector('.drop-best');
+      wb.textContent = Math.max(Number(wb.textContent) || 0, res.score || 0);
+      app.querySelector('.drop-best-all').textContent = res.best;
+    }
     overlay.className = 'drop-overlay end';
     mount(overlay, html`
       <div class="drop-panel">
@@ -153,25 +167,34 @@ export async function render(app) {
         ${res ? html`
           <div class="drop-earn ${res.points ? '' : 'zero'}">${res.points ? html`${icon('star', 18)} +${res.points}pt` : (res.invalid ? 'このゲームはポイントなし' : (res.today >= 50 ? '今日のポイントは上限です' : '100点ごとに1pt'))}</div>
           <p class="small muted">今日のゲームポイント ${res.today} / 50pt</p>` : html`<p class="small muted">ポイントは記録できませんでした</p>`}
-        <p class="small">いちばん大きかったもの：${TIERS[game.maxTier].e || '🐰'} ${TIERS[game.maxTier].name}</p>
+        <p class="small drop-maxline">いちばん大きかったもの：<img src="${tierSrc(game.maxTier)}" alt=""> <b>${TIERS[game.maxTier].name}</b></p>
         <button class="btn drop-retry" type="button">もう一回</button>
       </div>`);
     overlay.hidden = false;
     overlay.querySelector('.drop-retry').onclick = start;
     try { await refreshPoints(); } catch { /* 表示だけ */ }
-    const { data } = await sb.rpc('game_ranking', { p_game: 'drop' });
+    const { data } = await sb.rpc('game_week_ranking');
     if (version === renderVersion && data) mount(app.querySelector('.drop-rank-list'), rankRows(data));
   };
 }
 
+function evoRow() {
+  return TIERS.map((t, i) => html`<div class="drop-evo-item ${i === 0 ? 'got' : ''}" title="${t.name}"><span class="drop-evo-ball" style="--c:${t.c}"><img src="${tierSrc(i)}" alt=""></span><small>${t.name}</small></div>`);
+}
+
+function lastWeekRows(rows) {
+  if (!rows?.length) return '';
+  return html`<p class="small"><b>先週の結果</b></p><ul>${rows.map((r, i) => html`<li class="${r.is_me ? 'me' : ''}">${['🥇', '🥈', '🥉'][i]} ${r.nickname}　${r.best}点${r.reward ? html` <span class="drop-lw-pt">+${r.reward}pt</span>` : ''}</li>`)}</ul>`;
+}
+
 function rankRows(rows) {
-  if (!rows?.length) return html`<li class="muted small">まだ記録がありません。1位になろう！</li>`;
+  if (!rows?.length) return html`<li class="muted small">今週はまだ記録がありません。1位になろう！</li>`;
   return rows.map((r, i) => html`<li class="${r.is_me ? 'me' : ''}"><span class="drop-rank-no">${i + 1}</span><span class="drop-rank-name">${r.nickname}</span><b>${r.best}</b></li>`);
 }
 
 // =====================================================================
 // ゲーム本体
-function createGame({ canvas, nextCanvas, scoreEl, onOver }) {
+function createGame({ canvas, nextCanvas, scoreEl, onOver, onTier }) {
   const ctx = canvas.getContext('2d');
   const nctx = nextCanvas.getContext('2d');
   let balls = [], parts = [], pops = [];
@@ -239,7 +262,7 @@ function createGame({ canvas, nextCanvas, scoreEl, onOver }) {
       // ペゼまるどうし → 消えて大ボーナス
       addScore(150);
       burst(x, y, '#FFD36E', 40, 9);
-      pops.push({ x, y, text: '+150 卒業おめでとう!', t: 0, big: true });
+      pops.push({ x, y, text: '+150 ペゼまる合体!!', t: 0, big: true });
       shake = 16; play('max', 1, 0.9);
       return;
     }
@@ -252,7 +275,8 @@ function createGame({ canvas, nextCanvas, scoreEl, onOver }) {
     pops.push({ x, y, text: `+${pts}`, t: 0 });
     if (nt > g.maxTier) {
       g.maxTier = nt;
-      if (nt >= 5) banner = { text: `${T.e || '🐰'} ${T.name} 初登場!`, t: 0 };
+      if (nt >= 4) banner = { text: `「${T.name}」ができた!`, t: 0 };
+      onTier?.(nt);
     }
     play('merge', 0.75 + nt * 0.11 + Math.min(combo, 6) * 0.03, 0.7);
     if (nt >= 7) { play(nt === 9 ? 'max' : 'big', 1, 0.6); shake = Math.max(shake, 6 + nt); }
@@ -334,24 +358,31 @@ function createGame({ canvas, nextCanvas, scoreEl, onOver }) {
     if (b.glow) { c.shadowColor = T.c; c.shadowBlur = 30 * b.glow; }
     const grad = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
     grad.addColorStop(0, '#ffffff');
-    grad.addColorStop(0.25, T.c);
-    grad.addColorStop(1, shade(T.c, -0.18));
+    grad.addColorStop(0.3, T.c);
+    grad.addColorStop(1, shade(T.c, -0.1));
     c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = grad; c.fill();
     c.shadowBlur = 0;
-    c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.85)'; c.stroke();
+    c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
+    const img = tierImgs[b.tier];
+    const label = r >= 40;   // 大きいものは名前も出す
     if (b.tier === TIERS.length - 1) {
       c.save(); c.beginPath(); c.arc(x, y, r - 3, 0, Math.PI * 2); c.clip();
-      c.fillStyle = '#F4ECFF'; c.fill();
-      if (pezeImg.complete && pezeImg.naturalWidth) {
-        const s = (r * 2.1) / Math.max(pezeImg.naturalWidth, pezeImg.naturalHeight);
-        c.drawImage(pezeImg, x - (pezeImg.naturalWidth * s) / 2, y - (pezeImg.naturalHeight * s) / 2 + r * 0.08, pezeImg.naturalWidth * s, pezeImg.naturalHeight * s);
+      if (img.complete && img.naturalWidth) {
+        const s = (r * 2.1) / Math.max(img.naturalWidth, img.naturalHeight);
+        c.drawImage(img, x - (img.naturalWidth * s) / 2, y - (img.naturalHeight * s) / 2 + r * 0.08, img.naturalWidth * s, img.naturalHeight * s);
       }
       c.restore();
       c.lineWidth = 4; c.strokeStyle = `hsl(${(performance.now() / 8) % 360} 90% 65%)`; c.beginPath(); c.arc(x, y, r - 1, 0, Math.PI * 2); c.stroke();
-    } else {
-      c.font = `${Math.round(r * 1.05)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+    } else if (img.complete && img.naturalWidth) {
+      const s = r * (label ? 1.3 : 1.5);
+      c.drawImage(img, x - s / 2, y - s / 2 - (label ? r * 0.16 : 0), s, s);
+    }
+    if (label) {
+      c.font = `900 ${Math.round(Math.min(18, r * 0.3))}px system-ui, "Hiragino Sans", sans-serif`;
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(T.e, x, y + r * 0.06);
+      c.lineWidth = 4; c.strokeStyle = '#fff'; c.fillStyle = '#3B2B57';
+      const ly = y + r * (b.tier === TIERS.length - 1 ? 0.7 : 0.62);
+      c.strokeText(T.name, x, ly); c.fillText(T.name, x, ly);
     }
     c.restore();
   }
@@ -447,7 +478,7 @@ function createGame({ canvas, nextCanvas, scoreEl, onOver }) {
   raf = requestAnimationFrame(loop);
   g.start = () => {
     balls = []; parts = []; pops = []; banner = null;
-    score = 0; combo = 0; overTimer = 0; warn = 0; g.maxTier = 0;
+    score = 0; combo = 0; overTimer = 0; warn = 0; g.maxTier = 0; onTier?.(0);
     scoreEl.textContent = '0';
     cur = pick(); next = pick(); drawNext();
     aimX = W / 2; canDropAt = performance.now() + 300;

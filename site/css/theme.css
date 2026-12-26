@@ -424,3 +424,24 @@ a.home-x-tool { padding: 0; width: 36px; }
 @media (min-width: 1000px) { .drop-page { padding-top: 8px; } }
 /* 画面の高さに収まるように（下が見切れない） */
 .drop-stage { width: min(100%, max(280px, calc((100dvh - 240px) * 2 / 3))); margin: 0 auto; }
+/* 単位ドロップ：育つ順番バー・週間ランキング */
+.drop-evo { position: relative; display: grid; grid-template-columns: repeat(10, 1fr); gap: 0; margin: 0 0 8px; padding: 8px 4px 6px; background: #fff; border-radius: 14px; box-shadow: 0 1px 4px rgba(60,30,90,.06); }
+.drop-evo::before { content: ''; position: absolute; left: 6%; right: 6%; top: 22px; height: 3px; background: repeating-linear-gradient(90deg, #E3D9F2 0 6px, transparent 6px 10px); }
+.drop-evo-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; opacity: .45; filter: grayscale(.7); transition: opacity .3s, filter .3s, transform .3s; }
+.drop-evo-item.got { opacity: 1; filter: none; }
+.drop-evo-item.now { transform: scale(1.18); }
+.drop-evo-item.now .drop-evo-ball { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #FF6B9A; }
+.drop-evo-ball { width: 30px; height: 30px; border-radius: 50%; background: var(--c); display: grid; place-items: center; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12); overflow: hidden; }
+.drop-evo-ball img { width: 80%; height: 80%; object-fit: contain; }
+.drop-evo-item:last-child .drop-evo-ball img { width: 100%; height: 100%; object-fit: cover; }
+.drop-evo-item small { font-size: 8.5px; font-weight: 800; color: #5b4f75; white-space: nowrap; letter-spacing: -.02em; }
+@media (max-width: 340px) { .drop-evo-ball { width: 24px; height: 24px; } .drop-evo::before { top: 19px; } .drop-evo-item small { font-size: 7.5px; } }
+.drop-rank-head { display: flex; align-items: baseline; justify-content: space-between; }
+.drop-rewards { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
+.drop-rewards span { font-size: .8rem; font-weight: 800; background: #FFF4D6; color: #8A5A00; padding: 4px 10px; border-radius: 999px; }
+.drop-lastweek ul { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 4px; font-size: .9rem; }
+.drop-lastweek li.me { font-weight: 800; }
+.drop-lw-pt { font-size: .75rem; font-weight: 800; color: #B26A00; background: #FFF1C9; padding: 1px 7px; border-radius: 999px; }
+.drop-mybest { margin-top: 10px; }
+.drop-maxline img { width: 22px; height: 22px; vertical-align: -6px; }
+.drop-chain { display: none; }
