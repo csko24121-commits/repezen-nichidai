@@ -2,7 +2,7 @@ import { removePostImage, postImageUrl } from '../post-images.js';
 import { forgetNotices, prepareImage, uploadNoticeImage, removeNoticeImage, noticeImageUrl } from '../notices.js';
 import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline } from '../lib.js';
 
-const TABS = [['reports', '通報'], ['notices', 'お知らせ'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
+const TABS = [['reports', '通報'], ['feedback', '意見'], ['notices', 'お知らせ'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
 let tab = 'reports';
 
 export async function render(app) {
@@ -13,7 +13,7 @@ export async function render(app) {
     <div id="pane"></div>`);
   app.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(app); }; });
   const pane = app.querySelector('#pane');
-  await ({ reports, notices, users, masters, boards, ng })[tab](pane);
+  await ({ reports, feedback, notices, users, masters, boards, ng })[tab](pane);
 }
 
 // ---------------------------------------------------------------------
@@ -291,4 +291,48 @@ async function notices(pane) {
     await removeNoticeImage(b.dataset.img);
     forgetNotices(); toast('消しました'); await notices(pane);
   }); });
+}
+
+// ---------------------------------------------------------------------
+// 運営への意見（マイページから届いたもの）
+const FB_LABEL = { new: '未読', read: '読んだ', done: '対応ずみ' };
+let fbFilter = 'open';
+async function feedback(pane) {
+  let q = sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(100);
+  if (fbFilter === 'open') q = q.neq('status', 'done');
+  const { data, error } = await q;
+  if (error) throw error;
+  const people = await getProfiles((data || []).map((f) => f.user_id));
+  mount(pane, html`
+    <div class="card">
+      <div class="row"><h3>届いた意見</h3>
+        <div class="seg small">
+          <button class="${fbFilter === 'open' ? 'on' : ''}" data-fbf="open">まだ</button>
+          <button class="${fbFilter === 'all' ? 'on' : ''}" data-fbf="all">すべて</button>
+        </div>
+      </div>
+      <p class="muted small">「運営より」に書いた返事は、送った本人のマイページに表示されます。</p>
+      ${(data || []).length ? data.map((f) => html`
+        <div class="admin-fb" data-id="${f.id}">
+          <div class="feedback-meta"><span class="feedback-status s-${f.status}">${FB_LABEL[f.status]}</span>
+            <span class="small"><b>${f.category}</b>・${people[f.user_id]?.nickname || '退会したユーザー'}・${timeAgo(f.created_at)}</span></div>
+          <div class="quote">${multiline(f.body)}</div>
+          <textarea class="fb-note" rows="2" maxlength="500" placeholder="運営より（返事。空でもOK）">${f.admin_note || ''}</textarea>
+          <div class="row">
+            <button class="btn small ghost" data-st="read" type="button">読んだ</button>
+            <button class="btn small" data-st="done" type="button">対応ずみ</button>
+            ${f.status !== 'new' ? html`<button class="btn small ghost" data-st="new" type="button">未読に戻す</button>` : ''}
+          </div>
+        </div>`) : html`<p class="muted small">${fbFilter === 'open' ? '未対応の意見はありません。' : 'まだ意見は届いていません。'}</p>`}
+    </div>`);
+  pane.querySelectorAll('[data-fbf]').forEach((b) => { b.onclick = () => { fbFilter = b.dataset.fbf; feedback(pane).catch(showError); }; });
+  pane.querySelectorAll('.admin-fb [data-st]').forEach((b) => {
+    b.onclick = () => busy(b, async () => {
+      const box = b.closest('.admin-fb');
+      const { error } = await sb.rpc('admin_update_feedback', { p_id: Number(box.dataset.id), p_status: b.dataset.st, p_note: box.querySelector('.fb-note').value });
+      if (error) throw error;
+      toast('更新しました');
+      await feedback(pane);
+    }).catch(showError);
+  });
 }

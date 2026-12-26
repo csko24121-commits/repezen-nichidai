@@ -50,12 +50,15 @@ async function play(k, rate = 1, vol = 0.8) {
 
 
 let game = null;          // 動いているゲーム
+let cleanup = null;       // 画面を離れるときの後かたづけ
 let renderVersion = 0;
 
 export function destroy() {
   renderVersion++;
   game?.stop();
   game = null;
+  cleanup?.();
+  cleanup = null;
 }
 
 export async function render(app) {
@@ -70,6 +73,7 @@ export async function render(app) {
   mount(app, html`
     <div class="drop-page">
       <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>単位ドロップ</h2>
+        <button class="drop-zoom" type="button" aria-pressed="false">${icon('expand', 16)}<span>大きくする</span></button>
         <button class="drop-sound" type="button" aria-label="音のオン・オフ">${soundOn() ? '🔊' : '🔇'}</button></div>
       <div class="drop-hud">
         <div><small>スコア</small><b class="drop-score">0</b></div>
@@ -102,6 +106,18 @@ export async function render(app) {
   const stage = app.querySelector('.drop-stage');
   const canvas = app.querySelector('.drop-canvas');
   const overlay = app.querySelector('.drop-overlay');
+  const page = app.querySelector('.drop-page');
+  const zoomBtn = app.querySelector('.drop-zoom');
+  const setZoom = (on) => {
+    page.classList.toggle('big', on);
+    document.body.classList.toggle('drop-big-open', on);
+    zoomBtn.setAttribute('aria-pressed', String(on));
+    zoomBtn.querySelector('span').textContent = on ? 'もとに戻す' : '大きくする';
+  };
+  zoomBtn.onclick = () => setZoom(!page.classList.contains('big'));
+  const onKey = (e) => { if (e.key === 'Escape' && page.classList.contains('big')) setZoom(false); };
+  document.addEventListener('keydown', onKey);
+  cleanup = () => { document.removeEventListener('keydown', onKey); document.body.classList.remove('drop-big-open'); };
   const soundBtn = app.querySelector('.drop-sound');
   soundBtn.onclick = () => {
     try { localStorage.setItem('game_sound', soundOn() ? '0' : '1'); } catch { /* 保存できない */ }
@@ -364,7 +380,7 @@ function createGame({ canvas, nextCanvas, scoreEl, onOver, onTier }) {
     c.shadowBlur = 0;
     c.lineWidth = 2.5; c.strokeStyle = '#fff'; c.stroke();
     const img = tierImgs[b.tier];
-    const label = r >= 40;   // 大きいものは名前も出す
+    const label = false;     // 名前は出さない（イラストだけ）
     if (b.tier === TIERS.length - 1) {
       c.save(); c.beginPath(); c.arc(x, y, r - 3, 0, Math.PI * 2); c.clip();
       if (img.complete && img.naturalWidth) {
