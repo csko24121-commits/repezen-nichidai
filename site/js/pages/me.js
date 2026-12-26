@@ -2,7 +2,7 @@
 // 上：カバー・アイコン・名前・学部など・フレンド数／足あと／ポイント
 // 下：タブ（投稿・返信・写真・いいね）。設定は左のメニュー（スマホは右上の歯車）に分けた
 import { sb, state, html, mount, icon, avatarSVG, nameClass, getProfiles, timeAgo, facultyName, departmentName,
-  xpBar, userChip, levelFromXp, titleFor, openSheet, showError, multiline } from '../lib.js';
+  xpBar, userChip, openSheet, showError, multiline } from '../lib.js';
 import { destroyFriendPanel, renderFriendPanel } from '../friends.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 
@@ -37,7 +37,6 @@ export async function render(app, section) {
     sb.rpc('my_footprints'),
   ]);
   const footprints = fpRes.data || [];
-  const lv = levelFromXp(me.xp);
   const sub = [facultyName(me.faculty_id), departmentName(me.department_id), me.grade ? me.grade + '年' : ''].filter(Boolean).join(' ');
   const since = me.created_at ? new Date(me.created_at) : null;
 
@@ -61,7 +60,6 @@ export async function render(app, section) {
         <h2 class="xme-name"><span class="nick ${nameClass(me)}">${me.nickname}</span></h2>
         ${sub ? html`<div class="muted">${sub}</div>` : ''}
         <div class="xme-meta muted small">
-          <span><b>Lv.${lv}</b> ${titleFor(lv)}</span>
           ${since ? html`<span>${icon('note', 14)} ${since.getFullYear()}年${since.getMonth() + 1}月から利用</span>` : ''}
         </div>
         <div class="xme-xp">${xpBar(me.xp)}</div>
