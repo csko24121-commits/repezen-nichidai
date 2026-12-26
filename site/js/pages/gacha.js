@@ -53,7 +53,6 @@ export async function render(app) {
 
     const short1 = Math.max(0, GACHA_COST[1] - me.points);
     const short10 = Math.max(0, GACHA_COST[10] - me.points);
-    const ssr = byRarity.SSR;
     mount(app, html`
       <div class="gacha-page">
         <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ガチャ</h2></div>
@@ -81,15 +80,6 @@ export async function render(app) {
           </div>
           ${short1 ? html`<p class="small center">ポイントは<a href="#/">ホーム</a>で投稿・返信するとたまります。</p>` : ''}
         </section>
-
-        ${ssr.length ? html`
-          <section class="card gacha-pickup">
-            <div class="play-section-heading"><h3>${rarityTag('SSR')} ${TIERS.SSR.title}</h3><span class="muted small">${rates.SSR ?? 0}%</span></div>
-            <p class="muted small">${TIERS.SSR.description}</p>
-            <div class="gacha-pickup-row">
-              ${ssr.map((i) => html`<div class="gacha-pickup-item ${owned.has(i.code) ? 'own' : ''}">${itemPreview(i, me.equipped || {}, 72)}<span>${i.name}</span></div>`)}
-            </div>
-          </section>` : ''}
 
         <section class="card gacha-collection">
           <div class="play-section-heading"><h3>コレクション</h3><span class="muted small">${got === items.length && items.length ? 'コンプリート！' : `あと${items.length - got}種類`}</span></div>
