@@ -380,3 +380,47 @@ a.home-x-tool { padding: 0; width: 36px; }
   #topbar .brand .mascot-cut { height: 38px; margin-bottom: 0; }
   #topbar .points-chip { padding-inline: 6px; font-size: .78rem; }
 }
+
+/* ===== ミニゲーム「単位ドロップ」（2026-12） ===== */
+.play-tile.drop { background: linear-gradient(110deg, #FFE3E3, #fff 72%); }
+.play-tile.drop .play-tile-art { background: #FF6B6B; font-size: 28px; line-height: 1; }
+.drop-page { max-width: 460px; margin: 0 auto; }
+.drop-page .page-head { display: flex; align-items: center; }
+.drop-sound { margin-left: auto; border: 0; background: #fff; border-radius: 999px; width: 38px; height: 38px; font-size: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.08); cursor: pointer; }
+.drop-hud { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; margin: 4px 0 8px; }
+.drop-hud > div { background: #fff; border-radius: 14px; padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 1px 4px rgba(60,30,90,.06); }
+.drop-hud small { font-size: .7rem; color: #8a80a0; font-weight: 700; }
+.drop-hud b { font-size: 1.45rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.drop-score.bump { animation: drop-bump .25s ease-out; }
+@keyframes drop-bump { 50% { transform: scale(1.18); color: #E0457B; } }
+.drop-next-box { flex-direction: row !important; align-items: center; gap: 6px; }
+.drop-next { width: 44px; height: 44px; }
+.drop-stage { position: relative; border-radius: 22px; overflow: hidden; box-shadow: 0 6px 24px rgba(80,40,120,.15); border: 3px solid #fff; background: #FFF8EC; }
+.drop-canvas { display: block; width: 100%; aspect-ratio: 2 / 3; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.drop-stage.over .drop-canvas { filter: saturate(.6) brightness(.9); transition: filter .6s; }
+.drop-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(40,20,70,.35); backdrop-filter: blur(2px); }
+.drop-overlay[hidden] { display: none; }
+.drop-panel { background: #fff; border-radius: 20px; padding: 20px 18px; text-align: center; width: min(100%, 320px); box-shadow: 0 10px 30px rgba(0,0,0,.2); animation: drop-panel-in .35s cubic-bezier(.2,1.5,.4,1); }
+@keyframes drop-panel-in { from { transform: scale(.85); opacity: 0; } }
+.drop-panel p { margin: 8px 0; line-height: 1.6; }
+.drop-title { font-size: 1.5rem; font-weight: 900; color: #5B3A9E; }
+.drop-chain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; margin: 8px 0; font-size: 1.25rem; }
+.drop-chain span:not(:last-child)::after { content: '›'; color: #c7bcd9; margin-left: 2px; font-size: .9rem; }
+.drop-chain-peze img { width: 30px; height: 30px; object-fit: cover; border-radius: 50%; background: #F4ECFF; vertical-align: middle; }
+.drop-start, .drop-retry { width: 100%; font-size: 1.15rem; padding: 14px; margin-top: 6px; }
+.drop-final { font-size: 3.2rem; font-weight: 900; color: #2a2340; line-height: 1.1; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.drop-final small { font-size: 1rem; margin-left: 2px; }
+.drop-earn { display: inline-flex; align-items: center; gap: 4px; font-weight: 900; font-size: 1.3rem; color: #B26A00; background: #FFF1C9; padding: 6px 16px; border-radius: 999px; }
+.drop-earn.zero { font-size: .9rem; color: #777; background: #f2f2f5; }
+.drop-ranking { margin-top: 14px; }
+.drop-rank-list { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+.drop-rank-list li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; }
+.drop-rank-list li.me { background: #F3ECFF; }
+.drop-rank-no { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: .8rem; background: #eee; }
+.drop-rank-list li:nth-child(1) .drop-rank-no { background: #FFD36E; }
+.drop-rank-list li:nth-child(2) .drop-rank-no { background: #DADDE6; }
+.drop-rank-list li:nth-child(3) .drop-rank-no { background: #F2B98A; }
+.drop-rank-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 1000px) { .drop-page { padding-top: 8px; } }
+/* 画面の高さに収まるように（下が見切れない） */
+.drop-stage { width: min(100%, max(280px, calc((100dvh - 240px) * 2 / 3))); margin: 0 auto; }

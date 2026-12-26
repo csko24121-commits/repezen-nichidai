@@ -21,6 +21,7 @@ import * as terms from './pages/terms.js';
 import * as questions from './pages/questions.js';
 import * as play from './pages/play.js';
 import * as gacha from './pages/gacha.js';
+import * as drop from './pages/drop.js';
 import * as ranking from './pages/ranking.js';
 import * as profile from './pages/profile.js';
 
@@ -43,6 +44,7 @@ const routes = [
   [/^\/terms$/, terms],
   [/^\/play$/, play],
   [/^\/gacha$/, gacha],
+  [/^\/drop$/, drop],
   [/^\/ranking$/, ranking],
   [/^\/u\/([0-9a-f-]{36})$/, profile],
 ];
@@ -74,7 +76,7 @@ function renderChrome(path) {
   mount(tabbar, html`${TABS.map(([href, ic, label]) => {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
       : href === '/' ? ['/', '/questions', '/b', '/t', '/courses'].includes(active)
-      : href === '/play' ? ['/play', '/shop', '/gacha', '/ranking', '/dressup'].includes(active)
+      : href === '/play' ? ['/play', '/shop', '/gacha', '/drop', '/ranking', '/dressup'].includes(active)
       : href === '/connect' ? ['/connect', '/douki', '/chat'].includes(active)
       : href === '/me' ? ['/me', '/settings'].includes(active)
       : active === href;
