@@ -489,3 +489,32 @@ body.drop-big-open { overflow: hidden; }
 .drop-zoom { white-space: nowrap; }
 .drop-page.big .page-head h2 { font-size: 1.15rem; white-space: nowrap; }
 .drop-page.big .page-head .drop-zoom { padding: 7px 12px; }
+
+/* ===== 画面のずれ修正（2026-12-26 チェック） ===== */
+/* あそぶ：「きせかえ」だけ細く真ん中に寄っていた（きせかえページ用の .dress の余白が当たっていた） */
+.play-main > .play-tile.dress { margin-inline: 0; max-width: none; }
+/* 授業をさがす：パソコンの左の条件欄で「集中」「共通科目」が切れていた */
+.seg-wide button { min-width: 0; padding-inline: 8px; }
+@media (min-width: 1000px) { .syl-filters .seg-wide button { padding-inline: 4px; font-size: .82rem; } }
+/* 投稿ページ：「リプライ 0」「いいね 0」が2行に折れていた（小さいスマホ） */
+.post-actions { flex-wrap: wrap; }
+.post-actions .talk-action { white-space: nowrap; }
+/* マイページ：「◯pt ・ あそぶへ」が2行に折れていた（小さいスマホ） */
+.points-chip.big { white-space: nowrap; }
+@media (max-width: 360px) { .points-chip.big { font-size: .82rem; padding-inline: 10px; } }
+/* 単位ドロップ：小さいスマホでスタート画面の下が切れて「スタート」が見えなかった */
+.drop-hud small { white-space: nowrap; }
+.drop-overlay { overflow-y: auto; align-items: safe center; }
+@media (max-width: 360px) {
+  .drop-hud > div { padding: 5px 8px; }
+  .drop-hud small { font-size: .62rem; }
+  .drop-hud b { font-size: 1.2rem; }
+  .drop-evo-item small { display: none; }
+  .drop-evo { padding: 6px 2px; }
+  .drop-evo::before { top: 18px; }
+  .drop-panel { padding: 14px 12px; }
+  .drop-panel p { margin: 5px 0; font-size: .82rem; line-height: 1.5; }
+  .drop-title { font-size: 1.25rem; }
+  .drop-start, .drop-retry { padding: 11px; font-size: 1.05rem; }
+  .drop-final { font-size: 2.4rem; }
+}
