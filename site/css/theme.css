@@ -578,3 +578,10 @@ body.drop-big-open { overflow: hidden; }
 .profile-card .profile-bio { text-align: center; }
 .lobby-online { font-weight: 800; }
 .lobby-sep { margin: 0 4px; opacity: .5; }
+
+/* パソコン：マイページの枠を、真ん中の列いっぱいに広げる（前は680pxで右があいていた） */
+@media (min-width: 1000px) {
+  .xme { max-width: none; }
+  .xme-head { padding-inline: 24px; }
+  .xme-info { padding-inline: 24px; }
+}
