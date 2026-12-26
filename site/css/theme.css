@@ -585,3 +585,16 @@ body.drop-big-open { overflow: hidden; }
   .xme-head { padding-inline: 24px; }
   .xme-info { padding-inline: 24px; }
 }
+
+/* パソコン：マイページ・プロフィールの外側の余白を減らす（列を広く）＆名前の上のすき間を詰める */
+@media (min-width: 1000px) {
+  body.authed[data-page="me"] main, body.authed[data-page="u"] main {
+    max-width: 1080px;
+    margin-left: calc(var(--side-w) + max(0px, (100vw - var(--side-w) - 1080px) / 2));
+    padding-left: 24px; padding-right: 24px;
+  }
+  .xme-avatar { margin-top: -78px; }
+  .xme-head { height: 52px; align-items: flex-start; }
+  .xme-edit { margin-top: 10px; }
+  .xme-info { padding-top: 4px; }
+}
