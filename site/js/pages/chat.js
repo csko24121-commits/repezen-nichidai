@@ -142,7 +142,7 @@ async function lobby(app) {
         </div>
         <div class="connect-random-art" aria-hidden="true">${mascotCut('connect')}</div>
         <div class="connect-random-main">
-          <p>日大生と1対1で話せます。2回話すと1pt、1日50ptまでたまります。</p>
+          <p>日大生と1対1で話せます。話すとポイントももらえます。</p>
           <div class="field"><span>話したい相手</span>
             <div class="seg wide">
               ${[['same', '同じ学部'], ['other', 'ほかの学部'], ['any', 'だれでも']].map(([v, l]) => html`<button data-mode="${v}" class="${mode === v ? 'on' : ''}" aria-pressed="${mode === v ? 'true' : 'false'}">${l}</button>`)}
