@@ -6,6 +6,11 @@ import { currentTerm } from './timetable.js';
 import { searchCourses, boardIdForCourse, createCourse } from './courses.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 
+const CAMPUS_TOPIC = {
+  question: '空きコマが1時間あったら、キャンパスの近くでどこに行く？',
+  tag: '空きコマの過ごし方',
+};
+
 let current = null;    // いま表示している掲示板 { id, name }。null は「全体」
 let tabs = [];         // [{ key, label, title, board }] 全体・学部・学科
 let closeSheet = null;
@@ -39,6 +44,16 @@ export async function render(app) {
             <div class="home-x-panel" data-home-boards></div>
           </details>
         </div>
+        <section class="home-topic" aria-labelledby="campus-topic" data-home-topic ${current ? 'hidden' : ''}>
+          <div>
+            <h2 id="campus-topic">日大の話題</h2>
+            <p>${CAMPUS_TOPIC.question}</p>
+          </div>
+          <div class="home-topic-actions">
+            <a class="linklike small" href="#/questions?${new URLSearchParams({ q: CAMPUS_TOPIC.tag })}">みんなの回答</a>
+            <button class="btn small ghost" type="button" data-topic-compose>この話題で投稿</button>
+          </div>
+        </section>
         <div id="home-stream"></div>
       </div>
       <aside class="home-x-side" aria-label="掲示板と検索">
@@ -51,14 +66,18 @@ export async function render(app) {
     </div>`);
 
   const compose = app.querySelector('#home-compose');
-  compose.onclick = () => busy(compose, async () => {
+  const topicCompose = app.querySelector('[data-topic-compose]');
+  const openComposer = (button, selectedBoard, draft) => busy(button, async () => {
     try {
-      // いま見ている掲示板に投稿する（全体なら全体）
-      const board = current || await allBoard();
-      if (!compose.isConnected) return;
+      const board = selectedBoard || await allBoard();
+      if (!button.isConnected || button.closest('[hidden]')) return;
       destroy();
-      closeSheet = askSheet([board], board.id, undefined, { chooseCategory: false });
+      closeSheet = askSheet([board], board.id, undefined, { chooseCategory: false, draft });
     } catch (error) { showError(error); }
+  });
+  compose.onclick = () => openComposer(compose, current);
+  topicCompose.onclick = () => openComposer(topicCompose, null, {
+    title: `【${CAMPUS_TOPIC.tag}】`, body: 'キャンパス：\nおすすめ：',
   });
 
   // タブ・最近見た掲示板・検索結果のクリック（ページは移動しない）
@@ -152,6 +171,7 @@ async function select(app, board, remember = false) {
 function drawTabs(app) {
   const box = app.querySelector('[data-home-tabs]');
   if (!box) return;
+  app.querySelector('[data-home-topic]').hidden = !!current;
   mount(box, tabs.map((t) => {
     const on = t.board ? current?.id === t.board.id : !current;
     return html`<button type="button" role="tab" class="home-x-tab ${on ? 'on' : ''}" aria-selected="${on}" title="${t.title}" data-tab="${t.key}">${t.label}</button>`;

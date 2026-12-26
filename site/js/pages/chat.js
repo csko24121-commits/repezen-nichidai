@@ -1,15 +1,18 @@
 import { sb, state, html, mount, icon, mascotCut, userChip, textClass, getProfiles, forgetProfile, showError, busy, refreshPoints, reportDialog, confirmBox, loadMe, toast, go, timeAgo } from '../lib.js';
-import { renderFriendPanel, destroyFriendPanel } from '../friends.js';
 
 let mode = 'any';
 let timers = [];
 let channel = null;
 let waiting = false;
+let joiningMatch;
+let leavingMatch = Promise.resolve();
 let autoStart = false;
 let viewVersion = 0;
 let lobbyPresence = null;
 let lobbyLeaving = Promise.resolve();
-let onlineCount;
+let waitingCount;
+let waitingUntil = 0;
+let presenceExpiry;
 let lobbyKey;
 
 function browserPresenceKey() {
@@ -26,14 +29,45 @@ function browserPresenceKey() {
   return lobbyKey;
 }
 
-function onlineBadge() {
-  const online = typeof onlineCount === 'number';
-  const label = online ? `オンライン ${onlineCount}人（自分を含む）`
-    : onlineCount === null ? 'オンライン人数を確認できません' : 'オンライン人数を確認中';
-  return html`<span role="img" aria-label="${label}" title="${label}">${online ? '🟢 ' + onlineCount : '⚪ —'}</span>`;
+function waitingBadge() {
+  const known = typeof waitingCount === 'number';
+  const label = known ? `待機中 ${waitingCount}人（自分を除く）`
+    : waitingCount === null ? '待機人数を取得できません' : '待機人数を確認中';
+  return html`<span role="img" aria-label="${label}" title="${label}">${waitingCount > 0 ? '🟢' : '⚪'} ${known ? `待機中 ${waitingCount}人` : '待機人数 —'}</span>`;
 }
 
-const lobbyCount = () => html`<span class="badge-solved" data-lobby-count role="status">${onlineBadge()}</span>`;
+const lobbyCount = () => html`<span class="badge-solved" data-lobby-count role="status">${waitingBadge()}</span>`;
+
+async function publishWaiting(presence = lobbyPresence) {
+  if (!presence) return;
+  try {
+    await presence.track({ waiting_until: waitingUntil });
+  } catch (error) {
+    console.warn(error);
+  }
+}
+
+function stopWaiting() {
+  waiting = false;
+  if (!waitingUntil) return;
+  waitingUntil = 0;
+  void publishWaiting();
+}
+
+function leaveQueue() {
+  stopWaiting();
+  leavingMatch = Promise.resolve(joiningMatch).catch(() => {})
+    .then(() => sb.rpc('leave_match')).catch(console.warn);
+  return leavingMatch;
+}
+
+function confirmWaiting() {
+  const now = Date.now();
+  if (waitingUntil - now > 20_000) return;
+  // The server stops considering a queue entry after 30 seconds.
+  waitingUntil = now + 30_000;
+  void publishWaiting();
+}
 
 async function startLobbyPresence(app, version) {
   await lobbyLeaving;
@@ -42,25 +76,36 @@ async function startLobbyPresence(app, version) {
   const presence = sb.channel('random-chat-lobby:' + location.hostname, { config: { presence: { key } } });
   lobbyPresence = presence;
   const update = (count) => {
-    if (lobbyPresence !== presence || version !== viewVersion || onlineCount === count) return;
-    onlineCount = count;
+    if (lobbyPresence !== presence || version !== viewVersion || waitingCount === count) return;
+    waitingCount = count;
     const status = app.querySelector('[data-lobby-count]');
-    if (status) mount(status, onlineBadge());
+    if (status) mount(status, waitingBadge());
   };
-  presence.on('presence', { event: 'sync' }, () => {
+  const syncWaitingCount = () => {
+    if (lobbyPresence !== presence || version !== viewVersion) return;
+    clearTimeout(presenceExpiry);
     const browsers = presence.presenceState();
-    if (Object.hasOwn(browsers, key)) {
-      update(Object.keys(browsers).length);
+    const now = Date.now();
+    let count = 0;
+    let nextExpiry = Infinity;
+    for (const [browserKey, sessions] of Object.entries(browsers)) {
+      if (browserKey === key) continue;
+      const until = Math.max(0, ...sessions.map((session) => Number(session.waiting_until) || 0));
+      if (!Number.isFinite(until) || until <= now) continue;
+      count++;
+      nextExpiry = Math.min(nextExpiry, until, now + 30_000);
     }
-  }).subscribe(async (status) => {
+    update(count);
+    if (Number.isFinite(nextExpiry)) {
+      presenceExpiry = setTimeout(syncWaitingCount, nextExpiry - now + 1);
+    }
+  };
+  presence.on('presence', { event: 'sync' }, syncWaitingCount).subscribe((status) => {
     if (lobbyPresence !== presence) return;
     if (status === 'SUBSCRIBED') {
-      try {
-        if (await presence.track({ lobby: true }) !== 'ok') update(null);
-      } catch {
-        update(null);
-      }
+      void publishWaiting(presence);
     } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
+      clearTimeout(presenceExpiry);
       update(null);
     }
   });
@@ -74,15 +119,15 @@ function clearAll() {
 
 export function destroy() {
   viewVersion++;
-  destroyFriendPanel();
+  clearTimeout(presenceExpiry);
   if (lobbyPresence) {
     const presence = lobbyPresence;
     lobbyPresence = null;
     lobbyLeaving = Promise.resolve().then(() => sb.removeChannel(presence)).catch(console.warn);
   }
-  onlineCount = undefined;
+  waitingCount = undefined;
   clearAll();
-  if (waiting) { waiting = false; sb.rpc('leave_match'); }
+  if (waiting) void leaveQueue();
 }
 
 export async function render(app, sessionId) {
@@ -151,9 +196,7 @@ async function lobby(app) {
           <button class="btn big connect-random-cta" id="start">${icon('chat', 22)}マッチング開始</button>
         </div>
       </section>
-      <aside class="connect-friends" aria-label="フレンド" data-friend-panel></aside>
     </div>`);
-  renderFriendPanel(app.querySelector('[data-friend-panel]')).catch(showError);
 
   const modeButtons = app.querySelectorAll('[data-mode]');
   modeButtons.forEach((button) => {
@@ -186,33 +229,37 @@ function waitForMatch(app) {
       <button class="btn ghost" id="cancel">やめる</button>
     </div>`);
   app.querySelector('#cancel').onclick = async () => {
-    waiting = false; clearAll();
-    await sb.rpc('leave_match');
+    clearAll();
+    await leaveQueue();
     if (version === viewVersion) lobby(app);
   };
   const tick = async () => {
+    await leavingMatch;
     if (!waiting || version !== viewVersion) return;
     const sec = Math.floor((Date.now() - started) / 1000);
     const el = app.querySelector('#elapsed');
     if (el) el.textContent = `${sec}秒`;
     if (sec > 120) {
-      waiting = false;
-      await sb.rpc('leave_match');
+      await leaveQueue();
       if (version !== viewVersion) return;
       mount(app, html`<div class="card center"><h2>見つかりませんでした</h2>${lobbyCount()}<p class="muted">いまは人が少ないみたい。時間をおいてまた試してね。</p><button class="btn" id="retry">もう一度さがす</button></div>`);
       app.querySelector('#retry').onclick = () => waitForMatch(app);
       return;
     }
-    const { data, error } = await sb.rpc('join_match', { p_mode: mode });
+    const request = Promise.resolve(sb.rpc('join_match', { p_mode: mode }));
+    joiningMatch = request;
+    const { data, error } = await request.catch((error) => ({ error }));
+    if (joiningMatch === request) joiningMatch = null;
     if (!waiting || version !== viewVersion) return;
-    if (error) { waiting = false; showError(error); return lobby(app); }
+    if (error) { void leaveQueue(); showError(error); return lobby(app); }
     if (data?.status === 'matched') {
-      waiting = false;
+      stopWaiting();
       if (navigator.vibrate) navigator.vibrate(80);
       toast('マッチしました！');
       go('/chat/' + data.session_id);
       return;
     }
+    if (data?.status === 'waiting') confirmWaiting();
     timers.push(setTimeout(tick, 2000 + Math.random() * 1500));
   };
   tick();
@@ -227,7 +274,7 @@ async function showSession(app, sid) {
   if (error) throw error;
   if (!s0) { mount(app, html`<div class="card center"><p>このチャットは見つかりません。</p><a class="btn" href="#/connect">戻る</a></div>`); return; }
   let session = s0;
-  const returnTo = session.kind === 'random' ? '/connect' : '/chat';
+  const returnTo = session.kind === 'random' ? '/connect' : '/me/friends';
   const partnerId = session.user_a === me.id ? session.user_b : session.user_a;
   forgetProfile(partnerId);
   const partner = (await getProfiles([partnerId]))[partnerId];
@@ -316,7 +363,7 @@ async function showSession(app, sid) {
       await refreshSession();
     });
     bottom.querySelector('#end').onclick = async () => {
-      if (session.kind === 'friend') return go('/chat');
+      if (session.kind === 'friend') return go(returnTo);
       if (!confirmBox('チャットを終了しますか？')) return;
       const { error: e4 } = await sb.rpc('end_chat', { p_session: sid });
       if (e4) return showError(e4);

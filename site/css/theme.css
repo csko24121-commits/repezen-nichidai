@@ -175,6 +175,17 @@ body {
    ===================================================================== */
 .home-x { position: relative; padding-bottom: 72px; }
 .home-x-main { min-width: 0; max-width: 44rem; margin: 0 auto; }
+.home-topic {
+  display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px;
+  padding: 12px 14px; background: var(--sun-pale); border-bottom: 1px solid var(--line);
+}
+.home-topic[hidden] { display: none; }
+.home-topic > div:first-child { flex: 1 1 12rem; }
+.home-topic h2 { margin: 0 0 3px; font-size: .8rem; color: var(--sun-deep); }
+.home-topic p { margin: 0; font-size: .92rem; font-weight: 700; text-wrap: pretty; }
+.home-topic-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; }
+.home-topic-actions > a { display: inline-flex; align-items: center; min-height: 40px; }
+.home-topic-actions .btn { min-height: 40px; white-space: nowrap; }
 .home-x-tools { display: flex; justify-content: flex-end; align-items: center; gap: 6px; margin: -6px 0 6px; position: relative; }
 .home-x-tool {
   display: inline-flex; align-items: center; justify-content: center; gap: 4px;
@@ -326,7 +337,7 @@ a.home-x-tool { padding: 0; width: 36px; }
 .home-x-pin:hover, .home-x-pin:focus-visible { opacity: .7; background: rgba(120, 80, 200, .08); }
 .home-x-pin.on { opacity: 1; filter: none; }
 
-/* ===== フレンド（プロフィールのポップアップ・つながるページのタブ） ===== */
+/* ===== フレンド（プロフィールのポップアップ・マイページからのフレンド管理） ===== */
 .profile-card { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 4px 0 6px; }
 .profile-card-name { font-size: 1.25rem; font-weight: 800; }
 .profile-card-actions { width: 100%; margin-top: 8px; }
@@ -336,7 +347,6 @@ a.home-x-tool { padding: 0; width: 36px; }
 .profile-friend .friend-actions { justify-content: flex-start; }
 .profile-friend .friend-note { text-align: left; }
 
-.connect-friends { margin-top: 16px; }
 .friend-panel { background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 12px; }
 .friend-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #f6f1fb; border-radius: 12px; padding: 4px; margin-bottom: 12px; }
 .friend-tab { position: relative; border: 0; background: none; border-radius: 9px; padding: 9px 4px; font: inherit; font-size: .85rem; font-weight: 700; color: var(--muted, #776); cursor: pointer; min-height: 40px; }
@@ -349,18 +359,6 @@ a.home-x-tool { padding: 0; width: 36px; }
 .friend-h { margin: 12px 0 6px; font-size: .85rem; }
 .friend-h:first-child { margin-top: 0; }
 .friend-q { width: 100%; margin-bottom: 10px; }
-
-/* 広いパソコン画面：ランダムチャットの右にフレンド欄（せまい画面ではランダムチャットの下） */
-@media (min-width: 1200px) {
-  body.authed main:has(.connect-friends) {
-    max-width: 1180px;
-    margin-left: calc(var(--side-w) + max(0px, (100vw - var(--side-w) - 1180px) / 2));
-  }
-  .connect-page:has(.connect-friends) { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 340px); gap: 16px; align-items: start; }
-  .connect-page .connect-random { margin-bottom: 0; }
-  .connect-page:has(.connect-friends) .connect-random-heading h2 { white-space: nowrap; font-size: clamp(1.6rem, 2.5vw, 2.5rem); }
-  .connect-friends { margin-top: 0; position: sticky; top: calc(var(--top-h) + 12px); }
-}
 
 /* スマホの上のバー：左上のサイト名が「日大」まで必ず見えるようにする（細いスマホではレベルを隠す。マイページで見られる） */
 @media (max-width: 480px) {

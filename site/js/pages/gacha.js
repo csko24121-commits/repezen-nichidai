@@ -47,6 +47,8 @@ export async function render(app) {
     const items = (itemsRes.data || []).map(toSlot);
     const owned = new Set((ownRes.data || []).map((x) => x.item_code));
     const rates = Object.fromEntries((rateRes.data || []).map((r) => [r.rarity, r.weight]));
+    const totalWeight = Object.values(rates).reduce((sum, weight) => sum + weight, 0);
+    const formatRate = new Intl.NumberFormat('ja-JP', { style: 'percent', maximumFractionDigits: 2 });
     const byRarity = Object.fromEntries(RARITY_ORDER.map((r) => [r, items.filter((item) => item.rarity === r)]));
     const me = state.me;
     const got = items.filter((i) => owned.has(i.code)).length;
@@ -82,43 +84,36 @@ export async function render(app) {
         </section>
 
         <section class="card gacha-collection">
-          <div class="play-section-heading"><h3>コレクション</h3><span class="muted small">${got === items.length && items.length ? 'コンプリート！' : `あと${items.length - got}種類`}</span></div>
+          <div class="play-section-heading"><h3>ガチャ図鑑</h3><span class="muted small">${got === items.length && items.length ? 'コンプリート！' : `あと${items.length - got}種類`}</span></div>
           <div class="play-collection-total"><strong>${got} / ${items.length} 種類</strong></div>
           <progress class="play-progress" value="${got}" max="${items.length || 1}" aria-label="ガチャアイテムの収集状況"></progress>
-          <ul class="play-rarities" aria-label="レア度別の収集状況">
-            ${RARITY_ORDER.map((r) => {
-              const g = byRarity[r];
-              return html`<li><button type="button" class="rar-open" data-rar="${r}" aria-label="${r}のアイテムを見る">${rarityTag(r)}<span>${g.filter((i) => owned.has(i.code)).length} / ${g.length}</span><small>中身を見る</small></button></li>`;
-            })}
-          </ul>
+          <p class="muted small">通常抽選の確率。同じレア度の中ではどれも同じ確率です。</p>
+          ${RARITY_ORDER.map((r) => {
+            const group = byRarity[r];
+            const collected = group.filter((item) => owned.has(item.code)).length;
+            const rate = totalWeight ? formatRate.format((rates[r] || 0) / totalWeight) : '—';
+            return html`
+              <details class="gacha-tier">
+                <summary>
+                  <span>${rarityTag(r)} ${TIERS[r].title}</span>
+                  <span class="gacha-tier-stats"><small>所持 ${collected} / ${group.length}</small><b>${rate}</b></span>
+                </summary>
+                <p class="muted small">${TIERS[r].description}</p>
+                ${rewardGroups(group, owned, me.equipped)}
+              </details>`;
+          })}
         </section>
 
-        <details class="card gacha-lineup" open>
-          <summary>ラインナップと出る確率</summary>
-          <details class="gacha-hint">
-            <summary>演出のヒント</summary>
+        <details class="gacha-hint">
+            <summary>遊び方のヒント</summary>
             <p>色の順番：<span class="gh gh-blue">青</span>＜<span class="gh gh-green">緑</span>＜<span class="gh gh-purple">紫</span>＜<span class="gh gh-red">赤</span>＜<span class="gh gh-gold">金</span>＜<span class="gh gh-rainbow">虹</span></p>
             <p>最後が紫・赤ならSR以上、金・虹ならSSR確定。「うさぎが落ちてくる」「激熱」「PUSHボタン」が出たらチャンス！</p>
             <p>上の<b>期待度メーター</b>が上がるほどアツい。「先バレ」の音、疑似連（×3・×4）、カウントダウン、暗転、ステップアップが金まで行ったら大チャンス！画面が急に真っ暗で止まったら…？</p>
             <p>「タップでスタート」「連打」「タップで開けろ」は自分でたたこう（たたかなくても少しで進みます）。</p>
             <p class="muted small">効果音：効果音ラボ／ミヤノーヴァ／SE:hitoshi by <a href="https://www.senses-circuit.com" target="_blank" rel="noopener">Senses Circuit</a></p>
-          </details>
-          <p class="muted small">同じレア度の中では、どれも同じ確率で出ます。</p>
-          ${RARITY_ORDER.map((r) => html`
-            <details class="gacha-tier" ${r === 'SSR' ? 'open' : ''}>
-              <summary>
-                <span>${rarityTag(r)} ${TIERS[r].title}</span>
-                <small class="muted">${byRarity[r].length}種類・${rates[r] ?? 0}%</small>
-              </summary>
-              <p class="muted small">${TIERS[r].description}</p>
-              ${rewardGroups(byRarity[r], owned, me.equipped)}
-            </details>`)}
         </details>
       </div>`);
 
-    app.querySelectorAll('[data-rar]').forEach((btn) => {
-      btn.onclick = () => rarityList(btn.dataset.rar, items, owned, rates, me.equipped || {});
-    });
     const buttons = app.querySelectorAll('[data-pull]');
     const byCode = new Map(items.map((item) => [item.code, item]));
     buttons.forEach((button) => {
@@ -198,17 +193,6 @@ function rewardGroups(items, owned, eq) {
         </div>
       </section>`;
   })}`;
-}
-
-function rarityList(r, items, owned, rates, eq) {
-  const list = items.filter((item) => item.rarity === r);
-  const got = list.filter((item) => owned.has(item.code)).length;
-  openSheet(html`
-    <div class="rar-sheet">
-      <h3>${rarityTag(r)} ${TIERS[r].title} <span class="muted small">${got} / ${list.length}種類</span></h3>
-      <p class="muted small">${TIERS[r].description} ${r}は${rates[r] ?? 0}%です。</p>
-      ${rewardGroups(list, owned, eq)}
-    </div>`);
 }
 
 // 結果：カードが裏向きから順番にめくれる。閉じる関数を返す

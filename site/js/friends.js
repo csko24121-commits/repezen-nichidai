@@ -1,4 +1,4 @@
-// フレンド：プロフィールのポップアップ・フレンド依頼・つながるページのタブ（一覧／認証／検索）
+// フレンド：プロフィールからの依頼とマイページからの一覧・依頼・検索
 // フレンドになるには、依頼を送って相手が承認する（お互いの認証）。メッセージはフレンド同士だけ
 import { sb, state, html, mount, avatarSVG, nameClass, levelOf, titleFor, getProfiles, forgetProfile,
   userChip, openSheet, showError, busy, toast, go, confirmBox, timeAgo } from './lib.js';
@@ -98,7 +98,7 @@ export async function openProfileCard(uid) {
 }
 
 // ---------------------------------------------------------------------
-// つながるページのフレンド欄（タブ：フレンド一覧／フレンド認証／フレンド検索）
+// フレンド管理（一覧・依頼・検索）
 // ---------------------------------------------------------------------
 let panelTab = 'list';
 let searchTimer = null;
@@ -108,11 +108,12 @@ export function destroyFriendPanel() { clearTimeout(searchTimer); searchTimer = 
 export async function renderFriendPanel(box) {
   const me = state.me;
   const { data: inc } = await sb.from('friend_requests').select('from_id').eq('to_id', me.id);
+  if (!box.isConnected || state.me?.id !== me.id) return;
   const count = inc?.length || 0;
   mount(box, html`
     <div class="friend-panel">
       <div class="friend-tabs" role="tablist">
-        ${[['list', 'フレンド一覧'], ['requests', 'フレンド認証'], ['search', 'フレンド検索']].map(([k, l]) => html`
+        ${[['list', '一覧'], ['requests', '依頼'], ['search', '検索']].map(([k, l]) => html`
           <button type="button" role="tab" class="friend-tab ${panelTab === k ? 'on' : ''}" aria-selected="${panelTab === k ? 'true' : 'false'}" data-ftab="${k}">${l}${k === 'requests' && count ? html`<span class="friend-count">${count}</span>` : ''}</button>`)}
       </div>
       <div class="friend-body" data-fbody></div>
@@ -149,7 +150,7 @@ async function drawList(body) {
   const people = await getProfiles(ids);
   mount(body, ids.length
     ? html`<div class="list">${ids.map((id) => row(people[id], html`<button class="btn small" data-row-act="chat" data-uid="${id}">話す</button>`))}</div>`
-    : html`<p class="muted small">まだフレンドがいません。投稿の名前やアイコンを押すか、「フレンド検索」から依頼を送れます。</p>`);
+    : html`<p class="muted small">まだフレンドがいません。投稿の名前やアイコンを押すか、「検索」から依頼を送れます。</p>`);
 }
 
 async function drawRequests(body) {

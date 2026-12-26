@@ -1,6 +1,22 @@
 import { mascotCut, sb, state, html, mount, busy, toast, showError, multiline, avatarSVG, nameClass, icon, getProfiles, timeAgo, facultyName, departmentName, xpBar, userChip } from '../lib.js';
+import { destroyFriendPanel, renderFriendPanel } from '../friends.js';
 
-export async function render(app) {
+export function destroy() {
+  destroyFriendPanel();
+}
+
+export async function render(app, section) {
+  if (section === 'friends') {
+    mount(app, html`
+      <div class="page-head">
+        <a class="back" href="#/me" aria-label="マイページに戻る">${icon('back')}</a>
+        <h2>フレンド</h2>
+      </div>
+      <section aria-label="フレンド管理" data-friend-panel>
+        <p class="muted" role="status">読み込み中…</p>
+      </section>`);
+    return renderFriendPanel(app.querySelector('[data-friend-panel]'));
+  }
   const me = state.me;
   const [ptsRes, fpRes, fbRes] = await Promise.all([
     sb.from('point_events').select('*').order('created_at', { ascending: false }).limit(30),
@@ -28,6 +44,7 @@ export async function render(app) {
       <div class="row wrap">
         <a class="btn small" href="#/u/${me.id}">${icon('user', 14)} 自分のプロフィール</a>
         <a class="btn small ghost" href="#/settings/profile">${icon('edit', 14)} プロフィールを編集</a>
+        <a class="btn small ghost" href="#/me/friends">${icon('users', 16)} フレンド</a>
       </div>
     </section>
 
