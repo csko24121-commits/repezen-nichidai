@@ -19,6 +19,10 @@ const CHARACTER_SKINS = new Set([
   'character_peze-pirate', 'character_peze-vampire', 'character_peze-astronaut', 'character_peze-kappa',
   'character_peze-mermaid', 'character_peze-kaguya', 'character_peze-tengu', 'character_peze-pharaoh',
   'character_peze-unicorn', 'character_peze-haniwa', 'character_peze-amabie', 'character_peze-isopod',
+  'character_taiyaki', 'character_cream-soda', 'character_java-sparrow',
+  'character_tanuki', 'character_otter', 'character_long-tailed-tit',
+  'character_tamandua', 'character_garden-eel', 'character_flying-squirrel',
+  'character_okapi', 'character_dugong', 'character_aardvark',
 ]);
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
