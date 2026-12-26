@@ -128,16 +128,12 @@ body {
 .play-tile.gacha .play-tile-art { background: #b84666; }
 .play-tile.shop .play-tile-art { background: var(--sun); }
 .play-tile.dress .play-tile-art { background: var(--leaf); }
-.play-tile-text small, .shop-hint, .shop-card-short, .gacha-hero-top p, .gacha-wallet { color: var(--muted); }
+.play-tile-text small, .shop-hint, .shop-card-short, .gacha-wallet { color: var(--muted); }
 .shop-card-prev { width: 100%; border-radius: 12px; background: var(--sun-pale); }
 .shop-card.have .shop-card-prev { background: var(--mint); }
 .shop-card-price.short, .gacha-pull:disabled { background: #eee9f0; color: var(--muted); }
 .try-stage { background: radial-gradient(circle at 50% 40%, #fff, var(--sun-soft)); }
 .gacha-hero { background: linear-gradient(135deg, var(--peach), #fff 62%); }
-.gacha-pull.ten:not(:disabled) {
-  background: linear-gradient(135deg, #a63c61, #85355b);
-  box-shadow: 0 4px 0 #66213e;
-}
 
 /* ログイン */
 .hero:has(.welcome-art) {

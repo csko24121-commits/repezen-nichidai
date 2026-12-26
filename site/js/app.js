@@ -40,7 +40,7 @@ const routes = [
   [/^\/chat$/, { render: () => go('/me/friends') }],
   [/^\/connect$/, chat],
   [/^\/douki\/(\d+)$/, talkroom],
-  [/^\/shop$/, dressup], // 前のショップのリンク。きせかえの「買う」を開く
+  [/^\/shop(?:\/(styles))?$/, dressup], // きせかえの「買う」を開く
   [/^\/dressup$/, dressup],
   [/^\/me(?:\/(friends))?$/, me],
   [/^\/settings(?:\/(profile|privacy|account))?$/, settings],

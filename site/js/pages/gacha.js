@@ -1,24 +1,21 @@
 // ガチャ（サイト内のポイントだけで引ける。お金はかからない）
-import { sb, state, html, mount, icon, showError, refreshPoints, openSheet, confirmBox, itemPreview, toSlot, rarityTag } from '../lib.js';
+import { sb, state, html, mount, icon, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag, busy, forgetProfile, toast } from '../lib.js';
 import { playGachaFx, unlockGachaAudio, preloadGachaPoses } from '../gacha-fx.js';
 
 const RARITY_ORDER = ['SSR', 'SR', 'R', 'N'];
 const TIERS = {
   SSR: { title: '目玉のペゼまる', description: 'ドラゴンや鳳凰など、シルエットまで変わる特別な衣装。' },
-  SR: { title: '特別なデザイン', description: '珍しい生き物、作り込んだ衣装、金箔や電光掲示板などの特別な飾り。' },
-  R: { title: '個性派', description: '特徴のある動物、着ぐるみや衣装、ひと目で分かる文字の飾り。' },
-  N: { title: '身近な定番', description: 'おなじみの動物や食べもの、普段の投稿で使いやすい飾り。' },
+  SR: { title: '珍しいキャラ', description: '見かける機会の少ない生き物や、ひときわ目を引く衣装。' },
+  R: { title: '個性派', description: '特徴のある動物や、いろんな姿に着替えたペゼまる。' },
+  N: { title: '身近な定番', description: 'おなじみの動物や、身近な食べもの。' },
 };
 const REWARD_GROUPS = [
   ['peze', 'ペゼまるの衣装'],
   ['animal', '動物・生き物'],
   ['food', '食べもの・飲みもの'],
-  ['text_style', '投稿の文字'],
-  ['name_style', '名前の飾り'],
 ];
 const FOOD_CODES = new Set(['character_onigiri', 'character_pudding', 'character_taiyaki', 'character_cream-soda']);
-const KIND = { avatar_skin: 'キャラ', text_style: '投稿の文字', name_style: '名前の飾り' };
-const kindTag = (item) => html`<small class="gacha-kind">${KIND[item?.category] || ''}</small>`;
+const formatRate = new Intl.NumberFormat('ja-JP', { style: 'percent', maximumFractionDigits: 2 });
 export const GACHA_COST = { 1: 30, 10: 270 };
 let renderVersion = 0;
 let pendingPull;
@@ -35,20 +32,17 @@ export async function render(app) {
   const version = ++renderVersion;
   const isCurrent = () => version === renderVersion;
   const draw = async () => {
-    const [itemsRes, ownRes, rateRes] = await Promise.all([
-      sb.from('shop_items').select('*').eq('character_gacha', true).order('sort'),
+    const [itemsRes, ownRes] = await Promise.all([
+      sb.from('icon_gacha_catalog').select('*').order('sort'),
       sb.from('user_items').select('item_code'),
-      sb.from('gacha_rarity').select('*'),
     ]);
     if (!isCurrent()) return;
     if (itemsRes.error) throw itemsRes.error;
     if (ownRes.error) throw ownRes.error;
-    if (rateRes.error) throw rateRes.error;
-    const items = (itemsRes.data || []).map(toSlot);
+    const items = itemsRes.data || [];
     const owned = new Set((ownRes.data || []).map((x) => x.item_code));
-    const rates = Object.fromEntries((rateRes.data || []).map((r) => [r.rarity, r.weight]));
+    const rates = Object.fromEntries(items.map(({ rarity, weight }) => [rarity, Number(weight)]));
     const totalWeight = Object.values(rates).reduce((sum, weight) => sum + weight, 0);
-    const formatRate = new Intl.NumberFormat('ja-JP', { style: 'percent', maximumFractionDigits: 2 });
     const byRarity = Object.fromEntries(RARITY_ORDER.map((r) => [r, items.filter((item) => item.rarity === r)]));
     const me = state.me;
     const got = items.filter((i) => owned.has(i.code)).length;
@@ -57,52 +51,52 @@ export async function render(app) {
     const short10 = Math.max(0, GACHA_COST[10] - me.points);
     mount(app, html`
       <div class="gacha-page">
-        <div class="page-head"><a class="back" href="#/play">${icon('back')}</a><h2>ガチャ</h2></div>
+        <div class="page-head gacha-page-head">
+          <a class="back" href="#/play" aria-label="あそぶに戻る">${icon('back')}</a>
+          <h2>ペゼまるガチャ</h2>
+        </div>
         <section class="card gacha-hero">
-          <div class="gacha-hero-top">
+          <div class="gacha-stage">
             <div class="gacha-mascot" aria-hidden="true"><img class="gacha-pose" src="img/peze-gacha/capsule.webp" alt="" decoding="async"></div>
-            <div>
-              <b>ペゼまるガチャ</b>
-              <p class="small">身近な動物や食べものから、珍しい生き物、着ぐるみのペゼまるまで。キャラのほかに、投稿の文字や名前の飾りも出ます。かぶりは10pt返却。</p>
-            </div>
           </div>
+          <p class="gacha-caption">当たったキャラは、投稿やチャットのアイコンに。</p>
           <div class="gacha-wallet">持っているポイント <b>${icon('star', 18)} ${me.points}pt</b></div>
           <div class="gacha-pulls">
-            <button class="gacha-pull" data-pull="1" ${short1 ? 'disabled' : ''}>
+            <button class="gacha-pull" data-pull="1" ${short1 || !items.length ? 'disabled' : ''}>
               <span class="gacha-pull-name">1回引く</span>
               <span class="gacha-pull-cost">${icon('star', 14)} ${GACHA_COST[1]}pt</span>
               ${short1 ? html`<span class="gacha-pull-note">あと${short1}pt</span>` : ''}
             </button>
-            <button class="gacha-pull ten" data-pull="10" ${short10 ? 'disabled' : ''}>
-              <span class="gacha-pull-badge">${GACHA_COST[1] * 10 - GACHA_COST[10]}ptおトク</span>
+            <button class="gacha-pull ten" data-pull="10" ${short10 || !items.length ? 'disabled' : ''}>
               <span class="gacha-pull-name">10回引く</span>
               <span class="gacha-pull-cost">${icon('star', 14)} ${GACHA_COST[10]}pt</span>
               <span class="gacha-pull-note">${short10 ? `あと${short10}pt` : 'R以上が1つ以上確定'}</span>
             </button>
           </div>
+          <p class="gacha-duplicate small muted">持っているキャラが出ると10pt戻ります</p>
           ${short1 ? html`<p class="small center">ポイントは<a href="#/">ホーム</a>で投稿・返信するとたまります。</p>` : ''}
         </section>
 
-        <section class="card gacha-collection">
-          <div class="play-section-heading"><h3>ガチャ図鑑</h3><span class="muted small">${got === items.length && items.length ? 'コンプリート！' : `あと${items.length - got}種類`}</span></div>
-          <div class="play-collection-total"><strong>${got} / ${items.length} 種類</strong></div>
-          <progress class="play-progress" value="${got}" max="${items.length || 1}" aria-label="ガチャアイテムの収集状況"></progress>
-          <p class="muted small">通常抽選の確率。同じレア度の中ではどれも同じ確率です。</p>
+        <details class="card gacha-collection">
+          <summary>ガチャ図鑑・確率 <span class="gacha-tier-stats muted small">${got} / ${items.length} 種類</span></summary>
+          <progress class="play-progress" value="${got}" max="${items.length || 1}" aria-label="キャラの収集状況"></progress>
+          <p class="muted small">通常抽選1回あたりの確率です。</p>
           ${RARITY_ORDER.map((r) => {
             const group = byRarity[r];
             const collected = group.filter((item) => owned.has(item.code)).length;
-            const rate = totalWeight ? formatRate.format((rates[r] || 0) / totalWeight) : '—';
+            const rate = totalWeight ? (rates[r] || 0) / totalWeight : 0;
             return html`
               <details class="gacha-tier">
                 <summary>
                   <span>${rarityTag(r)} ${TIERS[r].title}</span>
-                  <span class="gacha-tier-stats"><small>所持 ${collected} / ${group.length}</small><b>${rate}</b></span>
+                  <span class="gacha-tier-stats"><small>所持 ${collected} / ${group.length}</small><b>${formatRate.format(rate)}</b></span>
                 </summary>
-                <p class="muted small">${TIERS[r].description}</p>
-                ${rewardGroups(group, owned, me.equipped)}
+                <p class="muted small">${TIERS[r].description} ${group.length ? `1キャラあたり ${formatRate.format(rate / group.length)}` : ''}</p>
+                ${rewardGroups(group, owned)}
               </details>`;
           })}
-        </section>
+        </details>
+        <a class="btn small ghost gacha-style-link" href="#/shop/styles">文字・名前の飾りを見る</a>
 
         <details class="gacha-hint">
             <summary>遊び方のヒント</summary>
@@ -124,18 +118,18 @@ export async function render(app) {
         unlockGachaAudio();
         buttons.forEach((control) => { control.disabled = true; });
         pendingPull = (async () => {
-          const { data, error } = await sb.rpc('pull_character_gacha', { p_count: count });
+          const { data, error } = await sb.rpc('pull_icon_gacha', { p_count: count });
           if (error) throw error;
-          const results = data.items.map((result) => ({ ...result, item: byCode.get(result.code) }));
+          const results = data.items.map((result) => ({
+            ...result, item: byCode.get(result.code) || { ...result, category: 'character_skin' },
+          }));
           const best = RARITY_ORDER.find((r) => results.some((x) => x.rarity === r)) || 'N';
           let fx = Promise.resolve();
           if (isCurrent() && state.me?.id === me.id) {
             dismissResult?.();
             // パチンコ風の演出（スキップできる）。画面を離れたら止める
             dismissResult = () => document.querySelector('.gfx .gfx-skip')?.click();
-            fx = playGachaFx(best).then(() => {
-              if (isCurrent() && state.me?.id === me.id) dismissResult = showResult(results, best);
-            });
+            fx = playGachaFx(best);
           }
           try {
             await refreshPoints();
@@ -148,6 +142,7 @@ export async function render(app) {
           }
           await fx;
           if (isCurrent() && state.me?.id === me.id) {
+            dismissResult = showResult(results);
             try { await draw(); } catch (error) { showError(error); }
           }
         })();
@@ -159,7 +154,7 @@ export async function render(app) {
           pendingPull = null;
           if (isCurrent()) {
             buttons.forEach((control) => {
-              control.disabled = (state.me?.points ?? 0) < GACHA_COST[control.dataset.pull];
+              control.disabled = !items.length || (state.me?.points ?? 0) < GACHA_COST[control.dataset.pull];
             });
           }
         }
@@ -171,12 +166,11 @@ export async function render(app) {
 }
 
 function rewardGroup(item) {
-  if (item.category !== 'avatar_skin') return item.category;
   if (item.code.startsWith('character_peze-')) return 'peze';
   return FOOD_CODES.has(item.code) ? 'food' : 'animal';
 }
 
-function rewardGroups(items, owned, eq) {
+function rewardGroups(items, owned) {
   return html`${REWARD_GROUPS.map(([group, label]) => {
     const list = items.filter((item) => rewardGroup(item) === group);
     if (!list.length) return '';
@@ -186,7 +180,7 @@ function rewardGroups(items, owned, eq) {
         <div class="shop-grid gacha-lineup-grid">
           ${list.map((item) => html`
             <div class="shop-item">
-              <div class="shop-prev">${itemPreview(item, eq)}</div>
+              <div class="shop-prev">${itemPreview(item)}</div>
               <div class="shop-name">${item.name}</div>
               ${owned.has(item.code) ? html`<span class="own-mark">持っている</span>` : html`<span class="muted small">未入手</span>`}
             </div>`)}
@@ -195,20 +189,77 @@ function rewardGroups(items, owned, eq) {
   })}`;
 }
 
-// 結果：カードが裏向きから順番にめくれる。閉じる関数を返す
-function showResult(results, best) {
+function showResult(results) {
+  const userId = state.me.id;
+  const byCode = new Map();
+  for (const result of results) {
+    const previous = byCode.get(result.code);
+    if (previous) previous.count++;
+    else byCode.set(result.code, { ...result, count: 1 });
+  }
+  const revealed = Array.from(byCode.values());
+  const rarityIndex = (result) => RARITY_ORDER.indexOf(result.rarity);
+  let selected = revealed.reduce((best, item) => (
+    rarityIndex(item) < rarityIndex(best) || (item.rarity === best.rarity && best.dup && !item.dup) ? item : best
+  ));
+  const refund = results.filter((result) => result.dup).length * 10;
+
   return openSheet(html`
-    <h3 class="gacha-result-head ${best === 'SSR' ? 'ssr' : ''}">${best === 'SSR' ? 'SSR ゲット!!' : best === 'SR' ? 'SR ゲット!' : 'ガチャの結果'}</h3>
-    <div class="gacha-result ${best === 'SSR' ? 'ssr' : ''}">
-      ${results.map((r, i) => html`
-        <div style="--i:${i}" class="shop-item result-item flip rar-bg-${['N', 'R', 'SR', 'SSR'].includes(r.rarity) ? r.rarity : 'N'}">
-          <div class="shop-prev">${itemPreview(r.item, state.me?.equipped || {})}</div>
-          ${rarityTag(r.rarity)}
-          <div class="shop-name">${r.item?.name || r.code}</div>${kindTag(r.item)}
-          ${r.dup ? html`<span class="muted small">かぶり +10pt</span>` : html`<span class="new-tag">NEW</span>`}
-        </div>`)}
-    </div>
-    <p class="muted small center">当たったものは「きせかえ」でつけられます。</p>
-    <div class="row" style="justify-content:center"><a class="btn" href="#/dressup">きせかえでつける</a></div>`,
-  (body, close) => body.querySelectorAll('a').forEach((a) => { a.addEventListener('click', close); }));
+    <div class="gacha-reveal">
+      <div data-gacha-featured></div>
+      ${revealed.length > 1 ? html`
+        <div class="gacha-choices" role="group" aria-label="アイコンにするキャラを選ぶ">
+          ${revealed.map((r) => html`
+            <button class="gacha-choice" type="button" data-gacha-choice="${r.code}"
+              aria-label="${r.item.name}" aria-pressed="${r.code === selected.code}">
+              ${itemPreview(r.item, {}, 52)}
+              <span>${rarityTag(r.rarity)}${r.count > 1 ? ` ×${r.count}` : ''}</span>
+            </button>`)}
+        </div>` : ''}
+      ${refund ? html`<p class="small muted center gacha-refund">かぶり分 +${refund}pt</p>` : ''}
+      <a class="linklike small gacha-result-closer" href="#/dressup">きせかえを見る</a>
+    </div>`, (body, close) => {
+    const preview = body.querySelector('[data-gacha-featured]');
+    const choices = body.querySelectorAll('[data-gacha-choice]');
+    const drawFeatured = () => {
+      const result = selected;
+      const equipped = state.me?.equipped?.avatar_skin === result.code;
+      mount(preview, html`
+        <div class="gacha-feature-art rar-bg-${result.rarity}">${itemPreview(result.item, {}, 192)}</div>
+        <div class="gacha-feature-title">
+          <div>${rarityTag(result.rarity)} ${result.dup ? '' : html`<span class="new-tag">NEW</span>`}</div>
+          <h3>${result.item.name}</h3>
+        </div>
+        <button class="btn big gacha-equip" type="button" ${equipped ? 'disabled' : ''}>
+          ${equipped ? 'アイコンに設定済み' : 'このキャラをアイコンにする'}
+        </button>`);
+      choices.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.gachaChoice === result.code)));
+      const equip = preview.querySelector('.gacha-equip');
+      equip.onclick = async () => {
+        if (equip.disabled || state.me?.id !== userId) return;
+        choices.forEach((button) => { button.disabled = true; });
+        try {
+          await busy(equip, async () => {
+            const { data, error } = await sb.rpc('equip_item', { p_category: 'avatar_skin', p_code: result.code });
+            if (error) throw error;
+            if (state.me?.id !== userId) return;
+            state.me.equipped = data;
+            forgetProfile(userId);
+            document.dispatchEvent(new CustomEvent('me-changed'));
+            toast('アイコンを変更しました');
+            if (preview.isConnected) drawFeatured();
+          });
+        } catch (error) { showError(error); }
+        finally { choices.forEach((button) => { button.disabled = false; }); }
+      };
+    };
+    choices.forEach((button) => {
+      button.onclick = () => {
+        selected = byCode.get(button.dataset.gachaChoice);
+        drawFeatured();
+      };
+    });
+    body.querySelector('.gacha-result-closer').addEventListener('click', close);
+    drawFeatured();
+  });
 }

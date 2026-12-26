@@ -1,6 +1,6 @@
 // きせかえ：持っているアイテムをつける・新しいアイテムを買う（前のショップもここにまとめた）
 import { sb, state, html, mount, icon, avatarSVG, nameClass, textClass, itemPreview, toSlot, rarityTag, showError, loadMe, forgetProfile, toast } from '../lib.js';
-import { CATS, openItem, closeItem } from './shop.js';
+import { CATS, openItem, closeItem, isGachaStyle } from './shop.js';
 import { introSheet } from './douki.js';
 
 const RANK = { SSR: 4, SR: 3, R: 2, N: 1 };
@@ -33,23 +33,27 @@ let renderVersion = 0;
 
 export function destroy() { renderVersion++; closeItem(); }
 
-export async function render(app) {
+export async function render(app, section) {
   const version = ++renderVersion;
   mode = location.hash.startsWith('#/shop') ? 'buy' : 'mine';
+  if (section === 'styles') selected = 'text_style';
   const catCodes = CATS.map(([c]) => c);
   let mine = [];
   let buyable = [];
   const load = async () => {
-    const [itemsRes, ownRes] = await Promise.all([
+    const [itemsRes, ownRes, catalogRes] = await Promise.all([
       sb.from('shop_items').select('*').order('sort'),
       sb.from('user_items').select('item_code, acquired_at'),
+      sb.from('icon_gacha_catalog').select('code,rarity'),
     ]);
     if (itemsRes.error) throw itemsRes.error;
     if (ownRes.error) throw ownRes.error;
+    if (catalogRes.error) throw catalogRes.error;
     const got = new Map((ownRes.data || []).map((x) => [x.item_code, Date.parse(x.acquired_at) || 0]));
+    const rarities = new Map((catalogRes.data || []).map(({ code, rarity }) => [code, rarity]));
     const items = itemsRes.data.map(toSlot).filter((i) => catCodes.includes(i.category))
-      .map((i) => ({ ...i, at: got.get(i.code) || 0 }));
-    const inShop = (i) => !i.gacha_only && !i.avatar_gacha_only;
+      .map((i) => ({ ...i, rarity: rarities.get(i.code) || i.rarity, at: got.get(i.code) || 0 }));
+    const inShop = (i) => isGachaStyle(i) || (!i.gacha_only && !i.avatar_gacha_only);
     // 0ptのものは最初から持っている扱い。ガチャ限定のものは「買う」に出さない
     mine = items.filter((i) => got.has(i.code) || (i.price === 0 && inShop(i)));
     buyable = items.filter((i) => !got.has(i.code) && i.price > 0 && inShop(i));

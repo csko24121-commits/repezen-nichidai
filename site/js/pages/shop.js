@@ -6,6 +6,7 @@ export const CATS = [
   ['name_style', '名前の飾り'],
   ['text_style', '投稿の文字'],
 ];
+export const isGachaStyle = (item) => item.character_gacha && ['name_style', 'text_style'].includes(item.category);
 let closePreview;
 
 export function closeItem() {
@@ -56,7 +57,8 @@ export function openItem(it, redraw) {
     };
     const bb = body.querySelector('#try-buy');
     if (bb) bb.onclick = () => busy(bb, async () => {
-      const { error } = await sb.rpc('purchase_item', { p_code: it.code });
+      const rpc = isGachaStyle(it) ? 'purchase_gacha_style' : 'purchase_item';
+      const { error } = await sb.rpc(rpc, { p_code: it.code });
       if (error) return showError(error);
       try { await equip(); await after('買ってつけました！'); }
       catch (e) { showError(e); await after('買いました！'); }
