@@ -598,3 +598,14 @@ body.drop-big-open { overflow: hidden; }
   .xme-edit { margin-top: 10px; }
   .xme-info { padding-top: 4px; }
 }
+
+/* ===== ミニゲーム「ペゼまるフライト」（2026-12-27） ===== */
+.play-tile.flap { background: linear-gradient(110deg, #DDEBFF, #fff 72%); }
+.play-tile.flap .play-tile-art { background: #6AA8FF; font-size: 28px; line-height: 1; }
+.flap-hud { grid-template-columns: 1fr 1fr 1fr; }
+.flap-cap { font-size: .8rem; font-weight: 700; color: #8a80a0; margin-left: 1px; }
+.flap-medals { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin: 6px 0; color: #5b4f75; font-weight: 700; }
+.flap-medal { font-size: 2.6rem; line-height: 1; margin-top: 4px; display: grid; justify-items: center; gap: 2px; animation: drop-panel-in .5s cubic-bezier(.2,1.6,.4,1); }
+.flap-medal small { font-size: .8rem; font-weight: 800; color: #8a5a00; }
+.flap-page .drop-canvas { cursor: pointer; }
+@media (min-width: 1000px) { .flap-page.big .drop-hud { grid-template-columns: 1fr 1fr; } .flap-page.big .flap-hud > div:last-child { grid-column: span 2; } }
