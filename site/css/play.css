@@ -132,8 +132,6 @@
 .gacha-pull-note { font-size: .72rem; font-weight: 700; opacity: .95; }
 .gacha-pull-badge { position: absolute; top: -9px; right: 8px; padding: 2px 8px; border-radius: 999px; background: #FFE14D; color: #6B4A00; font-size: .7rem; font-weight: 800; }
 .gacha-pull:disabled .gacha-pull-badge { opacity: .6; }
-.gacha-pickup-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.gacha-pickup-item { min-width: 0; overflow-wrap: anywhere; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; background: linear-gradient(160deg, #FFF8D6, #FFE3F1); font-size: .74rem; font-weight: 700; text-align: center; }
 .gacha-lineup summary { font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
 .gacha-tier { margin-top: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; }
 .gacha-tier > summary { flex-wrap: wrap; align-items: center; }
@@ -141,9 +139,6 @@
 .gacha-tier > summary::after { margin-left: 0; }
 .gacha-reward-group + .gacha-reward-group { margin-top: 16px; }
 .gacha-reward-group h4 { margin: 10px 0 6px; color: var(--sun-deep); font-size: .86rem; }
-@media (max-width: 420px) {
-  .gacha-pickup-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 @media (min-width: 900px) {
   .play-main { grid-template-columns: repeat(3, 1fr); }
