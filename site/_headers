@@ -4,3 +4,19 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# ---- ブラウザに覚えておいてもらう設定（Netlifyのクレジット節約。2026-12-26） ----
+# 画像・音・フォントはめったに変わらないので長めに覚えてもらう
+#   ※ 画像や音を差しかえるときは、ファイル名を変えること（同じ名前だと最大7〜30日、古いものが出る）
+/img/*
+  Cache-Control: public, max-age=604800
+/sounds/*
+  Cache-Control: public, max-age=2592000
+/fonts/*
+  Cache-Control: public, max-age=2592000
+# 画面のプログラム（JS・CSS）は直したらすぐ届けたいので10分だけ
+/js/*
+  Cache-Control: public, max-age=600
+/css/*
+  Cache-Control: public, max-age=600
+# index.html はいつも最新を確認（設定なし＝Netlifyの標準）
