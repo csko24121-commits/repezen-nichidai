@@ -1,4 +1,5 @@
 import { sb, state, html, mount, icon, mascotCut, userChip, textClass, getProfiles, forgetProfile, showError, busy, refreshPoints, reportDialog, confirmBox, loadMe, toast, go, timeAgo } from '../lib.js';
+import { onlineCount, onOnline } from '../online.js';
 
 let mode = 'any';
 let timers = [];
@@ -31,10 +32,12 @@ function browserPresenceKey() {
 
 function waitingBadge() {
   const known = typeof waitingCount === 'number';
-  const label = known ? `待機中 ${waitingCount}人（自分を除く）`
-    : waitingCount === null ? '待機人数を取得できません' : '待機人数を確認中';
-  return html`<span role="img" aria-label="${label}" title="${label}">${waitingCount > 0 ? '🟢' : '⚪'} ${known ? `待機中 ${waitingCount}人` : '待機人数 —'}</span>`;
+  const online = onlineCount();
+  const label = (typeof online === 'number' ? `いまオンライン ${online}人（自分をふくむ）・` : '')
+    + (known ? `待機中 ${waitingCount}人（自分を除く）` : waitingCount === null ? '待機人数を取得できません' : '待機人数を確認中');
+  return html`<span role="img" aria-label="${label}" title="${label}"><span class="lobby-online">${typeof online === 'number' ? '🟢' : '⚪'} オンライン ${typeof online === 'number' ? `${online}人` : '—'}</span><span class="lobby-sep">・</span><span>待機中 ${known ? `${waitingCount}人` : '—'}</span></span>`;
 }
+let offOnline = null;
 
 const lobbyCount = () => html`<span class="badge-solved" data-lobby-count role="status">${waitingBadge()}</span>`;
 
@@ -119,6 +122,7 @@ function clearAll() {
 
 export function destroy() {
   viewVersion++;
+  offOnline?.(); offOnline = null;
   clearTimeout(presenceExpiry);
   if (lobbyPresence) {
     const presence = lobbyPresence;
@@ -131,6 +135,8 @@ export function destroy() {
 }
 
 export async function render(app, sessionId) {
+  offOnline?.();
+  offOnline = onOnline(() => app.querySelectorAll('[data-lobby-count]').forEach((el) => mount(el, waitingBadge())));
   clearAll();
   const version = ++viewVersion;
   if (sessionId) return showSession(app, Number(sessionId));

@@ -3,6 +3,7 @@ import { fillSideNotices, fillBell } from './notices.js';
 import { sb, state, loadMe, loadMasters, html, mount, icon, mascotCut, showError, go, openSheet, levelFromXp } from './lib.js';
 import { APP_NAME } from './config.js';
 import { openProfileCard } from './friends.js';
+import { syncOnline } from './online.js';
 import * as login from './pages/login.js';
 import * as onboarding from './pages/onboarding.js';
 import * as home from './pages/home.js';
@@ -91,6 +92,7 @@ function renderChrome(path) {
 }
 
 async function route() {
+  syncOnline();   // いまオンラインの人数に入る／抜ける
   const path = location.hash.replace(/^#/, '') || '/';
   // 画面ごとの見た目の切り替え用（パソコンの広い画面で幅を変える）
   document.body.dataset.page = (path.split('/')[1] || 'home').split('?')[0] || 'home';

@@ -88,6 +88,7 @@ export async function openProfileCard(uid) {
       ${avatarSVG(p.equipped, 80)}
       <div class="profile-card-name"><span class="nick ${nameClass(p)}">${p.nickname}</span></div>
       ${sub ? html`<div class="muted small">${sub}</div>` : ''}
+      ${p.bio ? html`<p class="profile-bio">${p.bio}</p>` : ''}
       ${lv ? html`<div class="small"><b>Lv.${lv}</b> <span class="title-chip">${titleFor(lv)}</span></div>` : ''}
       <div class="profile-card-actions" data-friend-box><p class="muted small">読みこみ中…</p></div>
       <a class="linklike small" href="#/u/${p.id}" data-close>プロフィールをくわしく見る</a>

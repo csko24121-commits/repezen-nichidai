@@ -72,6 +72,8 @@ async function renderProfile(content, me) {
   if (!content.isConnected) return;
   mount(content, html`<form class="stack" id="settings-profile">
     ${profileForm(me)}
+    <label class="field"><span>ひとこと（60文字まで・プロフィールに表示されます）</span>
+      <input name="bio" maxlength="60" value="${me.bio || ''}" placeholder="例：建築学科2年。カフェめぐりが好き" autocomplete="off"></label>
     <button class="btn" type="submit">保存</button>
   </form>`);
   const form = content.querySelector('#settings-profile');
@@ -81,6 +83,11 @@ async function renderProfile(content, me) {
     return busy(form.querySelector('[type=submit]'), async () => {
       try {
         await saveProfileForm(form);
+        const bio = form.elements.bio.value.trim();
+        if (bio !== (me.bio || '')) {
+          const { error } = await sb.rpc('update_my_bio', { p_bio: bio });
+          if (error) throw error;
+        }
         forgetProfile(me.id);
         await loadMe();
         toast('プロフィールを保存しました');

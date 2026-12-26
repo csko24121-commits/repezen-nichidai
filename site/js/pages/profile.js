@@ -22,6 +22,7 @@ export async function render(app, uid) {
       <div class="profile-main">
         <div class="me-name"><span class="nick ${nameClass(p)}">${p.nickname}</span></div>
         <div class="muted small">${[p.faculty_name, p.department_name, p.grade ? p.grade + '年' : ''].filter(Boolean).join(' ')}</div>
+        ${p.bio ? html`<p class="profile-bio">${p.bio}</p>` : ''}
         ${isMe ? xpBar(me.xp) : html`<div><b>Lv.${lv}</b> <span class="title-chip">${titleFor(lv)}</span></div>`}
       </div>
     </section>

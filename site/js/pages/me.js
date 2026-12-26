@@ -59,6 +59,7 @@ export async function render(app, section) {
       <section class="xme-info">
         <h2 class="xme-name"><span class="nick ${nameClass(me)}">${me.nickname}</span></h2>
         ${sub ? html`<div class="muted">${sub}</div>` : ''}
+        ${me.bio ? html`<p class="xme-bio">${me.bio}</p>` : html`<a class="xme-bio-add small" href="#/settings/profile">＋ ひとことを書く</a>`}
         <div class="xme-meta muted small">
           ${since ? html`<span>${icon('note', 14)} ${since.getFullYear()}年${since.getMonth() + 1}月から利用</span>` : ''}
         </div>

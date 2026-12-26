@@ -570,3 +570,11 @@ body.drop-big-open { overflow: hidden; }
   #tabbar a.tab-pc { display: flex; }
   .xme-gear { display: none; }
 }
+
+/* ===== プロフィールの「ひとこと」・ランダムチャットのオンライン数（2026-12-26） ===== */
+.xme-bio { margin: 6px 0 2px; font-size: .95rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.xme-bio-add { display: inline-block; margin: 6px 0 2px; color: var(--sun-deep, #8a5a00); font-weight: 700; }
+.profile-bio { margin: 6px 0 4px; font-size: .92rem; line-height: 1.6; overflow-wrap: anywhere; }
+.profile-card .profile-bio { text-align: center; }
+.lobby-online { font-weight: 800; }
+.lobby-sep { margin: 0 4px; opacity: .5; }
