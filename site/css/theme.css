@@ -653,3 +653,13 @@ body.drop-big-open { overflow: hidden; }
 .expiry-badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 800; color: #9A5A00; background: #FFF1C9; white-space: nowrap; }
 .expiry-line { margin: 4px 0 0; font-size: .8rem; color: var(--muted, #776); }
 .expiry-line.soon { color: #9A5A00; }
+
+/* ===== ガチャ画面：さわって動かせるペゼまる（2026-12-28） ===== */
+.gacha-stage { position: relative; overflow: visible; }
+.gacha-pose.pettable { animation: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; will-change: transform; position: relative; z-index: 2; }
+.gacha-pose.pettable.grabbing { cursor: grabbing; }
+.pet-bubble { position: absolute; left: 50%; top: 6px; z-index: 3; max-width: 80%; padding: 7px 14px; border-radius: 16px; background: #fff; color: #4a3570;
+  font-weight: 800; font-size: .9rem; white-space: nowrap; box-shadow: 0 4px 14px rgba(80, 40, 120, .18); pointer-events: none; opacity: 0; transition: opacity .2s; }
+.pet-bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
+.pet-bubble.on { opacity: 1; animation: pet-bubble-in .3s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pet-bubble-in { from { scale: .6; } }

@@ -1,6 +1,7 @@
 // ガチャ（サイト内のポイントだけで引ける。お金はかからない）
 import { sb, state, html, mount, icon, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag, busy, forgetProfile, toast } from '../lib.js';
 import { playGachaFx, unlockGachaAudio, preloadGachaPoses } from '../gacha-fx.js';
+import { makePettable } from '../peze-pet.js';
 
 const RARITY_ORDER = ['SSR', 'SR', 'R', 'N'];
 const TIERS = {
@@ -21,10 +22,13 @@ let renderVersion = 0;
 let pendingPull;
 let dismissResult;
 
+let stopPet = null;   // さわって動かせるペゼまる
+
 export function destroy() {
   renderVersion++;
   dismissResult?.();
   dismissResult = null;
+  stopPet?.(); stopPet = null;
 }
 
 export async function render(app) {
@@ -108,6 +112,8 @@ export async function render(app) {
         </details>
       </div>`);
 
+    stopPet?.();
+    stopPet = makePettable(app.querySelector('.gacha-pose'), app.querySelector('.gacha-stage'));
     const buttons = app.querySelectorAll('[data-pull]');
     const byCode = new Map(items.map((item) => [item.code, item]));
     buttons.forEach((button) => {
