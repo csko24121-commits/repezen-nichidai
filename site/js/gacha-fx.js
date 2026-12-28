@@ -150,6 +150,11 @@ function sample(k, vol = 0.9) {
   playSample(k, vol); return true;
 }
 
+// ほかの演出（卵ころがし）からも同じ音を使う
+export const fxSoundOn = () => soundOn();
+export function fxSample(k, vol = 0.9) { return sample(k, vol); }
+export function fxStop() { stopSamples(); }
+
 // 「引く」ボタンを押した瞬間に呼ぶ（iPhoneは操作の中でしか音を出せないため）
 export function unlockGachaAudio() {
   const a = ac(); if (!a) return;

@@ -705,3 +705,43 @@ body.drop-big-open { overflow: hidden; }
 .gacha-pull.gacha-free .gacha-pull-note { color: rgba(255, 255, 255, .92); }
 .gacha-pull.gacha-free:disabled { background: #eee9f0; color: var(--muted); box-shadow: none; }
 .gacha-pull.gacha-free:disabled .gacha-pull-note { color: var(--muted); }
+
+/* ===== ガチャ演出「卵ころがし」（2026-12-28） ===== */
+.gfx.egx { background: #DFF3FF; color: #3B2B57; }
+.egx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.egx-meter { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 48px); left: 50%; transform: translateX(-50%); padding: 4px 18px; border-radius: 999px;
+  background: rgba(59, 43, 87, .82); color: #fff; font-weight: 900; font-variant-numeric: tabular-nums; z-index: 2; }
+.egx-meter b { font-size: 1.6rem; } .egx-meter small { margin-left: 2px; font-size: .9rem; }
+.egx-say { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-weight: 900; font-size: clamp(1.4rem, 7vw, 2.6rem); color: #fff;
+  -webkit-text-stroke: 5px #3B2B57; paint-order: stroke fill; opacity: 0; pointer-events: none; z-index: 2; padding: 0 12px; }
+.egx-say.on { animation: egx-say 1.6s ease-out both; }
+.egx-say.big, .egx-say.rainbow { font-size: clamp(1.8rem, 10vw, 3.6rem); }
+.egx-say.blue { color: #8FD0FF; } .egx-say.gold { color: #FFD84D; }
+.egx-say.rainbow { background: linear-gradient(90deg, #ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0; filter: drop-shadow(0 0 2px #3B2B57) drop-shadow(0 3px 0 #3B2B57); }
+.egx-say.pop { color: #FFB3D1; }
+@keyframes egx-say { 0% { opacity: 0; transform: scale(.5); } 15% { opacity: 1; transform: scale(1.15); } 25% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
+.egx-open { position: absolute; left: 0; right: 0; top: 16%; text-align: center; opacity: 0; pointer-events: none; z-index: 2; }
+.egx-open.on { animation: egx-open .6s cubic-bezier(.2, 1.5, .4, 1) both; }
+.egx-open-text { font-weight: 900; font-size: clamp(3.4rem, 22vw, 8rem); line-height: 1; color: #fff; -webkit-text-stroke: 7px #3B2B57; paint-order: stroke fill; }
+.egx-open-sub { margin-top: 6px; display: inline-block; padding: 6px 16px; border-radius: 999px; background: rgba(59, 43, 87, .85); color: #fff; font-weight: 800; }
+.egx-open.op-R .egx-open-text { color: #8FD0FF; }
+.egx-open.op-SR .egx-open-text { color: #FFD84D; text-shadow: 0 0 30px #FFB238; }
+.egx-open.op-SSR .egx-open-text { background: linear-gradient(90deg, #ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-stroke: 0;
+  filter: drop-shadow(0 0 3px #3B2B57) drop-shadow(0 4px 0 #3B2B57) drop-shadow(0 0 24px #fff); }
+@keyframes egx-open { from { opacity: 0; transform: scale(.3) rotate(-8deg); } to { opacity: 1; transform: none; } }
+.egx .gfx-ui button { border-color: rgba(59, 43, 87, .4); background: rgba(59, 43, 87, .75); }
+.gacha-hint .gh:not([class*="gh-"]) { background: #fff; color: #8a7a5a; border: 1px solid #ddd; }
+@media (prefers-reduced-motion: reduce) { .egx-say.on, .egx-open.on { animation: none; opacity: 1; } }
+
+.egx-legend { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(92vw, 440px); z-index: 2;
+  padding: 10px 12px 12px; border-radius: 18px; background: rgba(255, 255, 255, .88); box-shadow: 0 6px 20px rgba(59, 43, 87, .18); text-align: center; }
+.egx-legend-title { font-weight: 900; font-size: .9rem; margin-bottom: 6px; }
+.egx-legend-row { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.egx-legend-row > b { color: #b9acd0; }
+.egx-legend .lg { display: grid; justify-items: center; gap: 2px; min-width: 62px; font-weight: 900; font-size: .85rem; opacity: .4; transition: opacity .3s, transform .3s; }
+.egx-legend .lg small { font-size: .66rem; font-weight: 700; color: #6b5a88; white-space: nowrap; }
+.egx-legend .lg.on { opacity: 1; transform: scale(1.08); }
+.egx-legend .lg i { width: 22px; height: 28px; border-radius: 50% 50% 50% 50% / 58% 58% 42% 42%; border: 2px solid #3B2B57; }
+.egx-legend .e0 { background: #FFFDF4; } .egx-legend .e1 { background: #7EC8FF; } .egx-legend .e2 { background: #FFD84D; }
+.egx-legend .e3 { background: conic-gradient(#ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea, #ff5c8a); }
+@media (min-aspect-ratio: 1/1) { .egx-legend { bottom: 14px; padding: 6px 10px 8px; } }

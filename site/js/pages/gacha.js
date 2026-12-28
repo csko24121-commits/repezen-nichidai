@@ -1,6 +1,7 @@
 // ガチャ（サイト内のポイントだけで引ける。お金はかからない）
 import { sb, state, html, mount, icon, showError, refreshPoints, openSheet, confirmBox, itemPreview, rarityTag, busy, forgetProfile, toast } from '../lib.js';
-import { playGachaFx, unlockGachaAudio, preloadGachaPoses } from '../gacha-fx.js';
+import { unlockGachaAudio, preloadGachaPoses } from '../gacha-fx.js';
+import { playEggFx } from '../gacha-egg.js';
 import { makePettable } from '../peze-pet.js';
 
 const RARITY_ORDER = ['SSR', 'SR', 'R', 'N'];
@@ -111,10 +112,9 @@ export async function render(app) {
 
         <details class="gacha-hint">
             <summary>遊び方のヒント</summary>
-            <p>色の順番：<span class="gh gh-blue">青</span>＜<span class="gh gh-green">緑</span>＜<span class="gh gh-purple">紫</span>＜<span class="gh gh-red">赤</span>＜<span class="gh gh-gold">金</span>＜<span class="gh gh-rainbow">虹</span></p>
-            <p>最後が紫・赤ならSR以上、金・虹ならSSR確定。「うさぎが落ちてくる」「激熱」「PUSHボタン」が出たらチャンス！</p>
-            <p>上の<b>期待度メーター</b>が上がるほどアツい。「先バレ」の音、疑似連（×3・×4）、カウントダウン、暗転、ステップアップが金まで行ったら大チャンス！画面が急に真っ暗で止まったら…？</p>
-            <p>「タップでスタート」「連打」「タップで開けろ」は自分でたたこう（たたかなくても少しで進みます）。</p>
+            <p>ペゼまるが卵を産んで、キャンパスをころがします。<b>レアな卵ほど遠くまでころがる！</b></p>
+            <p>卵の色：<span class="gh">白</span>（N）→ 20mで<span class="gh gh-blue">青</span>（R以上）→ 45mで<span class="gh gh-gold">金</span>（SR以上）→ 90mで<span class="gh gh-rainbow">虹</span>（SSR確定）</p>
+            <p>ペゼまるが光りながら力んだらチャンス。止まりそうになっても「まだ転がる!!」ことも…？ 10連はいちばん遠くまで行った卵を追いかけます。</p>
             <p class="muted small">効果音：効果音ラボ／ミヤノーヴァ／SE:hitoshi by <a href="https://www.senses-circuit.com" target="_blank" rel="noopener">Senses Circuit</a></p>
         </details>
       </div>`);
@@ -151,7 +151,7 @@ export async function render(app) {
             dismissResult?.();
             // パチンコ風の演出（スキップできる）。画面を離れたら止める
             dismissResult = () => document.querySelector('.gfx .gfx-skip')?.click();
-            fx = playGachaFx(best);
+            fx = playEggFx(results.map((x) => x.rarity));
           }
           try {
             await refreshPoints();
