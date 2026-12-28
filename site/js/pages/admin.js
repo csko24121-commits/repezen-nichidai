@@ -187,14 +187,14 @@ async function boards(pane) {
   const { data, error } = await sb.from('boards').select('id,kind,name,read_scope').in('kind', ['faculty', 'department']).order('kind').order('id');
   if (error) throw error;
   mount(pane, html`
-    <p class="muted small">「所属者のみ」にすると、その学部・学科の人以外はスレッドを読めなくなります。書き込みはいつも所属者だけです。</p>
+    <p class="muted small">学部の掲示板は所属する学生が読めます。学科の掲示板は、ここで公開範囲を設定できます。</p>
     <div class="list">
       ${data.map((b) => html`
         <div class="friend-row"><span>${b.name}</span>
-          <select data-scope="${b.id}">
+          ${b.kind === 'faculty' ? html`<span class="muted small">学部の所属者のみ</span>` : html`<select data-scope="${b.id}">
             <option value="everyone" ${b.read_scope === 'everyone' ? 'selected' : ''}>だれでも読める</option>
             <option value="members" ${b.read_scope === 'members' ? 'selected' : ''}>所属者のみ</option>
-          </select></div>`)}
+          </select>`}</div>`)}
     </div>`);
   pane.querySelectorAll('[data-scope]').forEach((s) => {
     s.onchange = async () => {

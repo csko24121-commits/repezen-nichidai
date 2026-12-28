@@ -59,7 +59,12 @@ export async function render(app) {
     status.textContent = '掲示板を読み込み中…';
     try {
       // boards の閲覧ルールが、一覧と検索にも適用される。
-      const request = sb.from('boards').select('id,kind,name').order('name').order('id').range(start, start + PAGE_SIZE);
+      let request = sb.from('boards').select('id,kind,name').order('name').order('id').range(start, start + PAGE_SIZE);
+      // 管理者にも通常の掲示板一覧では所属学部の掲示板だけを表示する。
+      if (state.me.is_admin) {
+        const facultyId = state.me.faculty_id;
+        request = facultyId ? request.or(`kind.neq.faculty,faculty_id.eq.${facultyId}`) : request.neq('kind', 'faculty');
+      }
       const { data, error } = await applyTalkSearch(request, query, ['name']);
       if (location.hash !== path || !list.isConnected) return;
       if (error) throw error;

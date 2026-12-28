@@ -37,8 +37,8 @@ export async function render(app, id) {
   const boardId = Number(id);
   const { data: board, error } = await sb.from('boards').select('*').eq('id', boardId).maybeSingle();
   if (error) throw error;
-  if (!board) {
-    mount(app, html`<div class="card center"><p>この掲示板は見られません（所属している人だけが見られる設定かもしれません）。</p><a class="btn" href="#/boards">掲示板一覧へ</a></div>`);
+  if (!board || (board.kind === 'faculty' && board.faculty_id !== state.me.faculty_id)) {
+    mount(app, html`<div class="card center"><p>閲覧できる掲示板を一覧から選んでください。</p><a class="btn" href="#/boards">掲示板一覧へ</a></div>`);
     return;
   }
   if (!['all', 'faculty', 'department'].includes(board.kind)) rememberBoard({ id: board.id, name: board.name });
