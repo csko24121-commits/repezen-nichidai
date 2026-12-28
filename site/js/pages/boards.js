@@ -1,9 +1,8 @@
 import { sb, state, html, mount, icon, go, busy, showError } from '../lib.js';
 import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
-import { createCourse, boardIdForCourse } from './courses.js';
 
 const PAGE_SIZE = 30;
-const KIND_LABELS = { course: '授業', circle: 'サークル' };
+const KIND_LABELS = { casual: '雑談', course: '授業', circle: 'サークル' };
 
 export function boardDirectoryPath(value) {
   const q = normalizeTalkSearch(value);
@@ -25,24 +24,25 @@ export async function render(app) {
       </div>
       <button type="submit" class="btn ghost">検索</button>
     </form>
-    ${query ? html`<div class="talk-search-summary"><span>「${query}」の検索結果</span><a href="#/boards">クリア</a></div>` : ''}
-    <ul class="board-directory-list" aria-label="掲示板" data-board-list></ul>
-    <p class="muted small board-directory-status" role="status" data-board-status></p>
-    <button type="button" class="btn ghost board-directory-more" data-more-boards hidden>もっと見る</button>
     <details class="card create-course">
-      <summary>授業の掲示板を追加</summary>
-      <form class="stack" data-create-course>
-        <label class="field"><span>授業名</span><input name="name" maxlength="60" required></label>
-        <label class="field"><span>先生（任意）</span><input name="teacher" maxlength="30"></label>
-        <label class="field"><span>開講学部</span>
+      <summary>掲示板を作る</summary>
+      <form class="stack" data-create-board>
+        <label class="field"><span>掲示板名</span>
+          <input name="name" maxlength="60" placeholder="例：学食のおすすめ" required>
+        </label>
+        <label class="field"><span>学部</span>
           <select name="faculty">
-            <option value="">全学共通・不明</option>
+            <option value="">全学部</option>
             ${state.faculties.map((f) => html`<option value="${f.id}" ${f.id === state.me.faculty_id ? 'selected' : ''}>${f.name}</option>`)}
           </select>
         </label>
-        <button class="btn" type="submit">追加して掲示板を開く</button>
+        <button class="btn" type="submit">作成して掲示板を開く</button>
       </form>
-    </details>`);
+    </details>
+    ${query ? html`<div class="talk-search-summary"><span>「${query}」の検索結果</span><a href="#/boards">クリア</a></div>` : ''}
+    <ul class="board-directory-list" aria-label="掲示板" data-board-list></ul>
+    <p class="muted small board-directory-status" role="status" data-board-status></p>
+    <button type="button" class="btn ghost board-directory-more" data-more-boards hidden>もっと見る</button>`);
 
   const search = app.querySelector('[data-board-search]');
   search.onsubmit = (event) => {
@@ -59,7 +59,7 @@ export async function render(app) {
     status.textContent = '掲示板を読み込み中…';
     try {
       // 全体・学部・学科の既定掲示板はホームのタブから開く。
-      const request = sb.from('boards').select('id,kind,name')
+      const request = sb.from('boards').select('id,kind,name,topic_faculty_id')
         .in('kind', Object.keys(KIND_LABELS)).order('name').order('id').range(start, start + PAGE_SIZE);
       const { data, error } = await applyTalkSearch(request, query, ['name']);
       if (location.hash !== path || !list.isConnected) return;
@@ -68,7 +68,9 @@ export async function render(app) {
       mount(list, rows.map((board) => html`
         <li><a class="board-directory-row" href="#/b/${board.id}">
           <span class="board-directory-name">${board.name}</span>
-          <span class="muted small">${KIND_LABELS[board.kind] || ''}</span>
+          <span class="muted small">${board.kind === 'casual'
+            ? state.faculties.find((faculty) => faculty.id === board.topic_faculty_id)?.name || '全学部'
+            : KIND_LABELS[board.kind]}</span>
           ${icon('back', 16)}
         </a></li>`));
       status.textContent = rows.length ? `${rows.length}件を表示`
@@ -86,18 +88,19 @@ export async function render(app) {
   };
   more.onclick = () => busy(more, load);
 
-  const form = app.querySelector('[data-create-course]');
+  const form = app.querySelector('[data-create-board]');
   form.onsubmit = (event) => {
     event.preventDefault();
     return busy(form.querySelector('button'), async () => {
       try {
-        const name = form.elements.name.value.trim();
-        if (!name) throw new Error('授業名を入力してください');
-        const courseId = await createCourse({
-          name, teacher: form.elements.teacher.value.trim(), faculty_id: Number(form.elements.faculty.value) || null,
+        const fields = form.elements;
+        const name = fields.name.value.trim();
+        if (!name) throw new Error('掲示板名を入力してください');
+        const { data: boardId, error } = await sb.rpc('create_casual_board', {
+          p_name: name, p_faculty_id: Number(fields.faculty.value) || null,
         });
-        const boardId = await boardIdForCourse(courseId);
-        if (!boardId) throw new Error('この授業の掲示板が見つかりませんでした');
+        if (error) throw error;
+        if (!boardId) throw new Error('掲示板を開けませんでした');
         if (form.isConnected) go('/b/' + boardId);
       } catch (error) {
         showError(error);

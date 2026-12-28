@@ -1,12 +1,12 @@
 import { withBoostedFirst } from '../boost.js';
 import { sb, state, html, mount, icon, getProfiles, showError, THREAD_COLS, threadRow, askSheet, allBoard, go, rememberBoard } from '../lib.js';
 
-const KIND_LABEL = { all: 'みんなの掲示板', faculty: '学部の掲示板', department: '学科の掲示板', course: '授業の掲示板', circle: 'サークルの掲示板' };
+const KIND_LABEL = { all: 'みんなの掲示板', faculty: '学部の掲示板', department: '学科の掲示板', course: '授業の掲示板', circle: 'サークルの掲示板', casual: '雑談の掲示板' };
 
 export function canPost(board) {
   const me = state.me;
   if (!me) return false;
-  if (board.kind === 'all' || board.kind === 'course') return true;
+  if (['all', 'course', 'casual'].includes(board.kind)) return true;
   if (board.kind === 'faculty') return board.faculty_id === me.faculty_id;
   if (board.kind === 'department') return board.department_id === me.department_id;
   if (board.kind === 'circle') return state.myCircleIds.has(board.circle_id);
