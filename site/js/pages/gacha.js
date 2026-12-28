@@ -36,9 +36,10 @@ export async function render(app) {
   const version = ++renderVersion;
   const isCurrent = () => version === renderVersion;
   const draw = async () => {
-    const [itemsRes, ownRes] = await Promise.all([
+    const [itemsRes, ownRes, statusRes] = await Promise.all([
       sb.from('icon_gacha_catalog').select('*').order('sort'),
       sb.from('user_items').select('item_code'),
+      sb.rpc('icon_gacha_status'),
     ]);
     if (!isCurrent()) return;
     if (itemsRes.error) throw itemsRes.error;
@@ -49,6 +50,7 @@ export async function render(app) {
     const totalWeight = Object.values(rates).reduce((sum, weight) => sum + weight, 0);
     const byRarity = Object.fromEntries(RARITY_ORDER.map((r) => [r, items.filter((item) => item.rarity === r)]));
     const me = state.me;
+    const gstat = statusRes?.data || { free_available: false, shards: 0 };   // 無料ガチャ・かけら（読めなくても画面は出す）
     const got = items.filter((i) => owned.has(i.code)).length;
 
     const short1 = Math.max(0, GACHA_COST[1] - me.points);
@@ -65,6 +67,11 @@ export async function render(app) {
           </div>
           <p class="gacha-caption">当たったキャラは、投稿やチャットのアイコンに。</p>
           <div class="gacha-wallet">持っているポイント <b>${icon('star', 18)} ${me.points}pt</b></div>
+          <div class="gacha-shards"><span>💠 かけら <b>${gstat.shards}</b>こ</span><small>かぶるとたまる・交換は準備中</small></div>
+          <button class="gacha-pull gacha-free" data-pull="free" ${gstat.free_available && items.length ? '' : 'disabled'}>
+            <span class="gacha-pull-name">${gstat.free_available ? '🎁 今日の無料ガチャ' : '無料ガチャはまた明日'}</span>
+            <span class="gacha-pull-note">${gstat.free_available ? '1日1回タダで引ける！' : '日本時間の0時に復活'}</span>
+          </button>
           <div class="gacha-pulls">
             <button class="gacha-pull" data-pull="1" ${short1 || !items.length ? 'disabled' : ''}>
               <span class="gacha-pull-name">1回引く</span>
@@ -77,7 +84,7 @@ export async function render(app) {
               <span class="gacha-pull-note">${short10 ? `あと${short10}pt` : 'R以上が1つ以上確定'}</span>
             </button>
           </div>
-          <p class="gacha-duplicate small muted">持っているキャラが出ると10pt戻ります</p>
+          <p class="gacha-duplicate small muted">持っているキャラが出ると10pt戻り、💠かけらもたまります</p>
           ${short1 ? html`<p class="small center">ポイントは<a href="#/">ホーム</a>で投稿・返信するとたまります。</p>` : ''}
         </section>
 
@@ -125,13 +132,15 @@ export async function render(app) {
     const byCode = new Map(items.map((item) => [item.code, item]));
     buttons.forEach((button) => {
       button.onclick = async () => {
-        const count = Number(button.dataset.pull);
-        if (!isCurrent() || pendingPull || !state.me || state.me.points < GACHA_COST[count]) return;
-        if (!confirmBox(`${GACHA_COST[count]}pt を使ってガチャを${count}回引きますか？`)) return;
+        const free = button.dataset.pull === 'free';
+        const count = free ? 1 : Number(button.dataset.pull);
+        if (!isCurrent() || pendingPull || !state.me) return;
+        if (!free && state.me.points < GACHA_COST[count]) return;
+        if (!free && !confirmBox(`${GACHA_COST[count]}pt を使ってガチャを${count}回引きますか？`)) return;
         unlockGachaAudio();
         buttons.forEach((control) => { control.disabled = true; });
         pendingPull = (async () => {
-          const { data, error } = await sb.rpc('pull_icon_gacha', { p_count: count });
+          const { data, error } = free ? await sb.rpc('pull_icon_gacha_free') : await sb.rpc('pull_icon_gacha', { p_count: count });
           if (error) throw error;
           const results = data.items.map((result) => ({
             ...result, item: byCode.get(result.code) || { ...result, category: 'character_skin' },
@@ -167,7 +176,9 @@ export async function render(app) {
           pendingPull = null;
           if (isCurrent()) {
             buttons.forEach((control) => {
-              control.disabled = !items.length || (state.me?.points ?? 0) < GACHA_COST[control.dataset.pull];
+              control.disabled = !items.length || (control.dataset.pull === 'free'
+                ? !gstat.free_available || free
+                : (state.me?.points ?? 0) < GACHA_COST[control.dataset.pull]);
             });
           }
         }
@@ -215,7 +226,8 @@ function showResult(results) {
   let selected = revealed.reduce((best, item) => (
     rarityIndex(item) < rarityIndex(best) || (item.rarity === best.rarity && best.dup && !item.dup) ? item : best
   ));
-  const refund = results.filter((result) => result.dup).length * 10;
+  const refund = results.reduce((sum, r) => sum + (r.refund ?? (r.dup ? 10 : 0)), 0);
+  const shards = results.reduce((sum, r) => sum + (r.shards || 0), 0);
 
   return openSheet(html`
     <div class="gacha-reveal">
@@ -229,7 +241,7 @@ function showResult(results) {
               <span>${rarityTag(r.rarity)}${r.count > 1 ? ` ×${r.count}` : ''}</span>
             </button>`)}
         </div>` : ''}
-      ${refund ? html`<p class="small muted center gacha-refund">かぶり分 +${refund}pt</p>` : ''}
+      ${refund || shards ? html`<p class="small muted center gacha-refund">かぶり分${refund ? ` +${refund}pt` : ''}${shards ? `　💠 かけら +${shards}` : ''}</p>` : ''}
       <a class="linklike small gacha-result-closer" href="#/dressup">きせかえを見る</a>
     </div>`, (body, close) => {
     const preview = body.querySelector('[data-gacha-featured]');

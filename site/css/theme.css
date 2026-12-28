@@ -692,3 +692,16 @@ body.drop-big-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .peze-move > svg, .peze-move.hop > svg { animation: none; }
 }
+
+/* ===== レアなキャラのアイコンがキラッと光る（2026-12-28） ===== */
+.avatar.av-ssr { overflow: visible; filter: drop-shadow(0 0 2px rgba(255, 196, 40, .95)) drop-shadow(0 0 6px rgba(255, 170, 0, .55)); }
+.avatar.av-sr { overflow: visible; filter: drop-shadow(0 0 2px rgba(176, 120, 255, .8)); }
+@media (prefers-reduced-motion: reduce) { .avatar .av-fx { display: none; } }
+/* ガチャ：かけら・無料ガチャ */
+.gacha-shards { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; margin-top: 6px; padding: 8px 12px; border-radius: 12px; background: #EEF6FF; font-size: .9rem; }
+.gacha-shards b { font-size: 1.1rem; color: #2F6FD0; }
+.gacha-shards small { color: var(--muted); font-size: .72rem; }
+.gacha-pull.gacha-free { width: 100%; margin-top: 10px; background: linear-gradient(135deg, #FF7AA8, #FFB547); color: #fff; border: 0; box-shadow: 0 4px 14px rgba(255, 122, 168, .35); }
+.gacha-pull.gacha-free .gacha-pull-note { color: rgba(255, 255, 255, .92); }
+.gacha-pull.gacha-free:disabled { background: #eee9f0; color: var(--muted); box-shadow: none; }
+.gacha-pull.gacha-free:disabled .gacha-pull-note { color: var(--muted); }

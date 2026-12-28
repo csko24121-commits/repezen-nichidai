@@ -232,10 +232,39 @@ const BASE_COLORS = ['#FFB238', '#FF8A00'];
 const own = (obj, key) => typeof key === 'string' && Object.hasOwn(obj, key);
 let svgSeq = 0;
 
+// レアなキャラのアイコンはキラッと光る（ガチャのレア度と合わせる。変えたらここも直す）
+const SSR_SKINS = new Set(['character_peze-ninetail', 'character_peze-dragon', 'character_peze-phoenix', 'character_peze-unicorn']);
+const SR_SKINS = new Set(['character_shoebill', 'character_dumbo-octopus', 'character_pangolin', 'character_leafy-seadragon',
+  'character_saiga', 'character_aye-aye', 'character_peze-centaur', 'character_peze-mermaid', 'character_peze-amabie',
+  'character_peze-isopod', 'character_clione', 'character_whale-shark', 'character_platypus', 'character_morpho',
+  'character_tamandua', 'character_okapi', 'character_dugong', 'character_aardvark']);
+const STAR = 'M0-10C1-2 2-1 10 0C2 1 1 2 0 10C-1 2-2 1-10 0C-2-1-1-2 0-10Z';
+const sparkle = (x, y, r, begin, dur = 2.4) => html`<g transform="translate(${x} ${y}) scale(${r / 10})"><path d="${STAR}" fill="#FFF7C2" stroke="#FFB800" stroke-width="1.5" opacity="0">
+  <animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.15;.35;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/>
+  <animateTransform attributeName="transform" type="scale" values="0.2;1.2;0.2;0.2" keyTimes="0;.15;.35;1" dur="${dur}s" begin="${begin}s" repeatCount="indefinite"/></path></g>`;
+
 export function avatarSVG(eq = {}, size = 40) {
   if (CHARACTER_SKINS.has(eq?.avatar_skin)) {
-    return html`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
-      <image href="img/gacha-characters/${eq.avatar_skin}.png" width="100" height="100"/>
+    const code = eq.avatar_skin;
+    const ssr = SSR_SKINS.has(code), sr = !ssr && SR_SKINS.has(code);
+    const href = `img/gacha-characters/${code}.png`;
+    if (!ssr && !sr) {
+      return html`<svg class="avatar" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+        <image href="${href}" width="100" height="100"/>
+      </svg>`;
+    }
+    const id = 'avr' + (++svgSeq);
+    return html`<svg class="avatar ${ssr ? 'av-ssr' : 'av-sr'}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <mask id="${id}m" style="mask-type:alpha"><image href="${href}" width="100" height="100"/></mask>
+        <linearGradient id="${id}g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      </defs>
+      <image href="${href}" width="100" height="100"/>
+      <g class="av-fx">
+        <g mask="url(#${id}m)"><rect y="-10" width="${ssr ? 34 : 24}" height="120" fill="url(#${id}g)" transform="skewX(-20)">
+          <animate attributeName="x" values="-60;150;150" keyTimes="0;.3;1" dur="${ssr ? 2.6 : 4}s" repeatCount="indefinite"/></rect></g>
+        ${ssr ? html`${sparkle(84, 16, 11, 0.2)}${sparkle(13, 34, 8, 1.1)}${sparkle(86, 80, 9, 1.8)}` : sparkle(84, 16, 8, 0.6, 3.2)}
+      </g>
     </svg>`;
   }
   const id = 'av' + (++svgSeq);
