@@ -637,3 +637,14 @@ body.drop-big-open { overflow: hidden; }
   .game-card-go { grid-column: 1 / -1; justify-content: center; }
   .game-card-art { width: 60px; height: 60px; }
 }
+
+/* ===== ミニゲーム「単位キャッチ」（2026-12-28） ===== */
+.catch-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 8px 0; text-align: left; font-size: .85rem; font-weight: 700; }
+.catch-legend span { display: flex; align-items: center; gap: 6px; }
+.catch-legend .ci { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: .85rem; color: #fff; border: 2.5px solid; flex: none; }
+.catch-legend .ci.good { background: #7CD39A; border-color: #2E9E5B; }
+.catch-legend .ci.gold { background: #FFD24A; border-color: #D18A00; color: #7A4A00; }
+.catch-legend .ci.heart { background: #FFB3D1; border-color: #E0558E; }
+.catch-legend .ci.bad { background: #FF6B6B; border-color: #C43333; }
+.catch-page .drop-canvas { cursor: ew-resize; }
+@media (max-width: 360px) { .catch-legend { font-size: .75rem; gap: 4px 6px; } .catch-legend .ci { width: 22px; height: 22px; } }

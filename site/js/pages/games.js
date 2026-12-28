@@ -3,6 +3,11 @@ import { sb, html, mount, icon, showError } from '../lib.js';
 
 const GAMES = [
   {
+    id: 'catch', href: '#/catch', name: '単位キャッチ', unit: '点', art: 'img/drop/6.svg', color: '#3DBE78',
+    desc: '左右に動いて、落ちてくる「単位」をキャッチ。「落単」に3回当たるとおしまい。コンボで点が増える。',
+    tags: ['反射神経', 'コンボ'],
+  },
+  {
     id: 'flap', href: '#/flap', name: 'ペゼまるフライト', unit: '本', art: 'img/peze-gacha/lean.webp', color: '#6AA8FF',
     desc: 'タップで羽ばたいて、レポートの山のすき間をくぐる。1本くぐるごとに1pt。',
     tags: ['かんたん', '1回30秒'],

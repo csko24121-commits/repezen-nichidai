@@ -26,7 +26,7 @@ export async function render(app) {
         <a class="play-tile games" href="#/games">
           <span class="play-tile-art" aria-hidden="true">🎮</span>
           <span class="play-tile-text"><b>ゲーム</b><small>ミニゲームで遊んでポイント。週間ランキングも</small></span>
-          <span class="play-tile-tag">2種類</span>
+          <span class="play-tile-tag">3種類</span>
         </a>
         <a class="play-tile dress" href="#/dressup">
           <span class="play-tile-art" aria-hidden="true">${icon('user', 30)}</span>
