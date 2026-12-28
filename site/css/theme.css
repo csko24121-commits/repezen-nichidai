@@ -745,3 +745,18 @@ body.drop-big-open { overflow: hidden; }
 .egx-legend .e0 { background: #FFFDF4; } .egx-legend .e1 { background: #7EC8FF; } .egx-legend .e2 { background: #FFD84D; }
 .egx-legend .e3 { background: conic-gradient(#ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea, #ff5c8a); }
 @media (min-aspect-ratio: 1/1) { .egx-legend { bottom: 14px; padding: 6px 10px 8px; } }
+
+/* 卵ころがし：レアのときの帯・画面のふち */
+.egx-cut { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; pointer-events: none; }
+.egx-cut-band { display: flex; align-items: center; justify-content: center; gap: 10px; width: 140%; padding: 10px 0; transform: skewY(-7deg); opacity: 0;
+  border-top: 6px solid #fff; border-bottom: 6px solid #fff; background: linear-gradient(90deg, #B77400, #FFE680, #B77400); box-shadow: 0 0 40px rgba(255, 200, 40, .9); }
+.egx-cut.c3 .egx-cut-band { background: linear-gradient(90deg, #ff5c8a, #ffb238, #ffe14d, #3cb371, #3d8bfd, #9b7bea); box-shadow: 0 0 60px #fff; }
+.egx-cut-band img { width: clamp(72px, 22vw, 150px); height: auto; transform: skewY(7deg); filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .35)); }
+.egx-cut-text { transform: skewY(7deg); font-weight: 900; font-size: clamp(1.25rem, 6.2vw, 3.6rem); color: #fff; -webkit-text-stroke: 6px #3B2B57; paint-order: stroke fill; white-space: nowrap; }
+.egx-cut.on .egx-cut-band { animation: egx-cut 1.5s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes egx-cut { 0% { opacity: 0; transform: translateX(80%) skewY(-7deg); } 18% { opacity: 1; transform: translateX(0) skewY(-7deg); } 78% { opacity: 1; transform: translateX(-3%) skewY(-7deg); } 100% { opacity: 0; transform: translateX(-90%) skewY(-7deg); } }
+.egx-frame { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.egx-frame.f2 { box-shadow: inset 0 0 0 6px #FFD84D, inset 0 0 50px 12px rgba(255, 190, 40, .7); animation: egx-frame 1.2s ease-in-out infinite; }
+.egx-frame.f3 { box-shadow: inset 0 0 0 7px #fff, inset 0 0 70px 18px rgba(255, 120, 200, .65); animation: egx-frame 1s ease-in-out infinite, gfx-hue 2s linear infinite; }
+@keyframes egx-frame { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .egx-cut.on .egx-cut-band { animation: gfx-fade 1.5s both; transform: skewY(-7deg); } .egx-frame.f2, .egx-frame.f3 { animation: none; } }

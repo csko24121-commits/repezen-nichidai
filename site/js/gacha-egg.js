@@ -54,6 +54,8 @@ export function playEggFx(rarities) {
   el.setAttribute('aria-label', 'ガチャの演出');
   el.innerHTML = `
     <canvas class="egx-canvas"></canvas>
+    <div class="egx-frame" aria-hidden="true"></div>
+    <div class="egx-cut" aria-hidden="true"><div class="egx-cut-band"><img src="img/peze-gacha/peace.webp" alt=""><div class="egx-cut-text"></div></div></div>
     <div class="egx-meter" aria-hidden="true"><b>0.0</b><small>m</small></div>
     <div class="egx-say" aria-live="polite"></div>
     <div class="egx-open" aria-hidden="true"><div class="egx-open-text"></div><div class="egx-open-sub"></div></div>
@@ -140,6 +142,15 @@ export function playEggFx(rarities) {
   // ---------- 演出の進み ----------
   let phase = 'strain', pt = 0, camX = 0, shake = 0, flash = 0, flashColor = '#fff', aura = 0, laid = 0, done = false, raf = 0;
   let squash = 0, pezeX = 105, open = 0, parts = [], beams = 0;
+  let slow = 0, dark = 0, skyLv = 0, hinted = false;
+  // 画面のまん中を帯が横切る（レアの確定など）。そのあいだはスローモーション
+  const cutEl = $('.egx-cut');
+  const cutin = (text, cls) => {
+    cutEl.className = `egx-cut ${cls}`; $('.egx-cut-text').textContent = text;
+    void cutEl.offsetWidth; cutEl.classList.add('on');
+    if (!reduced) slow = 70;
+  };
+  const frameEl = $('.egx-frame');
   const auraLv = (() => {                                            // 力むときのオーラ（たまに先にヒント）
     const r = RANK[best];
     if (reduced) return 0;
@@ -148,7 +159,7 @@ export function playEggFx(rarities) {
     if (r === 1) return Math.random() < 0.3 ? 1 : 0;
     return 0;
   })();
-  const strainTime = (eggs.length > 1 ? 1.4 : 1.1) + auraLv * 0.35;
+  const strainTime = (eggs.length > 1 ? 1.4 : 1.1) + auraLv * 0.35 + (auraLv >= 2 ? 1.1 : 0);
   say(eggs.length > 1 ? 'うーん…いっぱい出そう…' : 'うーん…');
   snd(auraLv >= 2 ? 'heartbeat' : 'nyu', 0.6);
 
@@ -180,8 +191,9 @@ export function playEggFx(rarities) {
     flash = 0.7; flashColor = lv === 3 ? '#fff' : EGG[lv].fill; shake = lv * 4;
     burst(e.x, e.y - 10, lv === 3 ? null : EGG[lv].fill, 16 + lv * 8, 5);
     if (lv === 1) { snd('kiran1', 0.7); say('青い卵に！ R以上確定', 'blue'); }
-    if (lv === 2) { snd('shakin', 0.8); say('金の卵!! SR以上確定', 'gold'); }
-    if (lv === 3) { snd('levelup', 0.9); snd('kiran2', 0.7); say('虹の卵!!! SSR確定', 'rainbow'); }
+    if (lv === 2) { snd('shakin', 0.9); snd('baan', 0.6); cutin('金の卵!! SR以上確定', 'c2'); sayEl.classList.remove('on'); }
+    if (lv === 3) { snd('levelup', 0.9); snd('kiran2', 0.8); snd('cheer', 0.5); cutin('虹の卵!!! SSR確定', 'c3'); sayEl.classList.remove('on'); }
+    frameEl.className = `egx-frame f${lv}`;
   }
 
   function step() {
@@ -190,6 +202,13 @@ export function playEggFx(rarities) {
     if (phase === 'strain') {
       squash = Math.sin(pt * 30) * 0.03 + Math.min(1, pt / strainTime) * 0.12;
       aura = auraLv ? Math.min(1, pt / strainTime) : 0;
+      // SR・SSRのときの予告：暗くなって、オーラの帯が出る
+      if (!hinted && auraLv >= 2 && pt > strainTime * 0.45) {
+        hinted = true; dark = 1; shake = 10;
+        snd('pokyun', 0.9); if (auraLv === 3) snd('freeze', 0.7);
+        cutin(auraLv === 3 ? '虹のオーラ!!!' : '金のオーラ…!?', auraLv === 3 ? 'c3' : 'c2');
+        say('');
+      }
       if (pt >= strainTime) { phase = 'lay'; pt = 0; }
     } else if (phase === 'lay') {
       // 卵をポンッと産む（10連は続けて）
@@ -201,7 +220,7 @@ export function playEggFx(rarities) {
       }
       if (laid >= eggs.length) { phase = 'roll'; pt = 0; }
     }
-    if (phase !== 'strain') squash *= 0.85;
+    if (phase !== 'strain') { squash *= 0.85; dark = Math.max(0, dark - 0.03); }
 
     for (const e of eggs) {
       if (e.state === 'ramp') {
@@ -390,6 +409,22 @@ export function playEggFx(rarities) {
     const sky = c.createLinearGradient(0, 0, 0, canvas.height);
     sky.addColorStop(0, '#8FD3FF'); sky.addColorStop(0.6, '#DFF3FF'); sky.addColorStop(1, '#FFF6E5');
     c.fillStyle = sky; c.fillRect(0, 0, canvas.width, canvas.height);
+    // 金になったら夕焼け、虹になったら虹色の空
+    const lvNow = lead.lv;
+    skyLv += ((lvNow >= 2 ? lvNow - 1 : 0) - skyLv) * 0.03;
+    if (skyLv > 0.01) {
+      c.globalAlpha = Math.min(1, skyLv) * 0.75;
+      const gold = c.createLinearGradient(0, 0, 0, canvas.height * 0.7);
+      gold.addColorStop(0, '#FF9F3D'); gold.addColorStop(1, '#FFE9A8');
+      c.fillStyle = gold; c.fillRect(0, 0, canvas.width, canvas.height);
+      if (skyLv > 1) {
+        c.globalAlpha = Math.min(1, skyLv - 1) * 0.6;
+        const rb = c.createLinearGradient(0, 0, canvas.width, canvas.height * 0.6);
+        ['#ff5c8a', '#ffb238', '#ffe14d', '#3cb371', '#3d8bfd', '#9b7bea'].forEach((col, k) => rb.addColorStop(((k / 5) + pt * 0.15) % 1, col));
+        c.fillStyle = rb; c.fillRect(0, 0, canvas.width, canvas.height);
+      }
+      c.globalAlpha = 1;
+    }
     if (reduced) shake = 0;
     const sx = shake > 0.4 ? (Math.random() - 0.5) * shake * scale : 0;
     const sy = shake > 0.4 ? (Math.random() - 0.5) * shake * scale : 0;
@@ -474,6 +509,15 @@ export function playEggFx(rarities) {
       for (let k = 0; k < 6; k++) { const ly = GROUND - 60 - k * 40 + ((pt * 900 + k * 37) % 30); const lx = camX + ((k * 173 + pt * 1200) % viewW); c.beginPath(); c.moveTo(viewW + camX - lx, ly); c.lineTo(viewW + camX - lx + 60, ly); c.stroke(); }
     }
     c.restore();
+    if (dark > 0) {
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.min(1, dark) * 0.55; c.fillStyle = '#120a24'; c.fillRect(0, 0, canvas.width, canvas.height); c.globalAlpha = 1;
+      // ペゼまるだけは明るく見せる（オーラの光）
+      c.setTransform(scale, 0, 0, scale, 0, offY);
+      c.globalAlpha = Math.min(1, dark) * 0.5;
+      const g = c.createRadialGradient(pezeX - camX, 270, 10, pezeX - camX, 270, 170);
+      g.addColorStop(0, auraLv === 3 ? `hsla(${(pt * 300) % 360},95%,70%,1)` : '#FFE27A'); g.addColorStop(1, 'rgba(255,226,122,0)');
+      c.fillStyle = g; c.fillRect(pezeX - camX - 200, 80, 400, 400); c.globalAlpha = 1;
+    }
     if (flash > 0) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = Math.min(1, flash) * (reduced ? 0.3 : 0.75); c.fillStyle = flashColor; c.fillRect(0, 0, canvas.width, canvas.height); c.globalAlpha = 1; }
   }
 
@@ -482,7 +526,12 @@ export function playEggFx(rarities) {
     raf = requestAnimationFrame(loop);
     if (!last) last = ts;
     acc += Math.min(100, ts - last); last = ts;
-    while (acc >= 1000 / 60) { if (phase !== 'end') step(); acc -= 1000 / 60; }
+    while (acc >= 1000 / 60) {
+      if (slow > 0) slow--;
+      // スローモーション中は3回に1回だけ進める
+      if (phase !== 'end' && (slow <= 0 || slow % 3 === 0)) step();
+      acc -= 1000 / 60;
+    }
     draw();
   }
   raf = requestAnimationFrame(loop);
