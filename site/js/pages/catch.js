@@ -85,7 +85,7 @@ export async function render(app) {
               <span><i class="ci heart">♥</i>ライフ回復</span>
               <span><i class="ci bad">落</i>落単はさけて！</span>
             </div>
-            <p class="small">落単に3回当たるとおしまい。続けてキャッチするとコンボで点が増える！<br>スコア8ごとに1pt（1回15ptまで）・パソコンは ← → キーでも動けます</p>
+            <p class="small">落単に3回当たるとおしまい。続けてキャッチするとコンボで点が増える！<br>だんだん速くなり、横から飛んでくる落単も。⚠マークに注意！<br>スコア8ごとに1pt（1回15ptまで）・パソコンは ← → キーでも動けます</p>
             <button class="btn drop-start" type="button">スタート</button>
           </div>
         </div>
@@ -205,7 +205,8 @@ function createGame({ canvas, onOver }) {
   const ctx = canvas.getContext('2d');
   let mode = 'idle';
   let x = W / 2, targetX = W / 2, keyDir = 0, tilt = 0;
-  let items = [], parts = [], pops = [];
+  let items = [], parts = [], pops = [], warns = [];
+  let sideIn = 0, phase = 0;
   let score = 0, lives = MAX_LIVES, combo = 0, maxCombo = 0, caught = 0;
   let elapsed = 0, spawnIn = 0, shake = 0, redFlash = 0, goldFlash = 0, banner = null, t = 0, nextStep = 100;
   let raf = 0, last = 0, acc = 0;
@@ -229,8 +230,26 @@ function createGame({ canvas, onOver }) {
   document.addEventListener('visibilitychange', onVis);
   g.setKeys = (keys) => { keyDir = (keys.has('right') || keys.has('d') ? 1 : 0) - (keys.has('left') || keys.has('a') ? 1 : 0); };
 
-  const fallSpeed = () => Math.min(6.4, 2.3 + elapsed * 0.045);
-  const spawnGap = () => Math.max(20, 56 - elapsed * 0.5);   // フレーム数（60で1秒）
+  // むずかしさ：はじめから少し速く、どんどん速く・多くなる
+  const fallSpeed = () => Math.min(9, 3 + elapsed * 0.075);
+  const spawnGap = () => Math.max(13, 46 - elapsed * 0.75);   // フレーム数（60で1秒）
+  const SIDE_START = 10, WOBBLE_START = 22;                    // 横から飛んでくる落単・ゆれる落単が出はじめる秒数
+  const sideGap = () => Math.max(55, 230 - (elapsed - SIDE_START) * 3.2);
+
+  // 横から落単：⚠マークを出してから、プレイヤーのいる所めがけて放物線で飛んでくる
+  function warnSide() {
+    const fromLeft = Math.random() < 0.5;
+    warns.push({ fromLeft, y: 110 + Math.random() * 170, t: 0, dur: Math.max(32, 50 - (elapsed - SIDE_START) * 0.4) });
+  }
+  function throwSide(w) {
+    const r = TYPES.bad.r;
+    const sx = w.fromLeft ? -r : W + r, sy = w.y;
+    const tx = Math.max(30, Math.min(W - 30, x + (Math.random() - 0.5) * 50));   // 今いる所をねらう
+    const T = Math.max(42, 78 - (elapsed - SIDE_START) * 0.6);                    // 着くまでのフレーム数
+    const grav = 0.12;
+    items.push({ x: sx, y: sy, vx: (tx - sx) / T, vy: (BASKET_Y - sy - 0.5 * grav * T * T) / T, grav, type: 'bad', side: true, rot: 0, spin: (w.fromLeft ? 1 : -1) * 0.18 });
+    play('miss', 1.6, 0.35);
+  }
 
   function spawn() {
     const badP = 0.2 + Math.min(0.16, elapsed * 0.003);
@@ -241,7 +260,12 @@ function createGame({ canvas, onOver }) {
     else if (r < badP + 0.08 && lives < MAX_LIVES) type = 'heart';
     const T = TYPES[type];
     const sp = fallSpeed() * (0.85 + Math.random() * 0.3) * (type === 'gold' ? 1.15 : 1);
-    items.push({ x: T.r + 6 + Math.random() * (W - 2 * T.r - 12), y: -T.r, vy: sp, type, rot: (Math.random() - 0.5) * 0.2, spin: 0 });
+    const it = { x: T.r + 6 + Math.random() * (W - 2 * T.r - 12), y: -T.r, vy: sp, type, rot: (Math.random() - 0.5) * 0.2, spin: 0 };
+    // ゆれる落単：左右にふらふらしながら落ちてくる
+    if (type === 'bad' && elapsed > WOBBLE_START && Math.random() < Math.min(0.55, 0.25 + (elapsed - WOBBLE_START) * 0.01)) {
+      it.amp = 40 + Math.random() * 35; it.bx = Math.max(it.amp + T.r, Math.min(W - it.amp - T.r, it.x)); it.ph = Math.random() * 6.28; it.freq = 0.05 + Math.random() * 0.03;
+    }
+    items.push(it);
   }
 
   function burst(px, py, color, n, spd) {
@@ -307,8 +331,20 @@ function createGame({ canvas, onOver }) {
       x += (targetX - x) * 0.35;
       tilt = Math.max(-0.25, Math.min(0.25, (x - prev) * 0.04));
       if (--spawnIn <= 0) { spawn(); spawnIn = spawnGap() * (0.7 + Math.random() * 0.6); }
+      if (phase === 0 && elapsed >= SIDE_START) { phase = 1; banner = { text: '⚠ 横から落単が飛んでくる！', t: 0 }; sideIn = 40; }
+      if (phase === 1 && elapsed >= WOBBLE_START) { phase = 2; banner = { text: '落単がゆれはじめた…！', t: 0 }; }
+      if (phase >= 1 && --sideIn <= 0) {
+        warnSide();
+        if (elapsed > 40 && Math.random() < 0.35) warnSide();     // 後半は2つ同時のことも
+        sideIn = sideGap() * (0.75 + Math.random() * 0.5);
+      }
+      for (const w of warns) if (++w.t >= w.dur) { w.done = true; throwSide(w); }
+      warns = warns.filter((w) => !w.done);
       for (const it of items) {
-        it.y += it.vy; it.rot += it.spin;
+        if (it.side) { it.x += it.vx; it.vy += it.grav; it.y += it.vy; }
+        else if (it.amp) { it.y += it.vy; it.ph += it.freq; it.x = it.bx + Math.sin(it.ph) * it.amp; }
+        else it.y += it.vy;
+        it.rot += it.spin;
         const T = TYPES[it.type];
         if (!it.done && it.y + T.r >= BASKET_Y - 8 && it.y - T.r <= BASKET_Y + 12 && Math.abs(it.x - x) < BASKET_W / 2 + T.r * 0.4) {
           it.done = true; catchItem(it);
@@ -320,7 +356,7 @@ function createGame({ canvas, onOver }) {
           }
         }
       }
-      items = items.filter((it) => !it.done && it.y - 30 < H);
+      items = items.filter((it) => !it.done && it.y - 30 < H && it.x > -80 && it.x < W + 80);
     } else if (mode === 'idle') {
       x = W / 2 + Math.sin(t / 40) * 60; tilt = Math.cos(t / 40) * 0.08;
     }
@@ -352,6 +388,19 @@ function createGame({ canvas, onOver }) {
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.moveTo(-T.r * 0.75, -T.r * 0.75); ctx.lineTo(T.r * 0.75, T.r * 0.75); ctx.stroke();
     }
+    ctx.restore();
+  }
+
+  function drawWarn(w) {
+    const blink = Math.floor(w.t / 6) % 2 === 0;
+    const px = w.fromLeft ? 22 : W - 22;
+    ctx.save(); ctx.translate(px, w.y); ctx.scale(1 + (blink ? 0.12 : 0), 1 + (blink ? 0.12 : 0));
+    ctx.fillStyle = blink ? '#FF3B3B' : '#FFB020'; ctx.strokeStyle = '#3B2B57'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(0, -17); ctx.lineTo(16, 12); ctx.lineTo(-16, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '900 17px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', 0, 2);
+    // 飛んでくる向きの矢印
+    ctx.fillStyle = '#FF3B3B'; const d = w.fromLeft ? 1 : -1;
+    ctx.beginPath(); ctx.moveTo(d * 24, -6); ctx.lineTo(d * 34, 0); ctx.lineTo(d * 24, 6); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 
@@ -392,6 +441,7 @@ function createGame({ canvas, onOver }) {
     ctx.fillStyle = '#C9E7A2'; ctx.fillRect(-20, H - GROUND, W + 40, GROUND + 20);
     ctx.strokeStyle = '#3B2B57'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-20, H - GROUND); ctx.lineTo(W + 20, H - GROUND); ctx.stroke();
     for (const it of items) drawItem(it);
+    for (const w of warns) drawWarn(w);
     drawBasket();
     for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
@@ -442,7 +492,7 @@ function createGame({ canvas, onOver }) {
   raf = requestAnimationFrame(loop);
 
   g.start = () => {
-    items = []; parts = []; pops = []; banner = null;
+    items = []; parts = []; pops = []; warns = []; banner = null; sideIn = 0; phase = 0;
     score = 0; lives = MAX_LIVES; combo = 0; maxCombo = 0; caught = 0; elapsed = 0; spawnIn = 30; nextStep = 100;
     x = W / 2; targetX = W / 2;
     mode = 'play';
@@ -454,6 +504,6 @@ function createGame({ canvas, onOver }) {
     canvas.removeEventListener('pointerdown', onDown);
     document.removeEventListener('visibilitychange', onVis);
   };
-  g.debug = () => ({ mode, score, lives, combo, x, items: items.map((it) => ({ x: it.x, y: it.y, type: it.type })) });
+  g.debug = () => ({ mode, score, lives, combo, x, elapsed, warns: warns.length, items: items.map((it) => ({ x: it.x, y: it.y, type: it.type, side: !!it.side, wob: !!it.amp, vx: it.side ? it.vx : 0, vy: it.vy })) });
   return g;
 }
