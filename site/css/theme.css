@@ -328,6 +328,16 @@ a.home-x-tool { padding: 0; width: 36px; }
 .board-directory-status { margin: 12px 0; }
 .board-directory-more[hidden] { display: none; }
 .board-directory-more { min-height: 44px; }
+.board-kind-options, .board-course-fields { min-width: 0; border: 0; padding: 0; margin: 0; }
+.board-kind-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.board-kind-options legend { margin-bottom: 4px; font-size: .9rem; font-weight: 700; }
+.board-kind-options label {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+}
+.board-kind-options label:has(input:checked) { border-color: var(--sun); background: var(--sun-pale); color: var(--sun-deep); }
+.board-kind-options input { accent-color: var(--sun-deep); width: 16px; height: 16px; margin: 0; }
+.board-course-fields[hidden] { display: none; }
 @media (min-width: 1000px) {
   /* 右の欄が右下の＋ボタンにかぶらないように（低い画面では欄の中をスクロール） */
   .home-x-side { max-height: calc(100vh - var(--top-h) - 110px); overflow-y: auto; }

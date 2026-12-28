@@ -15,9 +15,13 @@
   <link rel="stylesheet" href="css/play.css">
   <link rel="stylesheet" href="css/douki.css">
   <link rel="stylesheet" href="css/desktop.css">
-  <link rel="stylesheet" href="css/theme.css">
+  <link rel="stylesheet" href="css/theme.css?v=board-kinds">
   <script type="importmap">
-    { "imports": { "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm" } }
+    { "imports": {
+      "@supabase/supabase-js": "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm",
+      "./js/pages/board.js": "./js/pages/board.js?v=board-kinds",
+      "./js/pages/boards.js": "./js/pages/boards.js?v=board-kinds"
+    } }
   </script>
 </head>
 <body>
