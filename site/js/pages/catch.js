@@ -4,7 +4,8 @@ import { sb, html, mount, icon, showError, refreshPoints } from '../lib.js';
 
 const W = 360, H = 540;
 const GROUND = 40;
-const BASKET_W = 76, BASKET_Y = H - GROUND - 30;
+const BASKET_SCALE = 0.78;                 // ペゼまるとかごの大きさ（1 = もとの大きさ）
+const BASKET_DRAW_W = 76, BASKET_W = Math.round(BASKET_DRAW_W * BASKET_SCALE), BASKET_Y = H - GROUND - 24;
 const MAX_LIVES = 3;
 const MEDALS = [[500, '💎', 'プラチナ'], [300, '🥇', '金'], [200, '🥈', '銀'], [100, '🥉', '銅']];
 const TYPES = {
@@ -405,7 +406,7 @@ function createGame({ canvas, onOver }) {
   }
 
   function drawBasket() {
-    ctx.save(); ctx.translate(x, BASKET_Y); ctx.rotate(tilt);
+    ctx.save(); ctx.translate(x, BASKET_Y); ctx.rotate(tilt); ctx.scale(BASKET_SCALE, BASKET_SCALE);
     // ペゼまる（かごの後ろから顔を出す）
     if (pezeImg.complete && pezeImg.naturalWidth) {
       const h = 64, w = h * pezeImg.naturalWidth / pezeImg.naturalHeight;
@@ -413,12 +414,12 @@ function createGame({ canvas, onOver }) {
     }
     // かご
     ctx.fillStyle = '#D89B5B'; ctx.strokeStyle = '#3B2B57'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(-BASKET_W / 2, -10); ctx.lineTo(BASKET_W / 2, -10); ctx.lineTo(BASKET_W / 2 - 9, 22); ctx.lineTo(-BASKET_W / 2 + 9, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-BASKET_DRAW_W / 2, -10); ctx.lineTo(BASKET_DRAW_W / 2, -10); ctx.lineTo(BASKET_DRAW_W / 2 - 9, 22); ctx.lineTo(-BASKET_DRAW_W / 2 + 9, 22); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#A86C33'; ctx.lineWidth = 2;
     for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 13, -9); ctx.lineTo(i * 11, 21); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(-BASKET_W / 2 + 4, 6); ctx.lineTo(BASKET_W / 2 - 4, 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-BASKET_DRAW_W / 2 + 4, 6); ctx.lineTo(BASKET_DRAW_W / 2 - 4, 6); ctx.stroke();
     ctx.fillStyle = '#F2C38F'; ctx.strokeStyle = '#3B2B57'; ctx.lineWidth = 2.5;
-    rr(-BASKET_W / 2 - 4, -14, BASKET_W + 8, 8, 4); ctx.fill(); ctx.stroke();
+    rr(-BASKET_DRAW_W / 2 - 4, -14, BASKET_DRAW_W + 8, 8, 4); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
 
