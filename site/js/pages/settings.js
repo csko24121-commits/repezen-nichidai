@@ -6,7 +6,7 @@ import { profileForm, wireProfileForm, saveProfileForm } from './onboarding.js';
 
 const sections = [
   { path: 'profile', label: 'プロフィール', detail: 'ニックネーム・学部・学科・学年', glyph: 'user', render: renderProfile },
-  { path: 'privacy', label: 'プライバシーと安全', detail: '足あと・ブロックしたアカウント', glyph: 'shield', render: renderPrivacy },
+  { path: 'privacy', label: 'プライバシーと安全', detail: 'ブロックしたアカウント', glyph: 'shield', render: renderPrivacy },
   { path: 'feedback', label: '運営に意見を届ける', detail: '要望・不具合・感想', glyph: 'chat', render: renderFeedback },
   { path: 'account', label: 'アカウント管理', detail: 'ログアウト・退会', glyph: 'note', render: renderAccount },
 ];
@@ -101,29 +101,9 @@ async function renderProfile(content, me) {
 async function renderPrivacy(content, me) {
   mount(content, html`
     <section class="settings-block">
-      <h3>足あと</h3>
-      <label class="settings-switch">
-        <span>人のプロフィールを見たときに足あとを残す</span>
-        <input type="checkbox" role="switch" id="settings-footprint" ${me.leave_footprints !== false ? 'checked' : ''}>
-      </label>
-    </section>
-    <section class="settings-block">
       <h3>ブロックしたアカウント</h3>
       <div id="settings-blocked"></div>
     </section>`);
-  const toggle = content.querySelector('#settings-footprint');
-  toggle.onchange = () => busy(toggle, async () => {
-    const leave = toggle.checked;
-    try {
-      const { error } = await sb.rpc('set_footprint_pref', { p_leave: leave });
-      if (error) throw error;
-      if (state.me?.id === me.id) state.me.leave_footprints = leave;
-      toast(leave ? '足あとを残す設定にしました' : '足あとを残さない設定にしました');
-    } catch (error) {
-      toggle.checked = !leave;
-      showError(error);
-    }
-  });
   await loadBlocked(content.querySelector('#settings-blocked'), me.id);
 }
 

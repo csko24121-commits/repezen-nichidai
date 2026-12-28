@@ -1,4 +1,4 @@
-// プロフィールと伝言板。見に来ると足あとが残る
+// プロフィールと伝言板
 import { sb, state, html, mount, icon, avatarSVG, nameClass, xpBar, levelOf, titleFor, getProfiles, forgetProfile,
   showError, busy, reportDialog, confirmBox, toast, timeAgo, userChip, multiline } from '../lib.js';
 import { mountFriendActions } from '../friends.js';
@@ -6,8 +6,6 @@ import { mountFriendActions } from '../friends.js';
 export async function render(app, uid) {
   const me = state.me;
   const isMe = uid === me.id;
-  if (!isMe) sb.rpc('visit_profile', { p_user: uid }).then(() => {}, () => {});   // 足あと（失敗しても表示は続ける）
-
   forgetProfile(uid);
   const p = (await getProfiles([uid]))[uid];
   if (!p || p.nickname === '退会したユーザー') {

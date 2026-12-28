@@ -1,8 +1,8 @@
 // マイページ（ツイッターのプロフィール画面に近い形）
-// 上：カバー・アイコン・名前・学部など・フレンド数／足あと／ポイント
+// 上：カバー・アイコン・名前・学部など・フレンド数／ポイント
 // 下：タブ（投稿・返信・写真・いいね）。設定は左のメニュー（スマホは右上の歯車）に分けた
-import { sb, state, html, mount, icon, avatarSVG, nameClass, getProfiles, timeAgo, facultyName, departmentName,
-  xpBar, userChip, openSheet, showError, multiline } from '../lib.js';
+import { sb, state, html, mount, icon, avatarSVG, nameClass, timeAgo, facultyName, departmentName,
+  xpBar, openSheet, showError, multiline } from '../lib.js';
 import { destroyFriendPanel, renderFriendPanel } from '../friends.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 
@@ -31,12 +31,10 @@ export async function render(app, section) {
   }
 
   const me = state.me;
-  const [postsRes, friendsRes, fpRes] = await Promise.all([
+  const [postsRes, friendsRes] = await Promise.all([
     sb.from('threads').select('id', { count: 'exact', head: true }).eq('author_id', me.id),
     sb.from('friendships').select('user_low', { count: 'exact', head: true }),
-    sb.rpc('my_footprints'),
   ]);
-  const footprints = fpRes.data || [];
   const sub = [facultyName(me.faculty_id), departmentName(me.department_id), me.grade ? me.grade + '年' : ''].filter(Boolean).join(' ');
   const since = me.created_at ? new Date(me.created_at) : null;
 
@@ -66,7 +64,6 @@ export async function render(app, section) {
         <div class="xme-xp">${xpBar(me.xp)}</div>
         <div class="xme-stats">
           <a href="#/me/friends"><b>${friendsRes.count ?? 0}</b> フレンド</a>
-          <button type="button" data-xme="foot"><b>${footprints.length}</b> 足あと</button>
           <a href="#/play"><b>${me.points}</b> pt</a>
           <button type="button" data-xme="points">ポイントの履歴</button>
         </div>
@@ -92,7 +89,6 @@ export async function render(app, section) {
       return;
     }
     const x = e.target.closest('[data-xme]');
-    if (x?.dataset.xme === 'foot') showFootprints(footprints).catch(showError);
     if (x?.dataset.xme === 'points') showPoints().catch(showError);
   });
   drawFeed(root);
@@ -138,20 +134,6 @@ async function drawFeed(root) {
 }
 
 const clip = (text, n) => (text.length > n ? text.slice(0, n) + '…' : text);
-
-async function showFootprints(footprints) {
-  const visitors = await getProfiles(footprints.map((f) => f.id));
-  closeSheet?.();
-  closeSheet = openSheet(html`
-    <h3>足あと（最近30日・${footprints.length}人）</h3>
-    <div class="list compact">
-      ${footprints.map((f) => html`<div class="friend-row">${userChip(visitors[f.id], { sub: true })}<span class="muted small">${timeAgo(f.visited_at)}</span></div>`)}
-      ${footprints.length ? '' : html`<p class="muted small">まだだれも来ていません</p>`}
-    </div>
-    <a class="settings-inline-link" href="#/settings/privacy">足あとの設定</a>`, (body, close) => {
-    body.querySelector('.settings-inline-link').addEventListener('click', () => close());
-  });
-}
 
 async function showPoints() {
   const { data, error } = await sb.from('point_events').select('*').order('created_at', { ascending: false }).limit(30);
