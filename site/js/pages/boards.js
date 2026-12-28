@@ -3,7 +3,7 @@ import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
 import { createCourse, boardIdForCourse } from './courses.js';
 
 const PAGE_SIZE = 30;
-const KIND_LABELS = { all: '全体', faculty: '学部', department: '学科', course: '授業', circle: 'サークル' };
+const KIND_LABELS = { course: '授業', circle: 'サークル' };
 
 export function boardDirectoryPath(value) {
   const q = normalizeTalkSearch(value);
@@ -58,19 +58,15 @@ export async function render(app) {
     const start = rows.length;
     status.textContent = '掲示板を読み込み中…';
     try {
-      // boards の閲覧ルールが、一覧と検索にも適用される。
-      let request = sb.from('boards').select('id,kind,name').order('name').order('id').range(start, start + PAGE_SIZE);
-      // 管理者にも通常の掲示板一覧では所属学部の掲示板だけを表示する。
-      if (state.me.is_admin) {
-        const facultyId = state.me.faculty_id;
-        request = facultyId ? request.or(`kind.neq.faculty,faculty_id.eq.${facultyId}`) : request.neq('kind', 'faculty');
-      }
+      // 全体・学部・学科の既定掲示板はホームのタブから開く。
+      const request = sb.from('boards').select('id,kind,name')
+        .in('kind', Object.keys(KIND_LABELS)).order('name').order('id').range(start, start + PAGE_SIZE);
       const { data, error } = await applyTalkSearch(request, query, ['name']);
       if (location.hash !== path || !list.isConnected) return;
       if (error) throw error;
       rows.push(...data.slice(0, PAGE_SIZE));
       mount(list, rows.map((board) => html`
-        <li><a class="board-directory-row" href="${board.kind === 'all' ? '#/' : '#/b/' + board.id}">
+        <li><a class="board-directory-row" href="#/b/${board.id}">
           <span class="board-directory-name">${board.name}</span>
           <span class="muted small">${KIND_LABELS[board.kind] || ''}</span>
           ${icon('back', 16)}
