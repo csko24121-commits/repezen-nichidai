@@ -760,3 +760,7 @@ body.drop-big-open { overflow: hidden; }
 .egx-frame.f3 { box-shadow: inset 0 0 0 7px #fff, inset 0 0 70px 18px rgba(255, 120, 200, .65); animation: egx-frame 1s ease-in-out infinite, gfx-hue 2s linear infinite; }
 @keyframes egx-frame { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .egx-cut.on .egx-cut-band { animation: gfx-fade 1.5s both; transform: skewY(-7deg); } .egx-frame.f2, .egx-frame.f3 { animation: none; } }
+
+/* SSRは鳥が卵をてっぺんに置くので、大当たり表示は下めに */
+.egx-open.op-SSR { top: 40%; }
+.egx-meter { transition: opacity .3s; } .egx-meter.hide { opacity: 0; }

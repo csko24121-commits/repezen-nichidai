@@ -142,7 +142,14 @@ export function playEggFx(rarities) {
   // ---------- 演出の進み ----------
   let phase = 'strain', pt = 0, camX = 0, shake = 0, flash = 0, flashColor = '#fff', aura = 0, laid = 0, done = false, raf = 0;
   let squash = 0, pezeX = 105, open = 0, parts = [], beams = 0;
-  let slow = 0, dark = 0, skyLv = 0, hinted = false;
+  let slow = 0, dark = 0, skyLv = 0, hinted = false, bird = null, podium = null;
+  const showOpen = () => {
+    $('.egx-open').className = `egx-open op-${best}`;
+    $('.egx-open-text').textContent = OPEN_TEXT[best];
+    $('.egx-open-sub').textContent = eggs.length > 1 ? `10連の中でいちばん：${OPEN_SUB[best]}` : OPEN_SUB[best];
+    $('.egx-open').classList.add('on');
+    sayEl.classList.remove('on');
+  };
   // 画面のまん中を帯が横切る（レアの確定など）。そのあいだはスローモーション
   const cutEl = $('.egx-cut');
   const cutin = (text, cls) => {
@@ -269,25 +276,60 @@ export function playEggFx(rarities) {
         else if (r === 2) snd('donpafu', 0.8);
         else if (r === 1) snd('chirin', 0.7);
         else snd('nyu', 0.6);
-        $('.egx-open').className = `egx-open op-${best}`;
-        $('.egx-open-text').textContent = OPEN_TEXT[best];
-        $('.egx-open-sub').textContent = eggs.length > 1 ? `10連の中でいちばん：${OPEN_SUB[best]}` : OPEN_SUB[best];
-        $('.egx-open').classList.add('on');
-        sayEl.classList.remove('on');
+        if (r === 3 && !reduced) say('…!? 鳥が飛んできた！', 'big');    // SSRは鳥が卵をてっぺんへ運んでから大当たり表示
+        else showOpen();
       }
     }
     if (phase === 'open') {
       open = Math.min(1, open + dt * 2.2); beams += dt;
       if (RANK[best] >= 2 && Math.random() < 0.4) burst(lead.x + rnd(-200, 200), lead.y - rnd(100, 300), RANK[best] === 3 ? null : '#FFE27A', 2, 2);
-      if (pt > (RANK[best] >= 2 ? 2.4 : 1.5)) { phase = 'end'; finish(); }
+      if (RANK[best] === 3 && !reduced && pt > 1.2) {
+        phase = 'bird'; pt = 0;
+        const topY = -offY / scale;
+        bird = { x: camX + viewW + 90, y: topY + 60, flap: 0, holding: false };
+        podium = { x: camX + viewW / 2, y: topY + 175, show: 0 };
+        snd('pyun', 0.8);
+        $('.egx-meter').classList.add('hide');
+      } else if (pt > (RANK[best] >= 2 ? 2.4 : 1.5)) { phase = 'end'; finish(); }
+    }
+    if (phase === 'bird') {
+      // 鳥が飛んできて、卵をつかみ、画面のいちばん上の台に置く
+      bird.flap += dt * 18;
+      const ease = (k) => 1 - (1 - k) ** 3;
+      const ex = lead.x, ey = EGG_Y;
+      if (pt < 1.1) {                                   // 卵のところへ
+        const k = ease(pt / 1.1);
+        bird.x = bird.x0 ?? (bird.x0 = bird.x); bird.y0 ??= bird.y;
+        bird.x = bird.x0 + (ex + 6 - bird.x0) * k; bird.y = bird.y0 + (ey - 62 - bird.y0) * k - Math.sin(k * Math.PI) * 60;
+      } else if (pt < 1.45) {                           // つかむ
+        if (!bird.holding) { bird.holding = true; snd('tap', 0.8); shake = 4; bird.sx = bird.x; bird.sy = bird.y; }
+        bird.y = bird.sy - Math.sin((pt - 1.1) / 0.35 * Math.PI) * 6;
+      } else if (pt < 2.9) {                            // 上へ運ぶ
+        if (!podium.show) { podium.show = 0.01; snd('levelup', 0.7); }
+        const k = ease((pt - 1.45) / 1.45);
+        bird.x = bird.sx + (podium.x + 6 - bird.sx) * k; bird.y = bird.sy + (podium.y - 62 - bird.sy) * k;
+      } else if (!bird.placed) {                        // てっぺんに置く！
+        bird.placed = true; bird.holding = false; bird.lx = bird.x; bird.ly = bird.y; bird.t0 = pt;
+        lead.x = podium.x; lead.y = podium.y - 25 * ES;
+        flash = 1; flashColor = '#fff'; shake = 16; snd('fanfare', 0.9); setTimeout(() => snd('cheer', 0.7), 350);
+        burst(podium.x, podium.y - 30, null, 90, 9);
+        showOpen();
+      } else {                                          // 鳥は飛んでいく
+        const k = (pt - bird.t0) / 1.4;
+        bird.x = bird.lx - k * viewW * 0.8; bird.y = bird.ly - k * 160;
+        if (Math.random() < 0.5) burst(podium.x + rnd(-60, 60), podium.y - rnd(20, 120), null, 2, 2);
+        if (pt - bird.t0 > 2.6) { phase = 'end'; finish(); }
+      }
+      if (bird.holding) { lead.x = bird.x - 6; lead.y = bird.y + 58; lead.rot = Math.sin(pt * 6) * 0.1; }
+      if (podium.show) podium.show = Math.min(1, podium.show + dt * 2.5);
     }
     // カメラ：いちばん遠くまで行く卵を追う
-    const want = phase === 'strain' || (phase === 'lay' && laid < 2) ? 0 : Math.max(0, lead.x - viewW * 0.42);
+    const want = phase === 'bird' ? camX : phase === 'strain' || (phase === 'lay' && laid < 2) ? 0 : Math.max(0, lead.x - viewW * 0.42);
     camX += (want - camX) * 0.12;
     for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += 0.18; p.life -= 0.018; }
     parts = parts.filter((p) => p.life > 0);
     shake *= 0.88; flash = Math.max(0, flash - 0.04);
-    meter.textContent = Math.max(0, (lead.x - START_X) / M).toFixed(1);
+    if (phase !== 'bird') meter.textContent = Math.max(0, (lead.x - START_X) / M).toFixed(1);
   }
 
   // 階段（坂）の高さ
@@ -302,7 +344,7 @@ export function playEggFx(rarities) {
     const lv = e.lv;
     ctx.save();
     ctx.translate(e.x, e.y + e.hop);
-    if (e === lead && (phase === 'open')) {
+    if (e === lead && phase === 'open') {
       // 割れて光の柱
       const r = RANK[best];
       const col = r === 3 ? `hsl(${(beams * 200) % 360},95%,70%)` : EGG[lead.lv].fill;
@@ -315,7 +357,8 @@ export function playEggFx(rarities) {
     ctx.rotate(e.rot);
     const sq = e.hop < -2 ? 0.94 : 1;
     ctx.scale(1 / sq, sq);
-    const top = e === lead && phase === 'open' ? -open * 60 : 0;
+    const opened = e === lead && (phase === 'open' || phase === 'bird' || (phase === 'end' && open > 0));
+    const top = opened ? -open * (phase === 'open' ? 60 : 16) : 0;
     // 卵の形
     const egg = (cut) => {
       ctx.beginPath();
@@ -347,7 +390,7 @@ export function playEggFx(rarities) {
       ctx.restore();
     };
     ctx.shadowBlur = 0;
-    if (e === lead && phase === 'open') { drawHalf(true); drawHalf(false); }
+    if (opened) { drawHalf(true); drawHalf(false); }
     else {
       egg(false); ctx.fillStyle = fill; ctx.fill();
       ctx.save(); egg(true);
@@ -362,6 +405,51 @@ export function playEggFx(rarities) {
       }
     }
     ctx.restore();
+  }
+
+  // てっぺんの台（雲の上の金の台と王冠）
+  function drawPodium() {
+    const c = ctx, k = podium.show;
+    c.save(); c.translate(podium.x, podium.y); c.scale(k, k);
+    c.globalAlpha = 0.5; c.fillStyle = '#FFF6C2';
+    c.beginPath(); for (let a = 0; a < 12; a++) { const r = a % 2 ? 60 : 150, ang = a / 12 * Math.PI * 2 + pt; c.lineTo(Math.cos(ang) * r, Math.sin(ang) * r - 20); } c.closePath(); c.fill();
+    c.globalAlpha = 1;
+    c.fillStyle = '#fff';
+    [[-46, 18, 22], [-20, 22, 26], [12, 22, 26], [42, 18, 22]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); });
+    const g = c.createLinearGradient(0, -6, 0, 20); g.addColorStop(0, '#FFE680'); g.addColorStop(1, '#D18A00');
+    c.fillStyle = g; c.strokeStyle = '#3B2B57'; c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(-40, 0); c.lineTo(40, 0); c.lineTo(32, 18); c.lineTo(-32, 18); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#3B2B57'; c.font = '900 11px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('てっぺん', 0, 9);
+    c.restore();
+  }
+
+  // 鳥（まるい白い鳥。オリジナル）
+  function drawBird() {
+    const c = ctx, f = Math.sin(bird.flap);
+    const facing = 1;   // くちばしは左向き（右から飛んできて、左へ去る）
+    c.save(); c.translate(bird.x, bird.y); c.scale(facing * 1.3, 1.3);
+    // 足（つかんでいるときは下にのびる）
+    c.strokeStyle = '#F08A24'; c.lineWidth = 3; c.lineCap = 'round';
+    const leg = bird.holding ? 22 : 10;
+    c.beginPath(); c.moveTo(-5, 14); c.lineTo(-6, 14 + leg); c.moveTo(5, 14); c.lineTo(6, 14 + leg); c.stroke();
+    // うしろの羽
+    c.fillStyle = '#DCE6F5'; c.strokeStyle = '#3B2B57'; c.lineWidth = 2.5;
+    c.beginPath(); c.ellipse(10, -6, 24, 10, -0.6 - f * 0.7, 0, Math.PI * 2); c.fill(); c.stroke();
+    // からだ
+    c.fillStyle = '#fff';
+    c.beginPath(); c.ellipse(0, 0, 22, 18, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    // しっぽ
+    c.beginPath(); c.moveTo(20, -2); c.lineTo(34, -10); c.lineTo(30, 4); c.closePath(); c.fill(); c.stroke();
+    // くちばし・目・ほっぺ
+    c.fillStyle = '#FFB23F'; c.beginPath(); c.moveTo(-21, -2); c.lineTo(-32, 2); c.lineTo(-21, 7); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#3B2B57'; c.beginPath(); c.arc(-10, -5, 3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,140,170,.7)'; c.beginPath(); c.arc(-8, 5, 4, 0, Math.PI * 2); c.fill();
+    // 前の羽
+    c.fillStyle = '#EAF1FB';
+    c.beginPath(); c.ellipse(4, -10, 22, 9, -0.9 - f * 0.9, 0, Math.PI * 2); c.fill(); c.stroke();
+    // 王冠
+    c.fillStyle = '#FFD84D'; c.beginPath(); c.moveTo(-10, -16); c.lineTo(-8, -26); c.lineTo(-3, -19); c.lineTo(1, -28); c.lineTo(4, -19); c.lineTo(9, -25); c.lineTo(8, -16); c.closePath(); c.fill(); c.stroke();
+    c.restore();
   }
 
   function drawBuilding(b, baseY) {
@@ -499,7 +587,9 @@ export function playEggFx(rarities) {
     for (const e of eggs) for (const t of e.trail) { c.globalAlpha = t.life * 0.8; c.fillStyle = e.lv === 3 ? `hsl(${(t.x * 2) % 360},90%,70%)` : '#FFE27A'; c.beginPath(); c.arc(t.x, t.y, 4 * t.life, 0, Math.PI * 2); c.fill(); }
     c.globalAlpha = 1;
     for (const e of eggs) if (e !== lead && e.state !== 'wait') drawEgg(e);
+    if (podium && podium.show) drawPodium();
     if (lead.state !== 'wait') drawEgg(lead);
+    if (bird) drawBird();
     // 粒
     for (const p of parts) { c.globalAlpha = Math.max(0, p.life); c.fillStyle = p.color; c.beginPath(); c.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); c.fill(); }
     c.globalAlpha = 1;
