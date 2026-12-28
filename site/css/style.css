@@ -297,8 +297,6 @@ details[open] > summary { margin-bottom: 12px; }
 @media (prefers-reduced-motion: reduce) { .ns_rainbow, .hero-logo { animation: none; } }
 
 /* ---------- 授業 ---------- */
-.course-row { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 12px 14px; background: #fff; border: 1px solid #F6ECDF; border-radius: 14px; box-shadow: var(--shadow); cursor: pointer; }
-.course-row:hover { background: var(--sun-pale); }
 .create-course { margin-top: 14px; }
 
 /* ---------- 時間割 ---------- */

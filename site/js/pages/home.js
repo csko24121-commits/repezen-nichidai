@@ -1,9 +1,7 @@
 // ホーム：Twitterのように投稿が並ぶ。
-// 上の小さなタブ（全体・学部・学科）と、右（スマホは右上）の「最近見た掲示板」「授業の掲示板をさがす」で、
-// このページのまま表示する掲示板を切り替える
-import { sb, state, html, mount, icon, myPostableBoards, allBoard, askSheet, showError, busy, toast, recentBoards, rememberBoard, pinnedBoards, togglePin } from '../lib.js';
-import { currentTerm } from './timetable.js';
-import { searchCourses, boardIdForCourse, createCourse } from './courses.js';
+// 上のタブ（全体・学部・学科）と最近見た掲示板で、表示する掲示板を切り替える。
+import { html, mount, icon, go, myPostableBoards, allBoard, askSheet, showError, busy, toast, recentBoards, rememberBoard, pinnedBoards, togglePin } from '../lib.js';
+import { boardDirectoryPath } from './boards.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 
 const CAMPUS_TOPIC = {
@@ -14,13 +12,23 @@ const CAMPUS_TOPIC = {
 let current = null;    // いま表示している掲示板 { id, name }。null は「全体」
 let tabs = [];         // [{ key, label, title, board }] 全体・学部・学科
 let closeSheet = null;
-let searchTimer = null;
 
 export function destroy() {
   closeSheet?.();
   closeSheet = null;
-  clearTimeout(searchTimer);
   destroyTimeline();
+}
+
+function boardMenu() {
+  return html`
+    <a class="home-x-item home-x-directory" href="#/boards">${icon('note', 16)} 掲示板一覧</a>
+    <form class="home-x-board-search" role="search" aria-label="掲示板検索" data-home-board-search>
+      <input class="home-x-q" type="search" name="query" placeholder="キーワード"
+        aria-label="掲示板をキーワードで検索" maxlength="100" enterkeyhint="search">
+      <button class="btn ghost" type="submit" aria-label="掲示板を検索">${icon('search', 16)}</button>
+    </form>
+    <h3 class="home-x-h">最近見た掲示板</h3>
+    <div class="home-x-list" data-home-recent></div>`;
 }
 
 export async function render(app) {
@@ -41,7 +49,7 @@ export async function render(app) {
           <a class="home-x-tool home-x-only-narrow" href="#/questions" aria-label="投稿を検索">${icon('search', 18)}</a>
           <details class="home-x-boards home-x-only-narrow" data-home-menu>
             <summary class="home-x-tool">掲示板</summary>
-            <div class="home-x-panel" data-home-boards></div>
+            <div class="home-x-panel">${boardMenu()}</div>
           </details>
         </div>
         <section class="home-topic" aria-labelledby="campus-topic" data-home-topic ${current ? 'hidden' : ''}>
@@ -58,7 +66,7 @@ export async function render(app) {
       </div>
       <aside class="home-x-side" aria-label="掲示板と検索">
         <a class="home-x-search" href="#/questions">${icon('search', 16)}<span>投稿を検索</span></a>
-        <section class="home-x-card" data-home-boards></section>
+        <section class="home-x-card">${boardMenu()}</section>
       </aside>
       <button class="btn home-compose" id="home-compose" type="button" aria-label="投稿する">
         ${icon('plus', 26)}
@@ -80,7 +88,7 @@ export async function render(app) {
     title: `【${CAMPUS_TOPIC.tag}】`, body: 'キャンパス：\nおすすめ：',
   });
 
-  // タブ・最近見た掲示板・検索結果のクリック（ページは移動しない）
+  // タブ・最近見た掲示板を切り替える。
   const root = app.querySelector('.home-x');
   root.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab]');
@@ -93,51 +101,21 @@ export async function render(app) {
       return;
     }
     const b = e.target.closest('[data-board]');
-    if (b) { e.preventDefault(); select(app, { id: Number(b.dataset.board), name: b.dataset.name }, true); return; }
-    const c = e.target.closest('[data-course]');
-    if (c) { e.preventDefault(); openCourse(app, c); return; }
-    const add = e.target.closest('[data-add-course]');
-    if (add) {
-      // 授業の追加フォームを、この場で開く（ページは移動しない）
-      const box = add.closest('[data-home-boards]');
-      const form = box.querySelector('[data-course-form]');
-      form.hidden = !form.hidden;
-      if (!form.hidden) {
-        const q = box.querySelector('[data-course-q]').value.trim();
-        if (q && !form.elements.name.value) form.elements.name.value = q;
-        form.elements.name.focus();
-      }
+    if (b) {
+      const board = { id: Number(b.dataset.board), name: b.dataset.name };
+      rememberBoard(board);
+      select(app, board);
     }
   });
   root.addEventListener('submit', (e) => {
-    const form = e.target.closest('[data-course-form]');
+    const form = e.target.closest('[data-home-board-search]');
     if (!form) return;
     e.preventDefault();
-    busy(form.querySelector('[type=submit]'), async () => {
-      try {
-        const name = form.elements.name.value.trim();
-        const teacher = form.elements.teacher.value.trim();
-        const facultyId = Number(form.elements.faculty.value) || null;
-        const courseId = await createCourse({ name, teacher, faculty_id: facultyId });
-        const id = await boardIdForCourse(courseId);
-        if (!id) throw new Error('この授業の掲示板が見つかりませんでした');
-        toast('授業を追加しました');
-        await select(app, { id, name: name + (teacher ? `（${teacher}）` : '') }, true);
-      } catch (err) { showError(err); }
-    });
+    go(boardDirectoryPath(form.elements.query.value));
   });
-  root.addEventListener('input', (e) => {
-    if (!e.target.matches('[data-course-q]')) return;
-    clearTimeout(searchTimer);
-    const input = e.target;
-    searchTimer = setTimeout(() => showCourseResults(input), 300);
-  });
-  const menu = app.querySelector('[data-home-menu]');
-  menu.ontoggle = () => { if (menu.open) drawSide(app); };
 
   drawTabs(app);
   drawSide(app);
-  focusCourseSearch(app);
   await Promise.all([showTimeline(app), loadTabs(app)]);
 }
 
@@ -157,9 +135,8 @@ async function loadTabs(app) {
 
 const tabIds = () => tabs.filter((t) => t.board).map((t) => t.board.id);
 
-async function select(app, board, remember = false) {
+async function select(app, board) {
   current = board;
-  if (board && remember && !tabIds().includes(board.id)) rememberBoard(board);
   const menu = app.querySelector('[data-home-menu]');
   if (menu) menu.open = false;
   window.scrollTo(0, 0);
@@ -189,17 +166,6 @@ async function showTimeline(app) {
   await renderTimeline(box, '', current ? { boardId: current.id } : {});
 }
 
-// 「授業の掲示板をさがす」から来たときは、検索欄にカーソルを置く（スマホは掲示板ボタンを開く）
-function focusCourseSearch(app) {
-  let want = false;
-  try { want = sessionStorage.getItem('homeCourseSearch') === '1'; sessionStorage.removeItem('homeCourseSearch'); } catch { /* 何もしない */ }
-  if (!want) return;
-  const side = app.querySelector('.home-x-side');
-  if (side && getComputedStyle(side).display !== 'none') { side.querySelector('[data-course-q]')?.focus(); return; }
-  const menu = app.querySelector('[data-home-menu]');
-  if (menu) { menu.open = true; setTimeout(() => menu.querySelector('[data-course-q]')?.focus(), 50); }
-}
-
 function drawSide(app) {
   const hide = new Set(tabIds());
   const pins = pinnedBoards().filter((r) => !hide.has(r.id));
@@ -213,63 +179,7 @@ function drawSide(app) {
       <button type="button" class="home-x-pin ${on ? 'on' : ''}" data-pin="${b.id}" data-name="${b.name}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${on ? 'ピン止めをはずす' : 'ピン止めする'}" title="${on ? 'ピン止めをはずす' : 'いちばん上にピン止め'}">📌</button>
     </div>`;
   };
-  app.querySelectorAll('[data-home-boards]').forEach((box) => {
-    const prev = box.querySelector('[data-course-q]')?.value || '';
-    mount(box, html`
-      <h3 class="home-x-h">最近見た掲示板</h3>
-      <div class="home-x-list">${recent.length ? recent.map(item) : html`<p class="muted small home-x-empty">まだありません</p>`}</div>
-      <h3 class="home-x-h">授業の掲示板をさがす</h3>
-      <input class="home-x-q" type="search" data-course-q placeholder="授業名・先生" aria-label="授業の掲示板をさがす" maxlength="40" value="${prev}">
-      <div class="home-x-list" data-course-results></div>
-      <button type="button" class="home-x-more linklike" data-add-course>見つからないときは授業を追加</button>
-      <form class="home-x-form" data-course-form hidden>
-        <input name="name" maxlength="60" required placeholder="授業名" aria-label="授業名">
-        <input name="teacher" maxlength="30" placeholder="先生（任意）" aria-label="先生（任意）">
-        <select name="faculty" aria-label="開講学部">
-          <option value="">全学共通・不明</option>
-          ${state.faculties.map((f) => html`<option value="${f.id}" ${f.id === state.me?.faculty_id ? 'selected' : ''}>${f.name}</option>`)}
-        </select>
-        <button class="btn small" type="submit">追加して開く</button>
-      </form>`);
-    const input = box.querySelector('[data-course-q]');
-    if (prev) showCourseResults(input);
+  app.querySelectorAll('[data-home-recent]').forEach((box) => {
+    mount(box, recent.length ? recent.map(item) : html`<p class="muted small home-x-empty">まだありません</p>`);
   });
-}
-
-async function showCourseResults(input) {
-  const out = input.parentElement.querySelector('[data-course-results]');
-  const text = input.value.trim();
-  if (!text) { mount(out, ''); return; }
-  mount(out, html`<p class="muted small home-x-empty" role="status">さがしています…</p>`);
-  try {
-    const list = (await searchCourses(text)).slice(0, 8);
-    if (!out.isConnected || input.value.trim() !== text) return;
-    mount(out, list.length
-      ? list.map((c) => {
-        const name = c.name + (c.teacher ? `（${c.teacher}）` : '');
-        return html`<button type="button" class="home-x-item" data-course="${c.id}" data-name="${name}">${c.name}<span class="muted small">${c.teacher ? ' ' + c.teacher : ''}</span></button>`;
-      })
-      : html`<p class="muted small home-x-empty">見つかりませんでした</p>`);
-  } catch (e) { showError(e); }
-}
-
-async function openCourse(app, btn) {
-  try {
-    const id = await boardIdForCourse(Number(btn.dataset.course));
-    if (!id) { showError(new Error('この授業の掲示板が見つかりませんでした')); return; }
-    await select(app, { id, name: btn.dataset.name }, true);
-  } catch (e) { showError(e); }
-}
-
-// （時間割の授業の掲示板は「授業の掲示板をさがす」から開けます）
-export async function courseBoards() {
-  const { year, term } = currentTerm();
-  const { data: entries, error } = await sb.from('timetable_entries').select('course_id')
-    .eq('year', year).eq('term', term).not('course_id', 'is', null);
-  if (error) throw error;
-  const ids = [...new Set(entries.map((entry) => entry.course_id))];
-  if (!ids.length) return [];
-  const result = await sb.from('boards').select('id,name').in('course_id', ids).order('name');
-  if (result.error) throw result.error;
-  return result.data;
 }

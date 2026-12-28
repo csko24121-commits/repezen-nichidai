@@ -38,13 +38,13 @@ export async function render(app, id) {
   const { data: board, error } = await sb.from('boards').select('*').eq('id', boardId).maybeSingle();
   if (error) throw error;
   if (!board) {
-    mount(app, html`<div class="card center"><p>この掲示板は見られません（所属している人だけが見られる設定かもしれません）。</p><a class="btn" href="#/">ホームへ</a></div>`);
+    mount(app, html`<div class="card center"><p>この掲示板は見られません（所属している人だけが見られる設定かもしれません）。</p><a class="btn" href="#/boards">掲示板一覧へ</a></div>`);
     return;
   }
   if (!['all', 'faculty', 'department'].includes(board.kind)) rememberBoard({ id: board.id, name: board.name });
-  // サークル以外の掲示板は、このページではなくホームのまま切り替えて表示する
-  // （投稿の「＜」・時間割・授業検索などからここに来ても、ホームに移る）
-  if (board.kind !== 'circle') {
+  // 書き込める掲示板はホームのタイムラインに切り替える。閲覧専用の掲示板はここで開く。
+  const postable = canPost(board);
+  if (board.kind !== 'circle' && postable) {
     try { sessionStorage.setItem('homeBoard', JSON.stringify({ id: board.id, name: board.name })); } catch { /* 何もしない */ }
     location.replace('#/');   // 戻るボタンでこのページに戻ってこないように履歴を置きかえる
     return;
@@ -61,18 +61,16 @@ export async function render(app, id) {
     if (e2) throw e2;
     const threads = withBoostedFirst(boostedRes.data, list);
     const authors = await getProfiles(threads.map((t) => t.author_id));
-    const postable = canPost(board);
-
     mount(app, html`
       <div class="page-head">
-        <a class="back" href="${board.kind === 'circle' ? '#/c/' + board.circle_id : '#/'}">${icon('back')}</a>
+        <a class="back" href="#/boards" aria-label="掲示板一覧に戻る">${icon('back')}</a>
         <div><div class="muted small">${KIND_LABEL[board.kind]}</div><h2>${board.name}</h2></div>
       </div>
       ${postable ? html`<button class="btn big ask-btn-inline" id="newThread">${icon('plus', 18)} この掲示板に投稿する</button>`
                  : html`<p class="notice">この掲示板は見るだけです（書き込めるのは${board.kind === 'circle' ? 'サークルのメンバー' : '所属している人'}だけ）。</p>`}
       <div class="list">
         ${threads.length ? threads.map((t) => threadRow(t, authors[t.author_id], { snippet: true }))
-                         : html`<p class="muted center">まだ投稿がありません。最初のひとことを書いてみよう！</p>`}
+                         : html`<p class="muted center">まだ投稿がありません。${postable ? '最初のひとことを書いてみよう！' : ''}</p>`}
       </div>`);
 
     const nb = app.querySelector('#newThread');

@@ -237,7 +237,8 @@ a.home-x-tool { padding: 0; width: 36px; }
 }
 .home-x-item:hover { background: var(--sun-pale); }
 .home-x-item.on { background: var(--sun-soft); color: var(--sun-deep); }
-.home-x-more { display: inline-block; margin-top: 6px; font-size: .82rem; font-weight: 700; }
+.home-x-directory { display: flex; align-items: center; gap: 6px; color: var(--sun-deep); }
+.home-x-directory:hover { text-decoration: none; }
 
 /* パソコン：余白をなくし、投稿：掲示板 ＝ 5：1 */
 @media (min-width: 1000px) {
@@ -290,7 +291,7 @@ a.home-x-tool { padding: 0; width: 36px; }
   #topbar .points-chip { padding-inline: 6px; }
 }
 
-/* ホーム：右上の小さなタブ（全体・学部・学科）と、授業の掲示板の検索 */
+/* ホーム：右上のタブと掲示板の検索 */
 .home-x-top { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 0 0 6px; position: relative; }
 .home-x-current { margin-right: auto; min-width: 0; }
 .home-x-current:empty { display: none; }
@@ -303,9 +304,11 @@ a.home-x-tool { padding: 0; width: 36px; }
 .home-x-tab.on { background: var(--sun-soft); color: var(--sun-deep); }
 .home-x-tools { display: none; }
 .home-x-q {
-  width: 100%; height: 34px; padding: 0 10px; margin: 0 0 4px; border: 1px solid var(--line); border-radius: 10px;
+  min-width: 0; width: 100%; height: 40px; padding: 0 8px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--card); font: inherit; font-size: .84rem;
 }
+.home-x-board-search { display: flex; align-items: center; gap: 4px; margin: 4px 0 8px; }
+.home-x-board-search button { flex: none; min-width: 36px; min-height: 40px; padding: 0; }
 .home-x-empty { margin: 2px 8px 6px; }
 .home-x-item .muted { font-weight: 400; }
 @media (min-width: 1000px) {
@@ -313,13 +316,18 @@ a.home-x-tool { padding: 0; width: 36px; }
   .home-x-side .home-x-head { display: none; }
 }
 
-/* ホーム：授業をその場で追加するフォーム */
-.home-x-more.linklike { padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--sun-deep); font: inherit; font-size: .82rem; font-weight: 700; }
-.home-x-form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-.home-x-form[hidden] { display: none; }
-.home-x-form input, .home-x-form select {
-  width: 100%; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font: inherit; font-size: .84rem;
+/* 掲示板一覧 */
+.board-directory-list { margin: 12px 0 0; padding: 0; list-style: none; }
+.board-directory-row {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 12px;
+  background: var(--card); border-bottom: 1px solid var(--line); color: var(--ink);
 }
+.board-directory-row:hover, .board-directory-row:focus-visible { background: var(--sun-pale); text-decoration: none; }
+.board-directory-row .icon { flex: none; rotate: 180deg; color: var(--muted); }
+.board-directory-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; }
+.board-directory-status { margin: 12px 0; }
+.board-directory-more[hidden] { display: none; }
+.board-directory-more { min-height: 44px; }
 @media (min-width: 1000px) {
   /* 右の欄が右下の＋ボタンにかぶらないように（低い画面では欄の中をスクロール） */
   .home-x-side { max-height: calc(100vh - var(--top-h) - 110px); overflow-y: auto; }

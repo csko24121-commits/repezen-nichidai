@@ -8,8 +8,8 @@ import * as login from './pages/login.js';
 import * as onboarding from './pages/onboarding.js';
 import * as home from './pages/home.js';
 import * as board from './pages/board.js';
+import * as boards from './pages/boards.js';
 import * as thread from './pages/thread.js';
-import * as courses from './pages/courses.js';
 import * as timetable from './pages/timetable.js';
 import * as syllabus from './pages/syllabus.js';
 import * as talkroom from './pages/talkroom.js';
@@ -31,9 +31,10 @@ import * as profile from './pages/profile.js';
 
 const routes = [
   [/^\/?$/, home],
+  [/^\/boards(?:\?.*)?$/, boards],
   [/^\/b\/(\d+)$/, board],
   [/^\/t\/(\d+)$/, thread],
-  [/^\/courses$/, courses],
+  [/^\/courses$/, { render: () => location.replace('#/boards') }],
   [/^\/questions(?:\?.*)?$/, questions],
   [/^\/timetable$/, timetable],
   [/^\/syllabus$/, syllabus],
@@ -84,7 +85,7 @@ function renderChrome(path) {
   const active = '/' + ((path.split('/')[1] || '').split('?')[0]);
   mount(tabbar, html`${TABS.map(([href, ic, label, cls = '']) => {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
-      : href === '/' ? ['/', '/questions', '/b', '/t', '/courses'].includes(active)
+      : href === '/' ? ['/', '/questions', '/boards', '/b', '/t'].includes(active)
       : href === '/play' ? ['/play', '/shop', '/gacha', '/games', '/drop', '/flap', '/catch', '/ranking', '/dressup'].includes(active)
       : href === '/connect' ? ['/connect', '/douki', '/chat'].includes(active)
       : href === '/me' ? active === '/me' || (active === '/u' && path === '/u/' + state.me.id)

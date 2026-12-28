@@ -10,11 +10,11 @@ function matchValue(term) {
   return '"' + literal.replace(/[\\"]/g, '\\$&') + '"';
 }
 
-export function applyTalkSearch(request, query) {
+export function applyTalkSearch(request, query, columns = ['title', 'body']) {
   if (!query) return request;
   const matches = query.split(' ').map((term) => {
     const value = matchValue(term);
-    return `title.imatch.${value},body.imatch.${value}`;
+    return columns.map((column) => `${column}.imatch.${value}`).join(',');
   });
   if (matches.length === 1) return request.or(matches[0]);
   return request.or(`and(${matches.map((match) => `or(${match})`).join(',')})`);
