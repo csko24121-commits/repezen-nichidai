@@ -112,6 +112,13 @@ export async function render(app) {
         </details>
       </div>`);
 
+    // 図鑑のペゼまる：さわるとぴょんとはねる
+    app.querySelector('.gacha-collection')?.addEventListener('click', (e) => {
+      const el = e.target.closest('.peze-move');
+      if (!el) return;
+      el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
+      el.addEventListener('animationend', () => el.classList.remove('hop'), { once: true });
+    });
     stopPet?.();
     stopPet = makePettable(app.querySelector('.gacha-pose'), app.querySelector('.gacha-stage'));
     const buttons = app.querySelectorAll('[data-pull]');
@@ -184,9 +191,9 @@ function rewardGroups(items, owned) {
       <section class="gacha-reward-group">
         <h4>${label}</h4>
         <div class="shop-grid gacha-lineup-grid">
-          ${list.map((item) => html`
+          ${list.map((item, i) => html`
             <div class="shop-item">
-              <div class="shop-prev">${itemPreview(item)}</div>
+              <div class="shop-prev ${group === 'peze' ? 'peze-move' : ''}" style="--d:${(i % 6) * -0.37}s">${itemPreview(item)}</div>
               <div class="shop-name">${item.name}</div>
               ${owned.has(item.code) ? html`<span class="own-mark">持っている</span>` : html`<span class="muted small">未入手</span>`}
             </div>`)}

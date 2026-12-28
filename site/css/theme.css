@@ -671,3 +671,24 @@ body.drop-big-open { overflow: hidden; }
 .pet-bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: #fff; }
 .pet-bubble.on { opacity: 1; animation: pet-bubble-in .3s cubic-bezier(.2, 1.6, .4, 1); }
 @keyframes pet-bubble-in { from { scale: .6; } }
+
+/* ===== ガチャ図鑑：ペゼまるが動く（2026-12-28） ===== */
+.peze-move { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.peze-move > svg { transform-origin: 50% 90%; animation: peze-idle 2.2s ease-in-out var(--d, 0s) infinite; }
+.peze-move.hop > svg { animation: peze-hop .6s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes peze-idle {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  25% { transform: translateY(-4px) rotate(0deg) scale(1.02, .98); }
+  50% { transform: translateY(0) rotate(4deg); }
+  75% { transform: translateY(-4px) rotate(0deg) scale(1.02, .98); }
+}
+@keyframes peze-hop {
+  0% { transform: translateY(0) scale(1.15, .85); }
+  35% { transform: translateY(-16px) rotate(-12deg) scale(.95, 1.08); }
+  65% { transform: translateY(-6px) rotate(360deg); }
+  85% { transform: translateY(0) rotate(360deg) scale(1.1, .9); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peze-move > svg, .peze-move.hop > svg { animation: none; }
+}
