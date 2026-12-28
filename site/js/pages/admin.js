@@ -13,6 +13,7 @@ export async function render(app) {
     <div id="pane"></div>`);
   app.querySelectorAll('[data-tab]').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; render(app); }; });
   const pane = app.querySelector('#pane');
+  cleanStorageTrash();   // 自動で消えた投稿の写真を、裏でまとめて消す
   await ({ reports, feedback, notices, users, masters, boards, ng })[tab](pane);
 }
 
@@ -335,4 +336,24 @@ async function feedback(pane) {
       await feedback(pane);
     }).catch(showError);
   });
+}
+
+// ---------------------------------------------------------------------
+// 自動で消えた投稿の写真を消す（データベースからは直接消せないため、管理者が開いたときに裏で実行）
+let trashRunning = false;
+async function cleanStorageTrash() {
+  if (trashRunning) return;
+  trashRunning = true;
+  try {
+    const { data, error } = await sb.from('storage_trash').select('id,bucket,path').order('id').limit(200);
+    if (error || !data?.length) return;
+    const byBucket = new Map();
+    for (const t of data) { if (!byBucket.has(t.bucket)) byBucket.set(t.bucket, []); byBucket.get(t.bucket).push(t); }
+    const done = [];
+    for (const [bucket, rows] of byBucket) {
+      const { error: e } = await sb.storage.from(bucket).remove(rows.map((r) => r.path));
+      if (!e) done.push(...rows.map((r) => r.id));
+    }
+    if (done.length) await sb.rpc('admin_clear_storage_trash', { p_ids: done });
+  } catch (e) { console.warn(e); } finally { trashRunning = false; }
 }

@@ -1,4 +1,4 @@
-import { sb, state, html, raw, mount, icon, userChip, textClass, multiline, getProfiles, timeAgo, showError, busy, refreshPoints, reportDialog, confirmBox, toast, go } from '../lib.js';
+import { sb, state, html, raw, mount, icon, userChip, textClass, multiline, getProfiles, timeAgo, showError, busy, refreshPoints, reportDialog, confirmBox, toast, go , expiryInfo } from '../lib.js';
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
 import { boostBadge, boostButton, openBoostSheet } from '../boost.js';
@@ -62,6 +62,7 @@ export async function render(app, id) {
       </div>
       <article class="post card talk-thread-post">
         <div class="post-head">${userChip(profiles[t.author_id], { sub: true })}${boostBadge(t)}<span class="muted small">${timeAgo(t.created_at)}</span></div>
+        ${expiryLine(t)}
         ${t.body ? html`<div class="post-body ${textClass(profiles[t.author_id])}">${multiline(t.body)}</div>` : ''}
         ${postImageUrl(t.image_path) ? html`<a href="${postImageUrl(t.image_path)}" target="_blank" rel="noopener"><img class="post-photo big" src="${postImageUrl(t.image_path)}" alt="投稿の写真" decoding="async"></a>` : ''}
         ${actions('thread', t, likedThread)}
@@ -148,4 +149,11 @@ export async function render(app, id) {
     };
   };
   await draw();
+}
+
+// 「返信やいいねがないと ◯/◯ ◯:◯ に自動で消えます」
+function expiryLine(t) {
+  const e = expiryInfo(t);
+  if (!e) return '';
+  return html`<p class="expiry-line ${e.soon ? 'soon' : ''}">⏳ 返信やいいねがないと <b>${e.when}</b>（${e.left}）に自動で消えます</p>`;
 }

@@ -497,7 +497,23 @@ export function statusBadge(t) {
   return '';
 }
 
-export const THREAD_COLS = 'id,title,body,board_id,author_id,boosted_until,image_path,reply_count,like_count,created_at,last_activity_at,category,solved_at,boards(name,kind)';
+export const THREAD_COLS = 'id,title,body,board_id,author_id,boosted_until,image_path,reply_count,like_count,created_at,last_activity_at,alive_until,category,solved_at,boards(name,kind)';
+
+// 掲示板のルール：1週間返信もいいねもない投稿は自動で消える（alive_until を過ぎたら）
+export function expiryInfo(t) {
+  if (!t?.alive_until) return null;
+  if (t.boosted_until && new Date(t.boosted_until) > new Date()) return null;
+  const ms = new Date(t.alive_until) - Date.now();
+  const d = new Date(t.alive_until);
+  const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const left = ms <= 0 ? 'まもなく' : ms < 3600e3 ? `あと${Math.max(1, Math.round(ms / 60e3))}分` : ms < 86400e3 ? `あと${Math.round(ms / 3600e3)}時間` : `あと${Math.floor(ms / 86400e3)}日`;
+  return { ms, when, left, soon: ms < 2 * 86400e3 };
+}
+// タイムライン用：残り2日を切ったら小さく出す
+export function expiryBadge(t) {
+  const e = expiryInfo(t);
+  return e?.soon ? html`<span class="expiry-badge" title="返信やいいねがないと ${e.when} に自動で消えます">⏳ ${e.left}で消えます</span>` : '';
+}
 
 export function threadRow(t, author, opts = {}) {
   return html`
@@ -527,6 +543,7 @@ export function askSheet(boards, selectedId, onDone, { chooseCategory = true, dr
       <label class="field photo-field"><span>写真</span><input type="file" name="photo" accept="image/*"></label>
       <div class="photo-preview" hidden><img alt="選んだ写真"><button type="button" class="btn small ghost" data-photo-clear>写真をはずす</button></div>
       <p class="muted small">本名・学籍番号・連絡先など、個人が特定できる情報は書かないでください。人の顔が写った写真は、その人の許可をとってから。</p>
+      <p class="muted small">⏳ 1週間、返信もいいねもつかなかった投稿は自動で消えます。</p>
       <button class="btn big" type="submit">投稿する</button>
     </form>`, (body, close) => {
     const f = body.querySelector('form');

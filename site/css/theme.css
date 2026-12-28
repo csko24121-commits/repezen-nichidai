@@ -648,3 +648,8 @@ body.drop-big-open { overflow: hidden; }
 .catch-legend .ci.bad { background: #FF6B6B; border-color: #C43333; }
 .catch-page .drop-canvas { cursor: ew-resize; }
 @media (max-width: 360px) { .catch-legend { font-size: .75rem; gap: 4px 6px; } .catch-legend .ci { width: 22px; height: 22px; } }
+
+/* ===== 掲示板：1週間で自動で消える表示（2026-12-28） ===== */
+.expiry-badge { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 800; color: #9A5A00; background: #FFF1C9; white-space: nowrap; }
+.expiry-line { margin: 4px 0 0; font-size: .8rem; color: var(--muted, #776); }
+.expiry-line.soon { color: #9A5A00; }

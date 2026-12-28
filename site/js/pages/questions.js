@@ -1,6 +1,6 @@
 import {
   sb, state, html, mount, icon, getProfiles, showError,
-  userChip, multiline, textClass, timeAgo, askSheet, allBoard, go, busy, openSheet, refreshPoints, toast,
+  userChip, multiline, textClass, timeAgo, askSheet, allBoard, go, busy, openSheet, refreshPoints, toast, expiryBadge,
 } from '../lib.js';
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
@@ -8,7 +8,7 @@ import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
 import { postImageUrl, photoButton, bindPhoto } from '../post-images.js';
 import { withBoostedFirst, isBoosted, boostBadge, boostButton, openBoostSheet } from '../boost.js';
 
-const TIMELINE_COLUMNS = 'id,title,body,board_id,boosted_until,image_path,author_id,reply_count,like_count,created_at,boards!inner(kind,faculty_id,department_id,circle_id)';
+const TIMELINE_COLUMNS = 'id,title,body,board_id,boosted_until,image_path,author_id,reply_count,like_count,created_at,alive_until,boards!inner(kind,faculty_id,department_id,circle_id)';
 let closeTimelineSheet;
 
 export function destroy() {
@@ -128,7 +128,7 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
     <article class="talk-post ${isBoosted(thread) ? 'is-boosted' : ''}" data-talk-post>
       <header class="talk-post-head">
         ${userChip(author, { size: 44 })}
-        ${boostBadge(thread)}
+        ${boostBadge(thread)}${expiryBadge(thread)}
         <time class="talk-time" datetime="${thread.created_at}">${timeAgo(thread.created_at)}</time>
       </header>
       <div class="talk-post-content">
