@@ -764,3 +764,13 @@ body.drop-big-open { overflow: hidden; }
 /* SSRは鳥が卵をてっぺんに置くので、大当たり表示は下めに */
 .egx-open.op-SSR { top: 40%; }
 .egx-meter { transition: opacity .3s; } .egx-meter.hide { opacity: 0; }
+
+/* ===== 初回登録をかんたんに（2026-12-29） ===== */
+.card.onboard { max-width: 460px; margin-inline: auto; text-align: left; }
+.onboard-peze { display: block; width: 92px; height: auto; margin: 0 auto 4px; }
+.card.onboard > h2, .card.onboard > p { text-align: center; }
+.onboard-no { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; background: var(--accent, #FF8A00); color: #fff; font-size: .8rem; flex: none; }
+.onboard-nick { display: flex; gap: 8px; align-items: stretch; }
+.onboard-nick input { flex: 1; min-width: 0; }
+.onboard-nick .btn { white-space: nowrap; }
+.card.onboard .check.terms { display: flex; align-items: center; gap: 6px; }
