@@ -473,6 +473,10 @@ a.home-x-tool { padding: 0; width: 36px; }
 .user-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .user-row .user-chip { flex: 1; }
 .user-row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.user-online { margin: 4px 0; font-weight: 800; }
+.user-online:empty { display: none; }
+.user-seen { font-size: .8rem; color: var(--muted); }
+.user-seen.on { color: #1F7A45; font-weight: 800; }
 .user-detail { display: grid; gap: 12px; }
 .user-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-right: 40px; }
 .user-facts { margin: 0; }

@@ -22,6 +22,7 @@ function emit() { listeners.forEach((fn) => { try { fn(count); } catch (e) { con
 
 // ログインしている人だけ数に入る。ログアウトしたら抜ける。何回呼んでも大丈夫
 export function syncOnline() {
+  syncPresence();
   const uid = state.me?.nickname ? state.me.id : null;
   if (uid === forUser) return;
   if (channel) { sb.removeChannel(channel); channel = null; }
@@ -40,6 +41,29 @@ export function syncOnline() {
     if (status === 'SUBSCRIBED') ch.track({ at: Date.now() }).catch(() => {});
     else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) { count = null; emit(); }
   });
+}
+
+// ---------------------------------------------------------------------
+// 管理画面用：最後にサイトを開いていた時刻を2分ごとに残す（見られるのは管理者だけ。履歴は残さない）
+// 画面を見ていないとき（別のタブ・スマホのスリープ中）は送らない
+// ---------------------------------------------------------------------
+const BEAT_MS = 120000;
+let lastBeat = 0;
+let beatUser = null;
+let beatTimer = null;
+function beat() {
+  if (!beatUser || document.hidden || Date.now() - lastBeat < 45000) return;
+  lastBeat = Date.now();
+  sb.rpc('touch_online').then(({ error }) => { if (error) console.warn(error); }, () => {});
+}
+function syncPresence() {
+  const uid = state.me?.id || null;
+  if (uid !== beatUser) { beatUser = uid; lastBeat = 0; }
+  if (uid && !beatTimer) {
+    beatTimer = setInterval(beat, BEAT_MS);
+    document.addEventListener('visibilitychange', beat);
+  }
+  beat();
 }
 
 export const onlineCount = () => count;

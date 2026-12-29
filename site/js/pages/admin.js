@@ -109,6 +109,22 @@ let userFilter = 'all';
 const isDone = (u) => !!(u.nickname && u.terms_agreed_at);
 const userName = (u) => u.nickname || '（登録途中の人）';
 const dateTime = (iso) => (iso ? new Date(iso).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'まだ');
+// いまオンラインか（最後に開いていた時刻が3分以内）
+const isOnline = (sec) => typeof sec === 'number' && sec <= 180;
+function seenText(sec) {
+  if (typeof sec !== 'number') return '記録なし';
+  if (isOnline(sec)) return '🟢 オンライン';
+  if (sec < 3600) return `${Math.floor(sec / 60)}分前`;
+  if (sec < 86400) return `${Math.floor(sec / 3600)}時間前`;
+  return `${Math.floor(sec / 86400)}日前`;
+}
+async function presenceOf(ids) {
+  if (ids && !ids.length) return new Map();
+  const { data, error } = await sb.rpc('admin_presence', ids ? { p_ids: ids } : {});
+  if (error) throw error;
+  return new Map((data || []).map((x) => [x.user_id, x.seconds_ago]));
+}
+let seenTimer = null;
 const userTags = (u) => html`${u.is_admin ? html`<span class="tag">管理者</span>` : ''}${isDone(u) ? '' : html`<span class="tag">登録途中</span>`}${u.is_banned ? html`<span class="tag danger-text">利用停止中</span>` : ''}${u.chat_banned ? html`<span class="tag danger-text">チャット停止中</span>` : ''}`;
 
 // 登録した人の一覧（新しい順）。押すとくわしい内容が開く
@@ -116,18 +132,29 @@ async function users(pane) {
   if (!state.faculties.length) await loadMasters();
   mount(pane, html`
     <div class="search-box">${icon('search', 18)}<input id="uq" placeholder="ニックネームで検索"></div>
-    <div class="tabs-scroll">${[['all', '全員'], ['doing', '登録途中'], ['stopped', '停止中']].map(([k, l]) => html`<button type="button" data-uf="${k}" class="${k === userFilter ? 'on' : ''}">${l}</button>`)}</div>
+    <div class="tabs-scroll">${[['all', '全員'], ['online', 'オンライン'], ['doing', '登録途中'], ['stopped', '停止中']].map(([k, l]) => html`<button type="button" data-uf="${k}" class="${k === userFilter ? 'on' : ''}">${l}</button>`)}</div>
+    <p class="user-online" id="uonline"></p>
     <p class="muted small" id="ucount"></p>
     <div id="ulist" class="list"></div>
     <button class="btn ghost" id="umore" type="button" hidden>もっと見る</button>`);
   const listEl = pane.querySelector('#ulist');
   const more = pane.querySelector('#umore');
-  let list = []; let seq = 0;
+  let list = []; let seq = 0; let seen = new Map();
+  const paintSeen = () => listEl.querySelectorAll('[data-seen]').forEach((el) => {
+    const sec = seen.get(el.dataset.seen);
+    el.textContent = seenText(sec); el.classList.toggle('on', isOnline(sec));
+  });
+  const onlineLine = async () => { const n = (await presenceOf()).size; if (listEl.isConnected) pane.querySelector('#uonline').textContent = `🟢 いまオンライン ${n}人`; };
   const load = async (reset) => {
     const my = ++seq;
     const from = reset ? 0 : list.length;
     const q = pane.querySelector('#uq').value.trim().replace(/[%_,()]/g, '');
     let req = sb.from('profiles').select(USER_COLS, { count: 'exact' }).order('created_at', { ascending: false }).order('id').range(from, from + USER_PAGE - 1);
+    if (userFilter === 'online') {
+      const ids = [...(await presenceOf()).keys()];
+      if (my !== seq || !listEl.isConnected) return;
+      req = req.in('id', ids);
+    }
     if (userFilter === 'doing') req = req.or('nickname.is.null,terms_agreed_at.is.null');
     if (userFilter === 'stopped') req = req.or('is_banned.eq.true,chat_banned.eq.true');
     if (q) req = req.ilike('nickname', `%${q}%`);
@@ -135,14 +162,17 @@ async function users(pane) {
     if (my !== seq || !listEl.isConnected) return;   // あとから検索し直したときは、古い結果を使わない
     if (error) { showError(error); return; }
     list = reset ? data : [...list, ...data];
+    try { seen = await presenceOf(list.map((u) => u.id)); } catch (e) { console.warn(e); seen = new Map(); }
+    if (my !== seq || !listEl.isConnected) return;
     pane.querySelector('#ucount').textContent = `${count ?? list.length}人（新しい順）。押すとくわしく見られます。`;
     mount(listEl, list.length ? list.map((u) => html`
       <button type="button" class="card user-row" data-detail="${u.id}">
         ${userChip({ ...u, nickname: userName(u), faculty_name: facultyName(u.faculty_id), department_name: '', grade: null }, { size: 40, sub: true, link: false })}
-        <span class="user-row-side">${userTags(u)}<span class="muted small">登録 ${timeAgo(u.created_at)}</span></span>
+        <span class="user-row-side">${userTags(u)}<span class="user-seen" data-seen="${u.id}"></span><span class="muted small">登録 ${timeAgo(u.created_at)}</span></span>
       </button>`) : html`<p class="muted center">あてはまる人はいません。</p>`);
+    paintSeen();
     more.hidden = list.length >= (count ?? 0);
-    listEl.querySelectorAll('[data-detail]').forEach((b) => { b.onclick = () => userDetail(list.find((u) => u.id === b.dataset.detail), () => load(true)); });
+    listEl.querySelectorAll('[data-detail]').forEach((b) => { b.onclick = () => userDetail(list.find((u) => u.id === b.dataset.detail), () => load(true), seen.get(b.dataset.detail)); });
   };
   pane.querySelectorAll('[data-uf]').forEach((b) => {
     b.onclick = () => {
@@ -154,15 +184,23 @@ async function users(pane) {
   more.onclick = () => busy(more, () => load(false)).catch(showError);
   let t;
   pane.querySelector('#uq').oninput = () => { clearTimeout(t); t = setTimeout(() => load(true).catch(showError), 300); };
-  await load(true);
+  // 開いているあいだ、30秒ごとにオンラインの表示だけ新しくする
+  clearInterval(seenTimer);
+  seenTimer = setInterval(async () => {
+    if (!listEl.isConnected) { clearInterval(seenTimer); return; }
+    if (document.hidden) return;
+    try { const s = await presenceOf(list.map((u) => u.id)); seen = s; paintSeen(); await onlineLine(); } catch (e) { console.warn(e); }
+  }, 30000);
+  await Promise.all([load(true), onlineLine().catch((e) => console.warn(e))]);
 }
 
 // 1人分のくわしい内容
 // 利用規約に合わせて、メールアドレス・時間割・チャットは出さない。学科と学年は本人が「見せる」を選んだときだけ
-function userDetail(u, onChange) {
+function userDetail(u, onChange, sec) {
   const hidden = '非公開（本人の設定）';
   const rows = [
     ['状態', isDone(u) ? '登録ずみ' : '登録途中（ニックネームなどがまだ）'],
+    ['オンライン', isOnline(sec) ? '🟢 いまオンライン' : typeof sec === 'number' ? `最後に開いたのは${seenText(sec)}` : '記録なし'],
     ['登録した日時', dateTime(u.created_at)],
     ['規約に同意', dateTime(u.terms_agreed_at)],
     ['最後のログイン', u.last_login_day ? `${u.last_login_day.replaceAll('-', '/')}（${u.login_streak || 0}日連続）` : 'まだ'],
