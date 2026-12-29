@@ -1,6 +1,6 @@
 import { removePostImage, postImageUrl } from '../post-images.js';
 import { forgetNotices, prepareImage, uploadNoticeImage, removeNoticeImage, noticeImageUrl } from '../notices.js';
-import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline, userChip } from '../lib.js';
+import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline, userChip, openSheet, facultyName, departmentName, levelFromXp } from '../lib.js';
 
 const TABS = [['reports', '通報'], ['feedback', '意見'], ['notices', 'お知らせ'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
 let tab = 'reports';
@@ -103,40 +103,111 @@ async function reports(pane) {
 }
 
 // ---------------------------------------------------------------------
+const USER_COLS = 'id,nickname,faculty_id,department_id,grade,show_department,show_grade,equipped,xp,points,bio,is_admin,is_banned,chat_banned,terms_agreed_at,created_at,login_streak,last_login_day';
+const USER_PAGE = 50;
+let userFilter = 'all';
+const isDone = (u) => !!(u.nickname && u.terms_agreed_at);
+const userName = (u) => u.nickname || '（登録途中の人）';
+const dateTime = (iso) => (iso ? new Date(iso).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'まだ');
+const userTags = (u) => html`${u.is_admin ? html`<span class="tag">管理者</span>` : ''}${isDone(u) ? '' : html`<span class="tag">登録途中</span>`}${u.is_banned ? html`<span class="tag danger-text">利用停止中</span>` : ''}${u.chat_banned ? html`<span class="tag danger-text">チャット停止中</span>` : ''}`;
+
+// 登録した人の一覧（新しい順）。押すとくわしい内容が開く
 async function users(pane) {
+  if (!state.faculties.length) await loadMasters();
   mount(pane, html`
     <div class="search-box">${icon('search', 18)}<input id="uq" placeholder="ニックネームで検索"></div>
-    <div id="ulist" class="list"></div>`);
-  const draw = async () => {
+    <div class="tabs-scroll">${[['all', '全員'], ['doing', '登録途中'], ['stopped', '停止中']].map(([k, l]) => html`<button type="button" data-uf="${k}" class="${k === userFilter ? 'on' : ''}">${l}</button>`)}</div>
+    <p class="muted small" id="ucount"></p>
+    <div id="ulist" class="list"></div>
+    <button class="btn ghost" id="umore" type="button" hidden>もっと見る</button>`);
+  const listEl = pane.querySelector('#ulist');
+  const more = pane.querySelector('#umore');
+  let list = []; let seq = 0;
+  const load = async (reset) => {
+    const my = ++seq;
+    const from = reset ? 0 : list.length;
     const q = pane.querySelector('#uq').value.trim().replace(/[%_,()]/g, '');
-    let req = sb.from('profiles').select('id,nickname,is_banned,chat_banned,is_admin,created_at').not('nickname', 'is', null).order('created_at', { ascending: false }).limit(50);
-    req = q ? req.ilike('nickname', `%${q}%`) : req.or('is_banned.eq.true,chat_banned.eq.true');
-    const { data, error } = await req;
-    if (error) return showError(error);
-    let people;
-    try { people = await getProfiles(data.map((u) => u.id)); } catch (e) { return showError(e); }
-    mount(pane.querySelector('#ulist'), html`
-      ${!q ? html`<p class="muted small">停止中のユーザーを表示しています。検索するとすべてのユーザーから探せます。名前を押すとプロフィールが見られます。</p>` : ''}
-      ${data.map((u) => html`
-        <div class="card user-admin">
-          ${who({ ...people[u.id], nickname: u.nickname })} ${u.is_admin ? html`<span class="tag">管理者</span>` : ''}
-          <span class="muted small">登録：${timeAgo(u.created_at)}</span>
-          <div class="row wrap">
-            <button class="btn small ${u.chat_banned ? '' : 'ghost'}" data-u="${u.id}" data-scope="chat" data-to="${!u.chat_banned}">${u.chat_banned ? 'チャット停止を解除' : 'チャット停止'}</button>
-            <button class="btn small ${u.is_banned ? '' : 'ghost danger-text'}" data-u="${u.id}" data-scope="all" data-to="${!u.is_banned}">${u.is_banned ? '利用停止を解除' : '利用停止'}</button>
-          </div>
-        </div>`)}`);
-    pane.querySelectorAll('[data-u]').forEach((b) => {
-      b.onclick = () => busy(b, async () => {
-        const { error: e } = await sb.rpc('admin_set_ban', { p_user: b.dataset.u, p_banned: b.dataset.to === 'true', p_chat_only: b.dataset.scope === 'chat' });
-        if (e) return showError(e);
-        forgetProfile(b.dataset.u); toast('変更しました'); draw();
-      });
-    });
+    let req = sb.from('profiles').select(USER_COLS, { count: 'exact' }).order('created_at', { ascending: false }).order('id').range(from, from + USER_PAGE - 1);
+    if (userFilter === 'doing') req = req.or('nickname.is.null,terms_agreed_at.is.null');
+    if (userFilter === 'stopped') req = req.or('is_banned.eq.true,chat_banned.eq.true');
+    if (q) req = req.ilike('nickname', `%${q}%`);
+    const { data, error, count } = await req;
+    if (my !== seq || !listEl.isConnected) return;   // あとから検索し直したときは、古い結果を使わない
+    if (error) { showError(error); return; }
+    list = reset ? data : [...list, ...data];
+    pane.querySelector('#ucount').textContent = `${count ?? list.length}人（新しい順）。押すとくわしく見られます。`;
+    mount(listEl, list.length ? list.map((u) => html`
+      <button type="button" class="card user-row" data-detail="${u.id}">
+        ${userChip({ ...u, nickname: userName(u), faculty_name: facultyName(u.faculty_id), department_name: '', grade: null }, { size: 40, sub: true, link: false })}
+        <span class="user-row-side">${userTags(u)}<span class="muted small">登録 ${timeAgo(u.created_at)}</span></span>
+      </button>`) : html`<p class="muted center">あてはまる人はいません。</p>`);
+    more.hidden = list.length >= (count ?? 0);
+    listEl.querySelectorAll('[data-detail]').forEach((b) => { b.onclick = () => userDetail(list.find((u) => u.id === b.dataset.detail), () => load(true)); });
   };
+  pane.querySelectorAll('[data-uf]').forEach((b) => {
+    b.onclick = () => {
+      userFilter = b.dataset.uf;
+      pane.querySelectorAll('[data-uf]').forEach((x) => x.classList.toggle('on', x === b));
+      load(true).catch(showError);
+    };
+  });
+  more.onclick = () => busy(more, () => load(false)).catch(showError);
   let t;
-  pane.querySelector('#uq').oninput = () => { clearTimeout(t); t = setTimeout(draw, 300); };
-  await draw();
+  pane.querySelector('#uq').oninput = () => { clearTimeout(t); t = setTimeout(() => load(true).catch(showError), 300); };
+  await load(true);
+}
+
+// 1人分のくわしい内容
+// 利用規約に合わせて、メールアドレス・時間割・チャットは出さない。学科と学年は本人が「見せる」を選んだときだけ
+function userDetail(u, onChange) {
+  const hidden = '非公開（本人の設定）';
+  const rows = [
+    ['状態', isDone(u) ? '登録ずみ' : '登録途中（ニックネームなどがまだ）'],
+    ['登録した日時', dateTime(u.created_at)],
+    ['規約に同意', dateTime(u.terms_agreed_at)],
+    ['最後のログイン', u.last_login_day ? `${u.last_login_day.replaceAll('-', '/')}（${u.login_streak || 0}日連続）` : 'まだ'],
+    ['学部', facultyName(u.faculty_id) || '未設定'],
+    ['学科', !u.department_id ? '未設定' : u.show_department ? departmentName(u.department_id) : hidden],
+    ['学年', !u.grade ? '未設定' : u.show_grade ? `${u.grade}年` : hidden],
+    ['レベル', `Lv.${levelFromXp(u.xp)}`],
+    ['ポイント', `${u.points}pt`],
+  ];
+  openSheet(html`
+    <div class="user-detail">
+      <div class="user-detail-head">${userChip({ ...u, nickname: userName(u) }, { size: 56, link: false })}${userTags(u)}</div>
+      ${u.bio ? html`<p class="profile-bio">${u.bio}</p>` : ''}
+      <dl class="user-facts">${rows.map(([k, v]) => html`<div><dt>${k}</dt><dd>${v}</dd></div>`)}<div><dt>今ある投稿</dt><dd data-n="threads">…</dd></div><div><dt>今ある返信</dt><dd data-n="replies">…</dd></div><div><dt>通報された回数</dt><dd data-n="reports">…</dd></div></dl>
+      <div data-posts></div>
+      ${isDone(u) ? html`<a class="btn ghost" href="#/u/${u.id}" data-close>プロフィールを開く</a>` : ''}
+      ${u.id === state.me.id ? '' : html`<div class="row wrap">
+        <button type="button" class="btn small ghost ${u.chat_banned ? '' : 'danger-text'}" data-scope="chat">${u.chat_banned ? 'チャット停止を解除' : 'チャット停止'}</button>
+        <button type="button" class="btn small ghost ${u.is_banned ? '' : 'danger-text'}" data-scope="all">${u.is_banned ? '利用停止を解除' : '利用停止'}</button>
+      </div>`}
+    </div>`, (body, close) => {
+    body.querySelector('[data-close]')?.addEventListener('click', () => close());
+    body.querySelectorAll('[data-scope]').forEach((b) => {
+      b.onclick = () => busy(b, async () => {
+        const chat = b.dataset.scope === 'chat';
+        const to = !(chat ? u.chat_banned : u.is_banned);
+        if (!confirmBox(`${userName(u)} さんの${chat ? 'ランダムチャット' : 'アカウント'}を${to ? '停止' : '停止解除'}しますか？`)) return;
+        const { error } = await sb.rpc('admin_set_ban', { p_user: u.id, p_banned: to, p_chat_only: chat });
+        if (error) { showError(error); return; }
+        forgetProfile(u.id); toast('変更しました'); close(); await onChange();
+      }).catch(showError);
+    });
+    const count = async (table, col) => {
+      const { count: n, error } = await sb.from(table).select('id', { count: 'exact', head: true }).eq(col, u.id);
+      const el = body.querySelector(`[data-n="${table}"]`);
+      if (el) el.textContent = error ? '確認できません' : `${n ?? 0}件`;
+    };
+    const posts = async () => {
+      const { data, error } = await sb.from('threads').select('id,title,created_at').eq('author_id', u.id).order('created_at', { ascending: false }).limit(5);
+      if (error || !data.length) return;
+      mount(body.querySelector('[data-posts]'), html`<b class="small">最近の投稿</b>${data.map((x) => html`<a class="user-post" href="#/t/${x.id}"><span>${x.title}</span><span class="muted small">${timeAgo(x.created_at)}</span></a>`)}`);
+      body.querySelectorAll('.user-post').forEach((x) => { x.addEventListener('click', () => close()); });
+    };
+    Promise.all([count('threads', 'author_id'), count('replies', 'author_id'), count('reports', 'reported_user_id'), posts()]).catch(showError);
+  });
 }
 
 // ---------------------------------------------------------------------

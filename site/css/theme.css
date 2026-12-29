@@ -470,6 +470,17 @@ a.home-x-tool { padding: 0; width: 36px; }
 .feedback-reply { margin-top: 6px; padding: 8px 10px; background: #F6F1FF; border-radius: 10px; }
 .admin-fb { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line, #e6e2f0); }
 .admin-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.user-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.user-row .user-chip { flex: 1; }
+.user-row-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.user-detail { display: grid; gap: 12px; }
+.user-detail-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-right: 40px; }
+.user-facts { margin: 0; }
+.user-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--line, #e6e2f0); font-size: .9rem; }
+.user-facts dt { color: var(--muted); flex: none; }
+.user-facts dd { margin: 0; font-weight: 700; text-align: right; }
+.user-post { display: flex; justify-content: space-between; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line, #e6e2f0); font-size: .9rem; }
+.user-post span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .admin-fb .fb-note { font: inherit; padding: 8px 10px; border: 1px solid var(--line, #e6e2f0); border-radius: 8px; }
 /* 単位ドロップ：大きくする（パソコン向け。ゲームを画面いっぱいに） */
 .drop-zoom { display: none; margin-left: auto; align-items: center; gap: 6px; border: 0; background: #fff; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: .85rem; font-weight: 800; color: #5B3A9E; box-shadow: 0 1px 4px rgba(0,0,0,.08); cursor: pointer; }
