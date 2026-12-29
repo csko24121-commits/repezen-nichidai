@@ -1,9 +1,13 @@
 import { removePostImage, postImageUrl } from '../post-images.js';
 import { forgetNotices, prepareImage, uploadNoticeImage, removeNoticeImage, noticeImageUrl } from '../notices.js';
-import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline } from '../lib.js';
+import { sb, state, html, mount, icon, showError, busy, toast, confirmBox, getProfiles, forgetProfile, timeAgo, loadMasters, multiline, userChip } from '../lib.js';
 
 const TABS = [['reports', '通報'], ['feedback', '意見'], ['notices', 'お知らせ'], ['users', 'ユーザー'], ['masters', '学部・学科'], ['boards', '掲示板'], ['ng', 'NGワード']];
 let tab = 'reports';
+
+// 名前とアイコン。押すとその人のプロフィールが開く（退会した人は文字だけ）
+// 見えるのは、ほかの利用者と同じ公開プロフィールだけ（メールアドレスなどは出さない）
+const who = (p, fallback = '退会したユーザー') => (p?.id && p.nickname !== '退会したユーザー' ? userChip(p, { size: 28 }) : html`<b>${fallback}</b>`);
 
 export async function render(app) {
   if (!state.me.is_admin) { mount(app, html`<div class="card center"><p>管理者だけが見られるページです。</p></div>`); return; }
@@ -56,7 +60,8 @@ async function reports(pane) {
   mount(pane, list.length ? list.map((r) => html`
     <div class="card report">
       <div class="report-head"><span class="tag">${LABEL[r.target_type]}</span><span class="muted small">${timeAgo(r.created_at)}</span></div>
-      <div class="small">通報された人：<b>${people[r.reported_user_id]?.nickname || '不明'}</b>　理由：${r.reason || 'なし'}</div>
+      <div class="admin-who small"><span>通報された人：</span>${who(people[r.reported_user_id], r.reported_user_id ? '退会したユーザー' : '不明')}</div>
+      <div class="small">理由：${r.reason || 'なし'}</div>
       ${content(r)}
       <div class="row wrap">
         <button class="btn small" data-resolve="${r.id}">対応済みにする</button>
@@ -108,11 +113,13 @@ async function users(pane) {
     req = q ? req.ilike('nickname', `%${q}%`) : req.or('is_banned.eq.true,chat_banned.eq.true');
     const { data, error } = await req;
     if (error) return showError(error);
+    let people;
+    try { people = await getProfiles(data.map((u) => u.id)); } catch (e) { return showError(e); }
     mount(pane.querySelector('#ulist'), html`
-      ${!q ? html`<p class="muted small">停止中のユーザーを表示しています。検索するとすべてのユーザーから探せます。</p>` : ''}
+      ${!q ? html`<p class="muted small">停止中のユーザーを表示しています。検索するとすべてのユーザーから探せます。名前を押すとプロフィールが見られます。</p>` : ''}
       ${data.map((u) => html`
         <div class="card user-admin">
-          <b>${u.nickname}</b> ${u.is_admin ? html`<span class="tag">管理者</span>` : ''}
+          ${who({ ...people[u.id], nickname: u.nickname })} ${u.is_admin ? html`<span class="tag">管理者</span>` : ''}
           <span class="muted small">登録：${timeAgo(u.created_at)}</span>
           <div class="row wrap">
             <button class="btn small ${u.chat_banned ? '' : 'ghost'}" data-u="${u.id}" data-scope="chat" data-to="${!u.chat_banned}">${u.chat_banned ? 'チャット停止を解除' : 'チャット停止'}</button>
@@ -316,7 +323,8 @@ async function feedback(pane) {
       ${(data || []).length ? data.map((f) => html`
         <div class="admin-fb" data-id="${f.id}">
           <div class="feedback-meta"><span class="feedback-status s-${f.status}">${FB_LABEL[f.status]}</span>
-            <span class="small"><b>${f.category}</b>・${people[f.user_id]?.nickname || '退会したユーザー'}・${timeAgo(f.created_at)}</span></div>
+            <span class="small"><b>${f.category}</b>・${timeAgo(f.created_at)}</span></div>
+          <div class="admin-who small">${who(people[f.user_id])}</div>
           <div class="quote">${multiline(f.body)}</div>
           <textarea class="fb-note" rows="2" maxlength="500" placeholder="運営より（返事。空でもOK）">${f.admin_note || ''}</textarea>
           <div class="row">

@@ -469,6 +469,7 @@ a.home-x-tool { padding: 0; width: 36px; }
 .feedback-status.s-done { background: #DDF5E6; color: #1F7A45; }
 .feedback-reply { margin-top: 6px; padding: 8px 10px; background: #F6F1FF; border-radius: 10px; }
 .admin-fb { display: grid; gap: 8px; padding: 12px 0; border-top: 1px solid var(--line, #e6e2f0); }
+.admin-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .admin-fb .fb-note { font: inherit; padding: 8px 10px; border: 1px solid var(--line, #e6e2f0); border-radius: 8px; }
 /* 単位ドロップ：大きくする（パソコン向け。ゲームを画面いっぱいに） */
 .drop-zoom { display: none; margin-left: auto; align-items: center; gap: 6px; border: 0; background: #fff; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: .85rem; font-weight: 800; color: #5B3A9E; box-shadow: 0 1px 4px rgba(0,0,0,.08); cursor: pointer; }
