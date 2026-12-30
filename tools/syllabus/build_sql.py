@@ -207,7 +207,25 @@ def law(year):
     return meta, out
 
 
-SOURCES = {'cst': cst, 'chs': chs, 'eco': eco, 'law': law}
+# ---------------------------------------------------------------- 薬学部（公式シラバスPDF。曜日・時限は載っていない）
+PHA_PAGE = 'https://www.pha.nihon-u.ac.jp/media/R8-05-1.pdf'  # シラバスPDFを案内している公式ページ（PDF本体は114MBあるため直接は開かせない）
+
+
+def pha(year):
+    meta, rows = read(ROOT / f'data/syllabus/{year}/repezen_pha_{year}.txt')
+    out = []
+    for page, code, name, grade, term, credits, cat, req, teacher in rows:
+        practice = name == '薬学実務実習'  # 病院・薬局での実習。毎週のコマではない
+        out.append(dict(
+            source='pha', year=year, source_key=f'{code}-{term}', faculty='薬学部', dept='薬学科', scope='major', code=code,
+            name=nfkc(name), teachers=person(teacher), term='通年' if practice else term, term_label=term,
+            kind='intensive' if practice else 'regular', grade_min=int(grade), grade_max=int(grade),
+            category=f'{cat}（{req}）', room=None, credits=credits, note=f'担当者は科目責任者です。公式シラバスPDFの{page}ページ',
+            syllabus_url=None, source_url=PHA_PAGE, slots=[], elig=['薬学科']))
+    return meta, out
+
+
+SOURCES = {'cst': cst, 'chs': chs, 'eco': eco, 'law': law, 'pha': pha}
 COLS = ['source', 'year', 'source_key', 'faculty', 'dept', 'scope', 'code', 'name', 'teachers', 'term', 'term_label',
         'kind', 'grade_min', 'grade_max', 'category', 'room', 'credits', 'note', 'syllabus_url', 'source_url']
 
