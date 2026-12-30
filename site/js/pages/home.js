@@ -1,8 +1,9 @@
 // ホーム：Twitterのように投稿が並ぶ。
 // 上のタブ（全体・学部・学科）と最近見た掲示板で、表示する掲示板を切り替える。
-import { html, mount, icon, go, myPostableBoards, allBoard, askSheet, showError, busy, toast, recentBoards, rememberBoard, pinnedBoards, togglePin } from '../lib.js';
+import { sb, state, html, mount, icon, go, myPostableBoards, allBoard, askSheet, showError, busy, toast, recentBoards, rememberBoard, pinnedBoards, togglePin } from '../lib.js';
 import { boardDirectoryPath } from './boards.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
+import { currentTerm } from './timetable.js';
 
 const CAMPUS_TOPIC = {
   question: '空きコマが1時間あったら、キャンパスの近くでどこに行く？',
@@ -17,6 +18,39 @@ export function destroy() {
   closeSheet?.();
   closeSheet = null;
   destroyTimeline();
+}
+
+// はじめての人への案内：今の学期の時間割がまだ空の人だけに出す
+// 「あとで」を押したら7日間は出さない（ブラウザに覚えておくだけ）
+const START_REST_MS = 7 * 86400000;
+let startDone = '';   // もう時間割がある人は、同じ学期のあいだ調べ直さない
+async function fillStart(box) {
+  const now = currentTerm();
+  const key = `${state.me.id}:${now.year}${now.term}`;
+  const restKey = 'repezen-start-rest:' + key;
+  if (startDone === key) return;
+  try { if (Date.now() - Number(localStorage.getItem(restKey) || 0) < START_REST_MS) return; } catch { /* 何もしない */ }
+  const [tt, syl] = await Promise.all([
+    sb.from('timetable_entries').select('id', { count: 'exact', head: true }).eq('year', now.year).eq('term', now.term),
+    state.me.faculty_id ? sb.rpc('syllabus_years', { p_faculty: state.me.faculty_id }) : { data: [] },
+  ]);
+  if (tt.error || !box.isConnected) return;
+  if (tt.count) { startDone = key; return; }
+  const hasSyllabus = !syl.error && (syl.data || []).length > 0;
+  mount(box, html`
+    <section class="home-start" aria-labelledby="home-start-title">
+      <button class="home-start-close" type="button" aria-label="あとで" title="あとで">×</button>
+      <h2 id="home-start-title">まずは${now.term}の時間割を作ろう</h2>
+      <p>${hasSyllabus ? '公式シラバスから科目をさがして、自分のコマに入れるだけ。' : 'マスを押して、授業名を入れるだけ。'}自分しか見られません。</p>
+      <div class="home-start-actions">
+        <a class="btn" href="${hasSyllabus ? '#/syllabus' : '#/timetable'}">${icon('table', 18)} ${hasSyllabus ? '授業をさがす' : '時間割を作る'}</a>
+        ${hasSyllabus ? html`<a class="linklike small" href="#/timetable">自分で入力する</a>` : ''}
+      </div>
+    </section>`);
+  box.querySelector('.home-start-close').onclick = () => {
+    try { localStorage.setItem(restKey, String(Date.now())); } catch { /* 何もしない */ }
+    mount(box, '');
+  };
 }
 
 function boardMenu() {
@@ -52,6 +86,7 @@ export async function render(app) {
             <div class="home-x-panel">${boardMenu()}</div>
           </details>
         </div>
+        <div data-home-start></div>
         <section class="home-topic" aria-labelledby="campus-topic" data-home-topic ${current ? 'hidden' : ''}>
           <div>
             <h2 id="campus-topic">日大の話題</h2>
@@ -72,6 +107,8 @@ export async function render(app) {
         ${icon('plus', 26)}
       </button>
     </div>`);
+
+  fillStart(app.querySelector('[data-home-start]')).catch((e) => console.warn(e));   // 出せなくてもホームはそのまま使える
 
   const compose = app.querySelector('#home-compose');
   const topicCompose = app.querySelector('[data-topic-compose]');
