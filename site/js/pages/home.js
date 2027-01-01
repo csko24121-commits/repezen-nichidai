@@ -1,6 +1,7 @@
 // ホーム：Twitterのように投稿が並ぶ。
 // 上のタブ（全体・学部・学科）と最近見た掲示板で、表示する掲示板を切り替える。
 import { sb, state, html, mount, icon, go, myPostableBoards, allBoard, askSheet, showError, busy, toast, recentBoards, rememberBoard, pinnedBoards, togglePin } from '../lib.js';
+import { inviteBanner, bindBanner } from '../invite.js';
 import { boardDirectoryPath } from './boards.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 import { currentTerm } from './timetable.js';
@@ -87,6 +88,7 @@ export async function render(app) {
           </details>
         </div>
         <div data-home-start></div>
+        ${current ? '' : inviteBanner()}
         <section class="home-topic" aria-labelledby="campus-topic" data-home-topic ${current ? 'hidden' : ''}>
           <div>
             <h2 id="campus-topic">日大の話題</h2>
@@ -102,6 +104,10 @@ export async function render(app) {
       <aside class="home-x-side" aria-label="掲示板と検索">
         <a class="home-x-search" href="#/questions">${icon('search', 16)}<span>投稿を検索</span></a>
         <section class="home-x-card">${boardMenu()}</section>
+        <a class="home-x-card home-x-invite" href="#/invite">
+          <b>${icon('gift', 18)} 友だちを招待</b>
+          <span>1人登録で <b>100pt</b></span>
+        </a>
       </aside>
       <button class="btn home-compose" id="home-compose" type="button" aria-label="投稿する">
         ${icon('plus', 26)}
@@ -127,6 +133,7 @@ export async function render(app) {
 
   // タブ・最近見た掲示板を切り替える。
   const root = app.querySelector('.home-x');
+  bindBanner(root);
   root.addEventListener('click', (e) => {
     const t = e.target.closest('[data-tab]');
     if (t) { const tab = tabs.find((x) => x.key === t.dataset.tab); if (tab) select(app, tab.board); return; }

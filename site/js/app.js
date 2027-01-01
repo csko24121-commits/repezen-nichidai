@@ -3,10 +3,12 @@ import { fillSideNotices, fillBell } from './notices.js';
 import { sb, state, loadMe, loadMasters, html, mount, icon, mascotCut, showError, go, openSheet, levelFromXp } from './lib.js';
 import { APP_NAME } from './config.js';
 import { openProfileCard } from './friends.js';
+import { captureInvite, claimPendingInvite } from './invite.js';
 import { syncOnline } from './online.js';
 import * as login from './pages/login.js';
 import * as onboarding from './pages/onboarding.js';
 import * as home from './pages/home.js';
+import * as invitePage from './pages/invite.js';
 import * as board from './pages/board.js';
 import * as boards from './pages/boards.js';
 import * as thread from './pages/thread.js';
@@ -30,6 +32,9 @@ import * as ranking from './pages/ranking.js';
 import * as profile from './pages/profile.js';
 import * as ai from './pages/ai.js';
 
+// 招待リンク（?invite=コード）から来たら、コードを覚えておく（ログインのあとで使う）
+captureInvite();
+
 const routes = [
   [/^\/?$/, home],
   [/^\/boards(?:\?.*)?$/, boards],
@@ -37,6 +42,7 @@ const routes = [
   [/^\/t\/(\d+)$/, thread],
   [/^\/courses$/, { render: () => location.replace('#/boards') }],
   [/^\/questions(?:\?.*)?$/, questions],
+  [/^\/invite$/, invitePage],
   [/^\/timetable$/, timetable],
   [/^\/syllabus$/, syllabus],
   [/^\/chat\/(\d+)$/, chat],
@@ -66,6 +72,7 @@ const TABS = [
   ['/timetable', 'table', '時間割'],
   ['/play', 'game', 'あそぶ'],
   ['/me', 'user', 'マイページ'],
+  ['/invite', 'gift', '友だちを招待', 'tab-pc tab-invite'],
   ['/settings', 'gear', '設定', 'tab-pc'],
 ];
 
@@ -130,7 +137,7 @@ async function route() {
   renderChrome(path);
   window.scrollTo(0, 0);
   current = page;
-  if (page !== login && page !== onboarding && page !== terms) loginBonus();
+  if (page !== login && page !== onboarding && page !== terms) { loginBonus(); claimPendingInvite(); }
   mount(app, html`<div class="loading">読み込み中…</div>`);
   try {
     await page.render(app, ...params);

@@ -51,7 +51,10 @@ export async function render(app, section) {
       <div class="xme-cover" aria-hidden="true"></div>
       <div class="xme-head">
         <div class="xme-avatar">${avatarSVG(me.equipped, 112)}</div>
-        <a class="btn ghost small xme-edit" href="#/settings/profile">プロフィールを編集</a>
+        <div class="xme-head-btns">
+          <a class="btn small xme-invite" href="#/invite">友だちを招待</a>
+          <a class="btn ghost small xme-edit" href="#/settings/profile">プロフィールを編集</a>
+        </div>
       </div>
 
       <section class="xme-info">
