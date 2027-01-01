@@ -475,6 +475,20 @@ a.home-x-tool { padding: 0; width: 36px; }
 .home-start p { margin: 0 0 12px; font-size: .9rem; line-height: 1.6; }
 .home-start-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .home-start-close { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: none; font-size: 1.3rem; line-height: 1; color: var(--muted); cursor: pointer; }
+/* ペゼとおしゃべり（AI） */
+.ai-entry { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 12px 16px; border-radius: 20px; border: 2px solid #E4D6F7; background: linear-gradient(110deg, #EFE4FF, #fff 75%); color: inherit; text-decoration: none; }
+.ai-entry img { width: 44px; height: 68px; object-fit: contain; }
+.ai-entry b, .ai-entry small { display: block; }
+.ai-entry small { margin-top: 3px; color: var(--muted); }
+.ai-tag { padding: 2px 7px; border-radius: 999px; background: #6B3FA0; color: #fff; font-size: .68rem; font-style: normal; font-weight: 800; vertical-align: 1px; }
+.ai-intro { text-align: center; }
+.ai-intro .rules { text-align: left; }
+.ai-intro img { object-fit: contain; }
+.ai-intro .linklike { display: block; margin-top: 12px; }
+.ai-chat .ai-title { flex: 1; }
+.ai-face { flex: none; width: 36px; height: 36px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: #EFE4FF; align-self: flex-start; }
+.ai-starters { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 8px 42px; }
+.ai-note { margin: 10px 0; padding: 10px 14px; border-radius: 14px; background: #FFF0D6; font-size: .9rem; text-align: center; }
 .admin-who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .user-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .user-row .user-chip { flex: 1; }

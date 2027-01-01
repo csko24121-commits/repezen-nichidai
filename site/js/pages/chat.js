@@ -39,6 +39,13 @@ function waitingBadge() {
 }
 let offOnline = null;
 
+// AIのペゼと話す画面への入口（相手がいないときのため）
+const AI_ENTRY = html`
+  <a class="ai-entry" href="#/ai">
+    <img src="img/peze-gacha/peace.webp" alt="" width="44" height="68">
+    <span><b>ペゼとおしゃべり <i class="ai-tag">AI</i></b><small>相手がいないときも、すぐ返事がきます</small></span>
+  </a>`;
+
 const lobbyCount = () => html`<span class="badge-solved" data-lobby-count role="status">${waitingBadge()}</span>`;
 
 async function publishWaiting(presence = lobbyPresence) {
@@ -162,6 +169,7 @@ async function lobby(app) {
   }
   if (!me.chat_terms_agreed_at) {
     mount(app, html`
+      ${AI_ENTRY}
       <div class="card">
         <div class="page-head"><h2>ランダムチャットのルール</h2> ${lobbyCount()}</div>
         <ul class="rules">
@@ -186,6 +194,7 @@ async function lobby(app) {
 
   mount(app, html`
     <div class="connect-page">
+      ${AI_ENTRY}
       <section class="connect-random" aria-labelledby="connect-random-title">
         <div class="connect-random-heading">
           <h2 id="connect-random-title">ランダムチャット</h2>

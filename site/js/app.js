@@ -28,6 +28,7 @@ import * as catchGame from './pages/catch.js';
 import * as games from './pages/games.js';
 import * as ranking from './pages/ranking.js';
 import * as profile from './pages/profile.js';
+import * as ai from './pages/ai.js';
 
 const routes = [
   [/^\/?$/, home],
@@ -41,6 +42,7 @@ const routes = [
   [/^\/chat\/(\d+)$/, chat],
   [/^\/chat$/, { render: () => go('/me/friends') }],
   [/^\/connect$/, chat],
+  [/^\/ai$/, ai],
   [/^\/douki\/(\d+)$/, talkroom],
   [/^\/shop(?:\/(styles))?$/, dressup], // きせかえの「買う」を開く
   [/^\/dressup$/, dressup],
@@ -87,7 +89,7 @@ function renderChrome(path) {
     const on = href === '/timetable' ? ['/timetable', '/syllabus'].includes(active)
       : href === '/' ? ['/', '/questions', '/boards', '/b', '/t'].includes(active)
       : href === '/play' ? ['/play', '/shop', '/gacha', '/games', '/drop', '/flap', '/catch', '/ranking', '/dressup'].includes(active)
-      : href === '/connect' ? ['/connect', '/douki', '/chat'].includes(active)
+      : href === '/connect' ? ['/connect', '/douki', '/chat', '/ai'].includes(active)
       : href === '/me' ? active === '/me' || (active === '/u' && path === '/u/' + state.me.id)
       : active === href;
     return html`<a href="#${href}" class="${[cls, on ? 'on' : ''].filter(Boolean).join(' ')}">${icon(ic, 22)}<span>${label}</span></a>`;
