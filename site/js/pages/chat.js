@@ -40,7 +40,9 @@ function waitingBadge() {
 let offOnline = null;
 
 // AIのペゼと話す画面への入口（相手がいないときのため）
-const AI_ENTRY = html`
+// いまは準備中なので出さない。AIの鍵を入れたら true にする（docs/AIチャットの設定.md）
+const SHOW_AI = false;
+const AI_ENTRY = !SHOW_AI ? '' : html`
   <a class="ai-entry" href="#/ai">
     <img src="img/peze-gacha/peace.webp" alt="" width="44" height="68">
     <span><b>ペゼとおしゃべり <i class="ai-tag">AI</i></b><small>相手がいないときも、すぐ返事がきます</small></span>
