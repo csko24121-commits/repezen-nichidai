@@ -225,7 +225,46 @@ def pha(year):
     return meta, out
 
 
-SOURCES = {'cst': cst, 'chs': chs, 'eco': eco, 'law': law, 'pha': pha}
+# ---------------------------------------------------------------- 工学部（ポータルの「一般の方」用シラバス照会。曜日・時限あり）
+ENG_PAGE = 'https://www.ce.nihon-u.ac.jp/education/syllabus/'
+ENG_DEPTS = {'1': '土木工学科', '2': '建築学科', '3': '機械工学科', '4': '電気電子工学科', '5': '生命応用化学科', '6': '情報工学科'}
+
+
+def eng(year):
+    meta, rows = read(ROOT / f'data/syllabus/{year}/repezen_eng_{year}.txt')
+    out = []
+    for r in rows:
+        code, name, teacher, slot, kubun, term_raw, credits, grades = (r + [''] * 8)[:8]
+        # 授業番号の先頭：G1〜G6=学科、GK=教職課程。続く番号が 1001〜1099 は教養・基礎、1101〜 は学科の専門
+        dept = ENG_DEPTS.get(code[1])
+        major = bool(dept) and code[4] != '0'
+        first, second = '前学期' in term_raw, '後学期' in term_raw
+        term = '通年' if first and second else '前期' if first else '後期' if second else 'その他'
+        kind = 'intensive' if kubun in ('集中講義', '実習') else 'regular'
+        cells = [(DAYS.index(d) + 1, int(p)) for d, p in re.findall(r'([月火水木金土])(\d)', slot)]
+        if len(cells) != len(slot.split()):
+            raise ValueError(f'曜日・時限を読めません: {r}')
+        g = [int(x) for x in grades.split(',') if x]
+        notes = []
+        if kubun != '週間授業':
+            notes.append(kubun)
+        if dept and not major:
+            notes.append(f'{dept}で開講')
+        if not dept:
+            notes.append('受けられる学科は公式シラバスで確認')
+        notes.append('公式シラバス照会で授業名を入れると詳細が見られます')
+        out.append(dict(
+            source='eng', year=year, source_key=code, faculty='工学部', dept=dept, scope='major' if major else 'common',
+            code=code, name=nfkc(name)[:120], teachers=person(teacher.replace('／', '、')),
+            term='集中' if kind == 'intensive' else term, term_label=('通年' if term == '通年' else term) if kind == 'regular' else kubun,
+            kind=kind, grade_min=min(g) if g else None, grade_max=max(g) if len(g) > 1 else None,
+            category=None if major else ('教養・基礎科目' if dept else '教職課程科目'), room=None,
+            credits=nfkc(credits).replace('単位', '') or None, note=' / '.join(notes),
+            syllabus_url=None, source_url=ENG_PAGE, slots=merge_slots(cells) if kind == 'regular' else [], elig=[dept] if dept else []))
+    return meta, out
+
+
+SOURCES = {'cst': cst, 'chs': chs, 'eco': eco, 'law': law, 'pha': pha, 'eng': eng}
 COLS = ['source', 'year', 'source_key', 'faculty', 'dept', 'scope', 'code', 'name', 'teachers', 'term', 'term_label',
         'kind', 'grade_min', 'grade_max', 'category', 'room', 'credits', 'note', 'syllabus_url', 'source_url']
 
