@@ -810,3 +810,17 @@ body.drop-big-open { overflow: hidden; }
 .onboard-nick input { flex: 1; min-width: 0; }
 .onboard-nick .btn { white-space: nowrap; }
 .card.onboard .check.terms { display: flex; align-items: center; gap: 6px; }
+
+/* ===== 友だち招待 ===== */
+.xme-head-btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.xme-head-btns .xme-edit { margin-top: 0; }
+.xme-invite { border-radius: 999px; font-weight: 800; }
+.invite h3 { margin: 0 0 6px; }
+.invite-lead { margin: 0 0 12px; }
+.invite-link { display: flex; gap: 6px; margin-bottom: 12px; }
+.invite-link input { flex: 1; min-width: 0; font-size: 14px; }
+.invite-share { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.invite-share .btn { flex: 1 1 140px; text-align: center; }
+.invite-line { background: #06c755; border-color: #06c755; color: #fff; }
+.invite-count { padding: 10px 12px; border-radius: 12px; background: var(--sun-pale, #f7f0fc); margin-bottom: 10px; }
+.invite-count b { font-size: 1.3rem; margin-right: 2px; }
