@@ -1,6 +1,7 @@
 import { sb, state, html, raw, mount, icon, userChip, textClass, multiline, getProfiles, timeAgo, showError, busy, refreshPoints, reportDialog, confirmBox, toast, go , expiryInfo } from '../lib.js';
 import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
+import { openLikers, LIKE_NOTE } from '../likers.js';
 import { boostBadge, boostButton, openBoostSheet } from '../boost.js';
 import { postImageUrl, removePostImage, photoButton, bindPhoto } from '../post-images.js';
 
@@ -49,8 +50,11 @@ export async function render(app, id) {
       <div class="post-actions">
         ${kind === 'thread' && postable ? html`<button class="talk-action" type="button" id="focusReply">${icon('reply', 17)} リプライ ${t.reply_count}</button>` : ''}
         ${kind === 'thread' ? boostButton(t) : ''}
-        <button class="talk-action talk-like ${liked ? 'on' : ''}" type="button" data-like="${kind}:${item.id}"
-          aria-pressed="${liked}" ${mine(item.author_id) ? raw('disabled title="自分の投稿にはいいねできません"') : ''}>${icon('heart', 17)} いいね ${item.like_count}</button>
+        ${mine(item.author_id)
+          ? html`<button class="talk-action talk-like" type="button" data-likers="${kind}:${item.id}:${item.like_count}"
+              title="いいねした人を見る" ${item.like_count ? '' : raw('disabled')}>${icon('heart', 17)} いいね ${item.like_count}</button>`
+          : html`<button class="talk-action talk-like ${liked ? 'on' : ''}" type="button" data-like="${kind}:${item.id}"
+              aria-pressed="${liked}" title="${LIKE_NOTE}">${icon('heart', 17)} いいね ${item.like_count}</button>`}
         ${!mine(item.author_id) ? html`<button class="icon-btn" data-report="${kind}:${item.id}" title="通報">${icon('flag', 16)}</button>` : ''}
         ${mine(item.author_id) || me.is_admin ? html`<button class="icon-btn" data-del="${kind}:${item.id}" title="削除">${icon('trash', 16)}</button>` : ''}
       </div>`;
@@ -72,6 +76,7 @@ export async function render(app, id) {
           ${replies.length ? '質問が解決したら、いちばん助かった返信を「ベスト返信」に選んでね。書いた人に +10pt が届きます。' : 'まだ返信がありません。だれかが返してくれるのを待とう。'}
           <button class="linklike small" id="solvedSelf">自分で解決した</button>
         </div>` : ''}
+      <p class="muted small">${LIKE_NOTE}</p>
       <h3 class="section-title">返信 ${replies.length}件</h3>
       <div class="replies ${replies.length ? 'talk-thread-replies' : ''}">
         ${best ? replyCard(best, true) : ''}
@@ -94,6 +99,12 @@ export async function render(app, id) {
           return showError(error);
         }
         await draw();
+      });
+    });
+    app.querySelectorAll('[data-likers]').forEach((b) => {
+      b.onclick = () => busy(b, () => {
+        const [kind, rid, count] = b.dataset.likers.split(':');
+        return openLikers(kind, Number(rid), Number(count));
       });
     });
     app.querySelectorAll('[data-report]').forEach((b) => {

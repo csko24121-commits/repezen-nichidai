@@ -6,6 +6,7 @@ import { canPost } from './board.js';
 import { sendThreadReply, setPostLike } from '../post-actions.js';
 import { applyTalkSearch, normalizeTalkSearch } from '../talk-search.js';
 import { postImageUrl, photoButton, bindPhoto } from '../post-images.js';
+import { openLikers, LIKE_NOTE } from '../likers.js';
 import { withBoostedFirst, isBoosted, boostBadge, boostButton, openBoostSheet } from '../boost.js';
 
 const TIMELINE_COLUMNS = 'id,title,body,board_id,boosted_until,image_path,author_id,reply_count,like_count,created_at,alive_until,boards!inner(kind,faculty_id,department_id,circle_id)';
@@ -108,6 +109,7 @@ async function loadTimeline(container, query, userId, isCurrent, opts = {}) {
 
   mount(container, html`
     ${likes.error ? html`<p class="talk-notice" role="status">いいねの状態を読み込めませんでした。ページを開き直すと再試行できます。</p>` : ''}
+    ${threads.length && !personal ? html`<p class="muted small">${LIKE_NOTE}</p>` : ''}
     <section class="talk-timeline" aria-label="投稿のタイムライン">
       ${threads.map((thread) => timelinePost(thread, authors[thread.author_id], {
         liked: liked.has(thread.id), own: thread.author_id === userId,
@@ -141,7 +143,7 @@ function timelinePost(thread, author, { liked, own, canReply, likesUnavailable }
             ? html`<button class="talk-action" type="button" data-talk-reply title="リプライ">${replies}</button>`
             : html`<a class="talk-action" href="${threadUrl}" aria-label="リプライを読む ${thread.reply_count}件">${replies}</a>`}
           <button class="talk-action talk-like ${liked ? 'on' : ''}" type="button" data-talk-like
-            aria-pressed="${liked}" title="いいね" ${own || likesUnavailable ? 'disabled' : ''}>
+            ${own ? '' : html`aria-pressed="${liked}"`} title="${own ? 'いいねした人を見る' : LIKE_NOTE}" ${(own ? !thread.like_count : likesUnavailable) ? 'disabled' : ''}>
             ${icon('heart', 17)} <span class="talk-action-label">いいね</span> <span data-like-count>${thread.like_count}</span>
           </button>
           ${boostButton(thread)}
@@ -167,7 +169,13 @@ function bindPost(post, thread, userId) {
     if (box?.isConnected) return renderTimeline(box);
   });
   const like = post.querySelector('[data-talk-like]');
-  like.onclick = () => busy(like, async () => {
+  if (thread.author_id === userId) {
+    // 自分の投稿：いいねした人の一覧を開く
+    like.onclick = () => busy(like, async () => {
+      destroy();
+      closeTimelineSheet = await openLikers('thread', thread.id, thread.like_count);
+    });
+  } else like.onclick = () => busy(like, async () => {
     const enabled = like.getAttribute('aria-pressed') !== 'true';
     let changed;
     try {

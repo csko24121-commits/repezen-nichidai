@@ -1,10 +1,11 @@
 import { sb } from './lib.js';
 
+// named: true … 「投稿した人に名前が見えます」と案内している画面から押した、という印
 export async function setPostLike(kind, id, enabled, userId) {
   const table = kind === 'thread' ? 'thread_likes' : 'reply_likes';
   const key = kind === 'thread' ? 'thread_id' : 'reply_id';
   if (enabled) {
-    const { error } = await sb.from(table).insert({ [key]: id });
+    const { error } = await sb.from(table).insert({ [key]: id, named: true });
     if (error?.code === '23505') return false;
     if (error) throw error;
     return true;
