@@ -572,7 +572,7 @@ export function askSheet(boards, selectedId, onDone, { chooseCategory = true, dr
       <label class="field photo-field"><span>写真</span><input type="file" name="photo" accept="image/*"></label>
       <div class="photo-preview" hidden><img alt="選んだ写真"><button type="button" class="btn small ghost" data-photo-clear>写真をはずす</button></div>
       <p class="muted small">本名・学籍番号・連絡先など、個人が特定できる情報は書かないでください。人の顔が写った写真は、その人の許可をとってから。</p>
-      <p class="muted small">⏳ 1週間、返信もいいねもつかなかった投稿は自動で消えます。</p>
+      <p class="muted small">⏳ 1週間、返信もいいねもつかなかった投稿は自動で消えます。最初に【テスト情報】【ゆずります】【さがしてます】と書いた投稿は消えません。</p>
       <button class="btn big" type="submit">投稿する</button>
     </form>`, (body, close) => {
     const f = body.querySelector('form');
