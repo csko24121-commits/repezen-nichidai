@@ -864,3 +864,23 @@ body.drop-big-open { overflow: hidden; }
 .inv-rules { padding: 0 4px 24px; }
 .inv-rules ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
 @media (max-width: 480px) { .inv-hero { flex-direction: column; text-align: center; } .inv-peze { width: 96px; } }
+
+/* ===== 運営からのプレゼント（お年玉など・画面いっぱい） ===== */
+.gift-full { position: fixed; inset: 0; z-index: 200; overflow: auto; display: grid; place-items: center; padding: 20px; color: #fff; text-align: center;
+  background: radial-gradient(circle at 50% 42%, #ff6b57, #d3203c 55%, #8f1030); animation: fade .25s; }
+.gift-rays { position: fixed; left: 50%; top: 45%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; pointer-events: none;
+  background: repeating-conic-gradient(rgba(255, 216, 77, .2) 0 10deg, transparent 10deg 20deg); animation: gift-spin 50s linear infinite; }
+.gift-confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
+.gift-confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: gift-fall 3s linear infinite backwards; }
+.gift-in { position: relative; display: grid; justify-items: center; gap: 8px; animation: gift-pop .6s cubic-bezier(.2, 1.5, .4, 1) both; }
+.gift-in p { margin: 0; }
+.gift-in img { width: min(46vw, 210px); height: min(46vw, 210px); object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .3)); }
+.gift-reason { font-size: clamp(1.4rem, 6.4vw, 2.6rem); font-weight: 900; line-height: 1.25; }
+.gift-label { font-size: 1.3rem; font-weight: 800; }
+.gift-pt { font-size: clamp(5rem, 27vw, 10rem); font-weight: 900; line-height: 1; color: #ffe04d; text-shadow: 0 5px 0 #8f1030, 0 10px 24px rgba(0, 0, 0, .35); }
+.gift-pt small { font-size: .4em; margin-left: 4px; }
+.gift-in .btn { margin-top: 12px; min-width: 220px; background: #fff; border-color: #fff; color: #c01a38; font-weight: 900; }
+@keyframes gift-spin { to { transform: rotate(360deg); } }
+@keyframes gift-fall { to { transform: translateY(110vh) rotate(540deg); } }
+@keyframes gift-pop { from { opacity: 0; transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) { .gift-full, .gift-rays, .gift-in { animation: none; } .gift-confetti { display: none; } }

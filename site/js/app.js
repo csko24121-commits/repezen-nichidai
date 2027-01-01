@@ -4,6 +4,7 @@ import { sb, state, loadMe, loadMasters, html, mount, icon, mascotCut, showError
 import { APP_NAME } from './config.js';
 import { openProfileCard } from './friends.js';
 import { captureInvite, claimPendingInvite } from './invite.js';
+import { showGift } from './gift.js';
 import { syncOnline } from './online.js';
 import * as login from './pages/login.js';
 import * as onboarding from './pages/onboarding.js';
@@ -137,7 +138,7 @@ async function route() {
   renderChrome(path);
   window.scrollTo(0, 0);
   current = page;
-  if (page !== login && page !== onboarding && page !== terms) { loginBonus(); claimPendingInvite(); }
+  if (page !== login && page !== onboarding && page !== terms) { loginBonus(); claimPendingInvite(); showGift(); }
   mount(app, html`<div class="loading">読み込み中…</div>`);
   try {
     await page.render(app, ...params);
