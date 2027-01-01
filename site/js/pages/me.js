@@ -4,7 +4,6 @@
 import { sb, state, html, mount, icon, avatarSVG, nameClass, timeAgo, facultyName, departmentName,
   xpBar, openSheet, showError, multiline } from '../lib.js';
 import { destroyFriendPanel, renderFriendPanel } from '../friends.js';
-import { openInviteSheet } from '../invite.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 
 const TABS = [['posts', '投稿'], ['replies', '返信'], ['media', '写真'], ['likes', 'いいね']];
@@ -53,7 +52,7 @@ export async function render(app, section) {
       <div class="xme-head">
         <div class="xme-avatar">${avatarSVG(me.equipped, 112)}</div>
         <div class="xme-head-btns">
-          <button type="button" class="btn small xme-invite" data-xme="invite">友だちを招待</button>
+          <a class="btn small xme-invite" href="#/invite">友だちを招待</a>
           <a class="btn ghost small xme-edit" href="#/settings/profile">プロフィールを編集</a>
         </div>
       </div>
@@ -94,7 +93,6 @@ export async function render(app, section) {
     }
     const x = e.target.closest('[data-xme]');
     if (x?.dataset.xme === 'points') showPoints().catch(showError);
-    if (x?.dataset.xme === 'invite') openInviteSheet().then((close) => { if (close) closeSheet = close; });
   });
   drawFeed(root);
 }
