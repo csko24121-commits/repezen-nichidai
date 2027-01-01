@@ -4,6 +4,7 @@ import { sb, state, html, mount, icon, go, myPostableBoards, allBoard, askSheet,
 import { boardDirectoryPath } from './boards.js';
 import { renderTimeline, destroy as destroyTimeline } from './questions.js';
 import { currentTerm } from './timetable.js';
+import { startHomeTalk } from '../home-talk.js';
 
 const CAMPUS_TOPIC = {
   question: '空きコマが1時間あったら、キャンパスの近くでどこに行く？',
@@ -87,6 +88,7 @@ export async function render(app) {
           </details>
         </div>
         <div data-home-start></div>
+        <div data-home-talk></div>
         <section class="home-topic" aria-labelledby="campus-topic" data-home-topic ${current ? 'hidden' : ''}>
           <div>
             <h2 id="campus-topic">日大の話題</h2>
@@ -120,6 +122,7 @@ export async function render(app) {
       closeSheet = askSheet([board], board.id, undefined, { chooseCategory: false, draft });
     } catch (error) { showError(error); }
   });
+  startHomeTalk(app.querySelector('[data-home-talk]'), (topic, button) => openComposer(button, null, { title: `【${topic}】`, body: '' }));
   compose.onclick = () => openComposer(compose, current);
   topicCompose.onclick = () => openComposer(topicCompose, null, {
     title: `【${CAMPUS_TOPIC.tag}】`, body: 'キャンパス：\nおすすめ：',
@@ -186,6 +189,7 @@ function drawTabs(app) {
   const box = app.querySelector('[data-home-tabs]');
   if (!box) return;
   app.querySelector('[data-home-topic]').hidden = !!current;
+  app.querySelector('[data-home-talk]').hidden = !!current;
   mount(box, tabs.map((t) => {
     const on = t.board ? current?.id === t.board.id : !current;
     return html`<button type="button" role="tab" class="home-x-tab ${on ? 'on' : ''}" aria-selected="${on}" title="${t.title}" data-tab="${t.key}">${t.label}</button>`;
