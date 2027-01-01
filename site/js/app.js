@@ -8,6 +8,7 @@ import { syncOnline } from './online.js';
 import * as login from './pages/login.js';
 import * as onboarding from './pages/onboarding.js';
 import * as home from './pages/home.js';
+import * as invitePage from './pages/invite.js';
 import * as board from './pages/board.js';
 import * as boards from './pages/boards.js';
 import * as thread from './pages/thread.js';
@@ -41,6 +42,7 @@ const routes = [
   [/^\/t\/(\d+)$/, thread],
   [/^\/courses$/, { render: () => location.replace('#/boards') }],
   [/^\/questions(?:\?.*)?$/, questions],
+  [/^\/invite$/, invitePage],
   [/^\/timetable$/, timetable],
   [/^\/syllabus$/, syllabus],
   [/^\/chat\/(\d+)$/, chat],
@@ -70,6 +72,7 @@ const TABS = [
   ['/timetable', 'table', '時間割'],
   ['/play', 'game', 'あそぶ'],
   ['/me', 'user', 'マイページ'],
+  ['/invite', 'gift', '友だちを招待', 'tab-pc tab-invite'],
   ['/settings', 'gear', '設定', 'tab-pc'],
 ];
 
